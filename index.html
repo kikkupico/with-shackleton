@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Boat Journey: with Shackleton, 1916</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<canvas id="c" aria-label="First-person 3D view"></canvas>
+<div id="vignette"></div>
+<div id="tint"></div>
+<div id="flash"></div>
+
+<svg id="reticle" viewBox="0 0 200 200" aria-hidden="true">
+  <circle cx="100" cy="100" r="92" fill="none" stroke="#e9dcb8" stroke-width="1.2" opacity=".7"/>
+  <circle cx="100" cy="100" r="6" fill="none" stroke="#ffd98a" stroke-width="1.5"/>
+  <line x1="8" y1="100" x2="88" y2="100" stroke="#e9dcb8" stroke-width="1"/>
+  <line x1="112" y1="100" x2="192" y2="100" stroke="#e9dcb8" stroke-width="1"/>
+  <line x1="100" y1="8" x2="100" y2="60" stroke="#e9dcb8" stroke-width=".6" opacity=".6"/>
+  <line x1="100" y1="140" x2="100" y2="192" stroke="#e9dcb8" stroke-width=".6" opacity=".6"/>
+</svg>
+
+<header id="hud">
+  <div id="hudText"><strong id="hudTitle">The Boat Journey</strong><span id="hudDate"></span></div>
+  <nav id="hudBtns">
+    <button id="btnMenu" title="Chapters (1–6)">Chapters</button>
+    <button id="btnPause" title="Pause (P)">Pause</button>
+    <button id="btnMute" title="Sound (M)">Sound on</button>
+  </nav>
+</header>
+
+<figure id="map" aria-label="Route map">
+  <svg id="mapSea" viewBox="0 0 220 130">
+    <rect x="0" y="0" width="220" height="130" fill="none"/>
+    <path class="land" d="M14 104 l6 -4 8 1 5 3 -3 4 -9 1 -6 -1z"/>
+    <text x="10" y="120">Elephant I.</text>
+    <path class="land" d="M168 22 l7 -3 9 2 9 4 8 5 4 4 -3 1 -8 -3 -9 -4 -9 -2 -7 -1z"/>
+    <text x="150" y="14">South Georgia</text>
+    <path id="routeSea" class="route" d="M24 101 C 60 96, 95 80, 120 62 S 160 34, 172 25"/>
+    <circle id="dotSea" r="3.2" class="dot" cx="24" cy="101"/>
+    <text x="70" y="128" class="small">Weddell Sea · Scotia Sea</text>
+  </svg>
+  <svg id="mapLand" viewBox="0 0 220 130">
+    <path class="land" d="M6 70 L30 52 60 44 92 36 120 30 150 30 176 36 200 44 214 56 206 64 184 66 172 74 150 78 136 84 112 88 96 96 72 100 50 104 30 100 14 90z"/>
+    <path class="sea" d="M38 98 L52 80 62 74 70 80 64 96z"/>
+    <text x="22" y="118">King Haakon Bay</text>
+    <path class="sea" d="M150 30 L160 20 168 24 166 40z"/>
+    <path class="sea" d="M178 36 L190 26 198 30 190 46z"/>
+    <text x="150" y="16">Fortuna Bay</text>
+    <text x="178" y="56" class="small">Stromness</text>
+    <path id="routeLand" class="route" d="M64 80 C 80 66, 96 64, 112 56 S 140 48, 158 40 S 176 42, 186 44"/>
+    <circle id="dotLand" r="3.2" class="dot" cx="64" cy="80"/>
+    <text x="80" y="128" class="small">Approximate route of the crossing</text>
+  </svg>
+</figure>
+
+<div id="prompt" role="status">
+  <div id="promptText"></div>
+  <button id="promptBtn"><span id="promptFill"></span><span id="promptKey">Space</span></button>
+  <div id="promptHint"></div>
+</div>
+
+<div id="caption" aria-live="polite"><p id="captionText"></p><p id="captionCite"></p></div>
+
+<div id="fade"></div>
+<figure id="photo" hidden>
+  <p class="kicker" id="photoKicker">Photograph by Frank Hurley</p>
+  <img id="photoImg" alt="">
+  <figcaption><p id="photoCap"></p><p id="photoCredit"></p></figcaption>
+  <p id="photoHint">Space or click to continue</p>
+</figure>
+<div id="card"><p id="cardNum"></p><h2 id="cardTitle"></h2><p id="cardDate"></p></div>
+
+<section id="menu" hidden>
+  <h3>Chapters</h3>
+  <ol id="menuList"></ol>
+  <button id="menuClose">Close</button>
+</section>
+
+<div id="pausedBadge" hidden>Paused · press P to continue</div>
+
+<section id="start">
+  <div class="startInner">
+    <p class="kicker">Elephant Island to Stromness · April–May 1916</p>
+    <h1>The Boat Journey</h1>
+    <p class="lede">The <em>Endurance</em> has been crushed by the Weddell Sea ice. Twenty-eight men have reached Elephant Island, a scrap of shingle no ship will ever visit. In April 1916 Ernest Shackleton and five men set out in a 22½-foot lifeboat to fetch help across the Southern Ocean, then over the unmapped mountains of South Georgia.</p>
+    <p class="lede">You travel as <strong>Frank Worsley</strong>, the expedition's navigator.</p>
+    <ul class="keys">
+      <li><b>Drag</b> to look around · <b>wheel</b> to zoom</li>
+      <li><b>Space</b> or the on-screen button when asked</li>
+      <li><b>Enter</b> skip a line · <b>1–6</b> chapters · <b>P</b> pause · <b>M</b> sound</li>
+    </ul>
+    <button id="btnStart" disabled>Loading…</button>
+    <p class="note" id="startNote">Headphones recommended. The ground is real elevation data; sound and weather are generated live.</p>
+  </div>
+</section>
+
+<section id="end" hidden>
+  <div class="startInner">
+    <p class="kicker">Afterwards</p>
+    <h1>Not one man lost</h1>
+    <p class="lede">That night a whale catcher took Worsley round to King Haakon Bay to collect McNish, McCarthy and Vincent, and the <em>James Caird</em>.</p>
+    <p class="lede">Reaching Elephant Island took four attempts through the winter pack ice. On 30 August 1916 the Chilean tug <em>Yelcho</em>, under Luis Pardo, brought off all twenty-two men left at Point Wild. Every member of the <em>Endurance</em>'s crew came home.</p>
+    <p class="lede">The <em>James Caird</em> is preserved at Dulwich College, London.</p>
+    <button id="btnAgain">Make the journey again</button>
+    <p class="note">Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Place positions from © OpenStreetMap contributors. Photographs by Frank Hurley, 1914–1916, public domain, via Wikimedia Commons, from the State Library of New South Wales and the National Maritime Museum, Greenwich.</p>
+  </div>
+</section>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

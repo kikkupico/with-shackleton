@@ -1,0 +1,10 @@
+{
+ "source": "Copernicus GLO-30 DEM",
+ "width": 684,
+ "height": 612,
+ "scale": 0.1,
+ "west": -55.0,
+ "east": -54.62,
+ "north": -61.03,
+ "south": -61.2
+}
