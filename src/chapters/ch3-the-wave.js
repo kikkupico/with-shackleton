@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createSea } from './sea.js';
 import { PRESETS, mixPreset } from '../world/env.js';
 import { lerp, smooth } from '../world/noise.js';
+import { TEXTURES } from '../world/assets.js';
 import { ease } from '../core/director.js';
 
 // One giant breaking wave, approaching head-on. The boat rides its profile.
@@ -27,7 +28,13 @@ function makeWave() {
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.computeVertexNormals();
-  const wm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, flatShading: true, side: THREE.DoubleSide });
+  const wm = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    normalMap: TEXTURES.snow.normal,
+    normalScale: new THREE.Vector2(0.9, 0.9),
+    roughness: 0.18,
+    side: THREE.DoubleSide,
+  });
   // faintly self-lit, so the wall and its foam read against the night
   wm.onBeforeCompile = sh => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * 0.3;');
@@ -101,6 +108,7 @@ export default {
       await animate(6.5, (p, raw) => { D = lerp(150, 4, p); ctx.shake(0.02 + raw * 0.08); look.tYaw = lerp(look.tYaw, OFF, 0.1); look.tPitch = lerp(look.tPitch, crestPitch(), 0.15); }, t => t * t * 0.45 + t * 0.55);
       ui.flash(2.6);
       audio.crash();
+      ctx.post?.splash(1.0);
       ctx.shake(0.6);
       boat.setWater(1); st.sink = 0.28;
       ui.tint('#5f7f8c', 0.35);

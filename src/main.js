@@ -6,33 +6,42 @@ import { AudioEngine } from './core/audio.js';
 import { ui } from './core/ui.js';
 import { CHAPTERS } from './chapters/index.js';
 import { PHOTOS } from './chapters/photos.js';
+import { PostPipeline } from './core/post.js';
+import { preloadAssets, TIER } from './world/assets.js';
+import { clearMatCache } from './world/props.js';
 
 ui.init();
+const assetsReady = preloadAssets();
 const canvas = document.getElementById('c');
 const $ = id => document.getElementById(id);
 
 // ---------------------------------------------------------------- renderer
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.08, 30000);
 const rig = new THREE.Group();     // scripted position/heading
 const lookObj = new THREE.Group(); // user's view on top
 rig.add(lookObj); lookObj.add(camera);
 
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const post = new PostPipeline(renderer, reducedMotion);
+
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
+  post.resize(innerWidth, innerHeight);
 });
 
 const director = new Director();
 const look = new Look(canvas, lookObj, camera);
 const audio = new AudioEngine();
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------------------------------------------------------------- input for prompts
 const input = { holding: false, taps: 0, skip: false };
@@ -63,7 +72,7 @@ const readTime = html => {
 };
 
 const ctx = {
-  THREE, renderer, camera, rig, look, director, audio, ui, input,
+  THREE, renderer, camera, rig, look, director, audio, ui, input, post,
   motion: reducedMotion ? 0.45 : 1,
   wait: s => director.wait(s),
   animate: (d, f, e) => director.animate(d, f, e),
@@ -118,11 +127,13 @@ const ctx = {
 let current = null, currentIndex = -1, navToken = 0, paused = false, simTime = 0;
 
 function disposeScene(scene) {
+  scene.userData.env?.dispose?.();
   scene.traverse(o => {
-    o.geometry?.dispose?.();
+    if (o.geometry && !o.geometry.userData?.persistent) o.geometry.dispose?.();
     const m = o.material;
     if (m) (Array.isArray(m) ? m : [m]).forEach(mm => mm.dispose?.());
   });
+  clearMatCache();
 }
 
 function buildMenu() {
@@ -145,6 +156,7 @@ async function goTo(i) {
   ui.caption('');
   ui.reticleOn(false);
   ui.tint('#000', 0);
+  post.reset();
   audio.slide(0);
   setPaused(false);
   $('end').hidden = true;
@@ -164,6 +176,7 @@ async function goTo(i) {
   // Heightmaps load behind the chapter card; without one the chapter falls
   // back to procedural ground rather than failing.
   let data = null;
+  await assetsReady;
   if (ch.preload) {
     try { data = await ch.preload(); } catch (e) { console.warn('Real terrain unavailable, using procedural ground:', e); }
     if (my !== navToken) return;
@@ -177,7 +190,7 @@ async function goTo(i) {
     return;
   }
   current.update(0.016, simTime);
-  renderer.compile(current.scene, camera);
+  post.compile(current.scene, camera);
   const wait = Math.max(0, 2800 - (performance.now() - t0));
   await new Promise(r => setTimeout(r, wait));
   if (my !== navToken) return;
@@ -265,6 +278,14 @@ $('btnPause').addEventListener('click', () => setPaused(!paused));
 $('btnMute').addEventListener('click', () => toggleMute());
 $('btnMenu').addEventListener('click', () => { buildMenu(); $('menu').hidden = !$('menu').hidden; });
 $('menuClose').addEventListener('click', () => { $('menu').hidden = true; });
+$('btnTier').textContent = `Visuals: ${TIER === 'procedural' ? 'Zero-Asset' : 'Hybrid'}`;
+$('btnTier').addEventListener('click', () => {
+  const u = new URL(location.href);
+  if (TIER === 'procedural') u.searchParams.delete('tier');
+  else u.searchParams.set('tier', 'procedural');
+  if (currentIndex >= 0) u.searchParams.set('ch', String(currentIndex + 1));
+  location.href = u.toString();
+});
 $('btnAgain').addEventListener('click', () => { $('end').hidden = true; goTo(0); });
 function toggleMute() {
   audio.setMuted(!audio.muted);
@@ -312,11 +333,12 @@ function frame(now) {
   }
   look.update(rdt);
   audio.update(rdt);
+  post.update(rdt, simTime);
   if (shakeAmt > 0.001) {
     camera.position.set((Math.random() - 0.5) * shakeAmt, (Math.random() - 0.5) * shakeAmt, 0);
     shakeAmt *= Math.exp(-dt * 3);
   } else camera.position.set(0, 0, 0);
-  if (current) renderer.render(current.scene, camera);
+  if (current) post.render(current.scene, camera);
 }
 requestAnimationFrame(frame);
 

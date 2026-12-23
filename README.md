@@ -16,7 +16,7 @@ npm run build      # static build in dist/ (relative paths; serve with `npm run 
 - **Space** or the on-screen button when a prompt appears (every prompt finishes by itself if you leave it)
 - **Enter** skips the current line · **1–6** jumps to a chapter · **N** next chapter · **P / Esc** pause · **M** sound
 
-Debug: `?ch=3` starts at a chapter, skipping the title screen; `?speed=4` runs the story faster.
+Debug: `?ch=3` starts at a chapter, skipping the title screen; `?speed=4` runs the story faster; `?tier=procedural` switches from the Hybrid PBR/GLB assets to the Zero-Asset procedural fallback; `?grade=0` disables the bleach-bypass filmic grade.
 
 ## Chapters
 
@@ -29,10 +29,11 @@ Debug: `?ch=3` starts at a chapter, skipping the title screen; `?speed=4` runs t
 
 ## How it's built
 
-- `src/core/`: director (async scripted beats on simulation time), drag-look, WebAudio synthesis (wind, sea, steam whistle, ice, snow), UI overlay
-- `src/world/`: Gerstner ocean (one wave table shared by the GPU shader and the CPU sampler that floats the boat), sky dome with clouds, sun, moon and stars, real terrain from heightmaps (`dem.js`, `terrain.js`, `path.js`), weather particles, presets for light and weather, low-poly props and figures
+- `src/core/`: director (async scripted beats on simulation time), drag-look, WebAudio synthesis (wind, sea, steam whistle, ice, snow), 4× MSAA HDR post-processing (`post.js`: bloom, refractive lens spray, frost, bleach-bypass film grade), UI overlay
+- `src/world/`: Gerstner ocean with bathymetry-driven shore breakers and Kelvin boat wake, sky dome with live PMREM environment reflections, real terrain from heightmaps with triplanar PBR shaders and horizon AO (`dem.js`, `terrain.js`, `path.js`), instanced soft-billboard mist/spray/smoke (`weather.js`), presets for light and camera-following shadows, Hybrid `.glb` + PBR props and figures (`assets.js`, `props.js`)
 - `src/chapters/`: `sea.js` and `land.js` bases, plus one file per chapter
 - `tools/build-dem.py`: builds the heightmaps in `public/data/` from Copernicus elevation tiles
+- `tools/build-assets.py`: builds the seamless 512×512 `.webp` PBR textures in `public/textures/` and sculpted `.glb` models (`sailor.glb`, `caird.glb`) in `public/models/` (about 1.1 MB together; if absent or with `?tier=procedural`, `assets.js` falls back to runtime-synthesized PBR maps and procedural meshes)
 
 Sound, sky, sea, weather and props are generated at runtime. Fonts load from Google Fonts, falling back to Georgia and system sans if offline.
 

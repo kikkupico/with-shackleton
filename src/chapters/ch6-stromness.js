@@ -149,7 +149,9 @@ export default {
       rp.setXYZ(i, x, H(x, z) + 0.35 + Math.abs(N.fbm(x * 0.4, z * 0.4, 3)) * 1.1, z);
     }
     rockG.computeVertexNormals();
-    scene.add(new THREE.Mesh(rockG, new THREE.MeshStandardMaterial({ color: '#2a2b2c', roughness: 0.35, flatShading: true })));
+    const wfRock = new THREE.Mesh(rockG, mat('#333638', { pbr: 'rock', repeat: 4, roughness: 0.22 }));
+    wfRock.castShadow = true; wfRock.receiveShadow = true;
+    scene.add(wfRock);
     const fallG = new THREE.PlaneGeometry(3, 1, 4, 30);
     const fp = fallG.attributes.position;
     for (let i = 0; i < fp.count; i++) {
@@ -247,7 +249,12 @@ export default {
       await ctx.prompt({
         text: 'Lower yourself down the rope', mode: 'hold', hold: 7, timeout: 20,
         hint: 'Hold to pay out the rope hand over hand',
-        onProgress: (p, holding, dt) => { lp += (p - lp) * Math.min(1, dt * 4); setDown(lp); if (holding) ctx.shake(0.008); },
+        onProgress: (p, holding, dt) => {
+          lp += (p - lp) * Math.min(1, dt * 4);
+          setDown(lp);
+          ctx.post?.splash(0.35 + Math.sin(lp * Math.PI) * 0.55);
+          if (holding) ctx.shake(0.008);
+        },
       });
       W.s = s6 + 3;
       W.override = null; W.companions = true;

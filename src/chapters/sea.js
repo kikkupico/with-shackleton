@@ -2,21 +2,28 @@ import * as THREE from 'three';
 import { createSky } from '../world/sky.js';
 import { createOcean } from '../world/ocean.js';
 import { Env } from '../world/env.js';
-import { createWeather } from '../world/weather.js';
+import { createWeather, createMist } from '../world/weather.js';
 import { makeCaird, makeFigure, pose, CREW, makeBird } from '../world/props.js';
+import { clamp } from '../world/noise.js';
 
-// Common base for the boat chapters: sky, ocean, the Caird, crew and spray.
+// Common base for the boat chapters: sky, ocean, the Caird, crew, spindrift mist and spray.
 // The camera sits in the cockpit well at the tiller, as Worsley.
 export function createSea(ctx, o) {
   const scene = new THREE.Scene();
   const sky = createSky(); scene.add(sky.mesh);
   const ocean = createOcean(); scene.add(ocean.mesh);
+  scene.userData.ocean = ocean;
   ocean.setAmp(o.amp ?? 0.6);
   ocean.u.uFoam.value = o.foam ?? 0.6;
   const env = new Env(scene, ctx.renderer, { sky, ocean });
   env.apply(o.env);
 
   const boat = makeCaird({ reef: o.reef ?? 0 });
+  const rawSetIce = boat.setIce;
+  boat.setIce = v => {
+    rawSetIce(v);
+    ctx.post?.setFrost(v * 0.72);
+  };
   scene.add(boat.group);
   ctx.attachRig(boat.group, boat.seat, Math.PI);
 
@@ -43,8 +50,15 @@ export function createSea(ctx, o) {
     crew[key] = f;
   }
 
-  const spray = createWeather({ count: 700, area: [18, 9, 18], vel: [0, -3, 0], size: 0.11, color: '#e8f0f3', opacity: 0, sway: 0.4 });
+  const spray = createWeather({ count: 750, area: [18, 9, 18], vel: [0, -3, 0], size: 0.10, color: '#e8f0f3', opacity: 0, sway: 0.4 });
   scene.add(spray.points);
+
+  // CoD 2-style low sea-mist / gale spindrift skimming the waves and cliff bases
+  const mist = createMist({
+    count: 95, area: [190, 11, 190], wind: [6.5, 0, 2.5], scale: 19,
+    color: '#c8d3da', opacity: 0.1, seaFloor: -0.6,
+  }).registerOn(scene);
+
   let precip = null;
   if (o.precip) { precip = createWeather(o.precip); scene.add(precip.points); }
 
@@ -73,20 +87,32 @@ export function createSea(ctx, o) {
     st.slamCool -= dt;
     if (st.vy < -1.4 && st.slamCool <= 0 && st.sprayAmt > 0) {
       st.slam = 1; st.slamCool = 1.4;
-      ctx.audio.splash(Math.min(1, -st.vy / 3.5) * st.sprayAmt);
+      const hit = Math.min(1, -st.vy / 3.5) * st.sprayAmt;
+      ctx.audio.splash(hit);
+      ctx.post?.splash(hit * 0.85);
     }
     st.slam *= Math.exp(-dt * 2.2);
+    ctx.post?.setAmbientSpray(st.sprayAmt * 0.22);
+
     const m = st.motion;
     boat.group.position.set(st.x, st.y + 0.42 - st.sink + st.extraY, st.z);
     boat.group.rotation.set(st.pitch * m + st.extraPitch, st.heading, (st.roll + st.heel) * m + st.extraRoll, 'YXZ');
 
     const cam = ctx.camPos();
+    ocean.setBoat(st.x, st.z, st.heading, st.speed, st.slam);
     ocean.update(t, cam);
     sky.update(t, cam);
+    env.updateFocus(cam);
     spray.update(t, cam);
     fwd.set(-fx, 0, -fz).multiplyScalar(9);
     spray.u.uVel.value.set(fwd.x, -2.5, fwd.z);
-    spray.u.uOpacity.value = Math.min(1, st.slam * 1.2 + st.sprayAmt * 0.12);
+    spray.u.uOpacity.value = Math.min(1, st.slam * 1.2 + st.sprayAmt * 0.14);
+
+    // Tint & scale sea-spindrift billboards with current fog & sea state
+    mist.u.uColor.value.copy(scene.fog.color).multiplyScalar(1.06);
+    mist.u.uOpacity.value = clamp(0.06 + (ocean.amp - 0.25) * 0.16 + st.sprayAmt * 0.07, 0.05, 0.26);
+    mist.update(t, cam);
+
     precip?.update(t, cam);
     ctx.audio.swell(st.vy);
 
@@ -109,5 +135,8 @@ export function createSea(ctx, o) {
     o.update?.(dt, t);
   }
 
-  return { scene, sky, ocean, env, boat, st, crew, spray, precip, birds, addAlbatross, update };
+  return {
+    scene, sky, ocean, env, boat, st, crew, spray, mist, precip, birds, addAlbatross, update,
+    dispose() { env.dispose(); },
+  };
 }

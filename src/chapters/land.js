@@ -2,27 +2,33 @@ import * as THREE from 'three';
 import { createSky } from '../world/sky.js';
 import { createOcean } from '../world/ocean.js';
 import { Env } from '../world/env.js';
-import { createWeather } from '../world/weather.js';
+import { createWeather, createMist } from '../world/weather.js';
 import { snowPalette, realGround, createTerrainSet } from '../world/terrain.js';
 import { Path, carve } from '../world/path.js';
 import { makeFigure, pose, CREW, makeRope, makeRock } from '../world/props.js';
-import { lerpAngle, rng, lerp } from '../world/noise.js';
+import { lerpAngle, rng, lerp, clamp } from '../world/noise.js';
 
 // Common base for the crossing: real terrain (o.frame, from the heightmap)
-// carved along the route's legs, sky, sea in the bays, and the walker (you)
-// with Shackleton and Crean roped ahead. The detailed terrain is a window
-// a few kilometres wide that moves with each cut; the rest of the map is
-// drawn coarse around it.
+// carved along the route's legs, sky, sea in the bays, drifting mountain mist,
+// and the walker (you) with Shackleton and Crean roped ahead.
 export function createLand(ctx, o) {
   const scene = new THREE.Scene();
   const sky = createSky(); scene.add(sky.mesh);
   let ocean = null;
   if (o.sea !== false) {
-    ocean = createOcean(); ocean.setAmp(o.seaAmp ?? 0.12); ocean.u.uFoam.value = 0.2;
+    ocean = createOcean(); ocean.setAmp(o.seaAmp ?? 0.12); ocean.u.uFoam.value = 0.28;
     scene.add(ocean.mesh);
+    scene.userData.ocean = ocean;
   }
   const env = new Env(scene, ctx.renderer, { sky, ocean });
+  scene.userData.env = env;
   env.apply(o.env);
+
+  // Soft-billboard mountain mist & snow-spindrift rolling across ridges and valleys
+  const mist = createMist({
+    count: 95, area: [230, 18, 230], wind: [4.5, 0, 1.8], scale: 22,
+    color: '#dce4ea', opacity: 0.1, seaFloor: 0,
+  }).registerOn(scene);
 
   const inner = o.inner ?? 5, outer = o.outer ?? 40;
   const base = realGround(o.frame, o.N, o.detail ?? 2.2);
@@ -38,24 +44,24 @@ export function createLand(ctx, o) {
   };
   recenterAt(o.startS ?? 0, o.startAhead);
 
-  // boulders scattered near each leg for close-up detail
+  // Boulders scattered near each leg for close-up detail
   const R = rng(o.seed ?? 5);
   const legLen = path.legs.reduce((t, l) => t + (l.s1 - l.s0), 0) || 1;
-  for (let i = 0; i < (o.rocks ?? 70); i++) {
+  for (let i = 0; i < (o.rocks ?? 75); i++) {
     let u = R() * legLen, s = 0;
     for (const l of path.legs) { const len = l.s1 - l.s0; if (u <= len) { s = l.s0 + u; break; } u -= len; }
     const p = path.pointAt(s), t = path.tangentAt(s);
     const side = (R() < 0.5 ? -1 : 1) * (5 + R() * 25);
     const x = p.x + t.z * side, z = p.z - t.x * side;
-    const r = makeRock(900 + i, 0.4 + R() * 1.6, R() < 0.5 ? '#3a3734' : '#4a4642');
+    const r = makeRock(900 + i, 0.4 + R() * 1.6, R() < 0.5 ? '#45423e' : '#56524d');
     r.position.set(x, height(x, z) - 0.2, z);
     scene.add(r);
   }
 
-  const snow = createWeather({ count: 2500, area: [50, 24, 50], vel: [2.5, -1.2, 1], size: 0.09, color: '#f4f8fb', opacity: 0, sway: 0.8 });
+  const snow = createWeather({ count: 2500, area: [50, 24, 50], vel: [2.5, -1.2, 1], size: 0.085, color: '#f4f8fb', opacity: 0, sway: 0.8 });
   scene.add(snow.points);
 
-  // walker state
+  // Walker state
   const W = { s: o.startS ?? 0, eye: 1.62, phase: 0, yaw: 0, seated: 0, companions: true, extraY: 0, override: null, walking: false };
   const shack = makeFigure({ ...CREW.shackleton, pack: true });
   const crean = makeFigure({ ...CREW.crean, coil: true });
@@ -109,8 +115,18 @@ export function createLand(ctx, o) {
     }
     const cam = ctx.camPos();
     sky.update(t, cam);
+    env.updateFocus(cam);
     ocean?.update(t, cam);
     snow.update(t, cam);
+
+    // Scale soft mountain mist with scene fog density + blowing snow
+    mist.u.uColor.value.copy(scene.fog.color).multiplyScalar(1.08);
+    mist.u.uOpacity.value = clamp(0.05 + scene.fog.density * 22 + snow.u.uOpacity.value * 0.22, 0.04, 0.34);
+    mist.update(t, cam);
+
+    // Subtle high-altitude frost rim when climbing above 220 m
+    ctx.post?.setFrost(clamp((cam.y - 220) / 700, 0, 0.28));
+
     o.update?.(dt, t);
   }
 
@@ -135,5 +151,5 @@ export function createLand(ctx, o) {
     await ctx.fade(0, 1.4);
   };
 
-  return { scene, sky, ocean, env, path, height, ground, recenterAt, snow, W, shack, crean, rope, update, walkTo, cutTo };
+  return { scene, sky, ocean, env, path, height, ground, recenterAt, snow, mist, W, shack, crean, rope, update, walkTo, cutTo };
 }
