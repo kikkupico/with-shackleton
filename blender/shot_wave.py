@@ -13,6 +13,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--width", type=int, default=1920); ap.add_argument("--samples", type=int, default=32)
 ap.add_argument("--t", type=float, default=0); ap.add_argument("--crest", type=float, default=36)
 ap.add_argument("--height", type=float, default=14); ap.add_argument("--out", default="renders/wave.exr")
+ap.add_argument("--front", action="store_true", help="render only the view ahead, for quick looks")
 A = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 t0 = time.time()
 bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "../renders/assets.blend"))
@@ -32,6 +33,7 @@ def inside(X, Y):
     return (np.abs(y) < HALF * .97) & (np.abs(x) < .86 * beam(np.clip(y / HALF, -1, 1)))
 
 S.surface(ocean, A.t, inside=inside)
+S.whitewater(ocean, A.t, os.path.abspath(os.path.splitext(A.out)[0] + ".vdb"))
 sp = S.spray(ocean, A.t)
 r = np.random.default_rng(1); n = 700  # drops blown past the boat
 P = np.stack([r.uniform(-9, 9, n), r.uniform(-7, 14, n), z + r.exponential(1.3, n) + .1], -1)
@@ -47,4 +49,6 @@ sc.render.resolution_x, sc.render.resolution_y = A.width, A.width // 2
 sc.render.image_settings.file_format = "OPEN_EXR"; sc.render.image_settings.color_depth = "16"
 sc.render.filepath = os.path.abspath(A.out)
 print("SETUP", round(time.time() - t0, 1), "pitch", round(math.degrees(pitch), 1), "roll", round(math.degrees(roll), 1), "spray", len(sp.data.points), flush=True)
+if A.front:
+    sc.render.use_border = True; sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = .3, .74, .44, .72
 t0 = time.time(); bpy.ops.render.render(write_still=True); print("RENDER", round(time.time() - t0, 1), flush=True)

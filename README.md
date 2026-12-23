@@ -15,14 +15,14 @@ Needs Blender 5.1, ffmpeg, and Python with numpy and Pillow. `render.py` is set 
 ```sh
 blender -b --python blender/build_assets.py                 # boat and crew, once (add `-- preview` for test views)
 blender -b --python blender/shot_wave.py -- --width 2560 --samples 24    # draft
-blender -b --python blender/shot_wave.py -- --width 5760 --samples 64    # full quality
+blender -b --python blender/shot_wave.py -- --width 5760 --samples 64    # full quality (`--front` renders only the view ahead)
 python3 tools/grade.py renders/wave.exr renders/wave.jpg --views         # film look, plus flat check views
 ```
 
 ## Layout
 
 - `blender/caird.py`, `men.py`: the boat and crew, built in code; canvas and oilskins are settled by cloth simulation
-- `blender/sea.py`: the ocean, the giant wave and its spray, as a function of time around the viewer
+- `blender/sea.py`: the ocean, the giant wave with its folding lip, volumetric white water and spray, as a function of time around the viewer
 - `blender/sky.py`, `render.py`, `common.py`: storm sky, Cycles settings, helpers
 - `blender/shot_wave.py`: assembles and renders the wave shot
 - `tools/grade.py`: film response, halation and grain; writes 360 metadata into JPEGs

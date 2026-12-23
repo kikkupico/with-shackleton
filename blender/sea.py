@@ -31,16 +31,23 @@ class Sea:
         return self
 
     def line(self, x):
-        return self.crest_y + 5 * np.sin(x * .021 + .6) + 1.6 * np.sin(x * .083)
+        return self.crest_y + 5 * np.sin(x * .021 + .6) + 7 * (fbm(x * .03 + 13, x * 0 + 2, 61, 3) - .5)
+
+    def stage(self, x, t):
+        """How far each stretch of crest has broken: (pitching lip, collapsed), 0..1 each."""
+        b = 1.7 * vnoise(x * .05 + 21.3, x * 0 + t * .12 + 9.4, 9) - .28 + .3 * np.exp(-((x + 7) / 13) ** 2)
+        b = b + .25 * (vnoise(x * .23 + 4, x * 0 + t * .3, 10) - .5)
+        gone = smooth(.62, 1.0, b)
+        return smooth(.12, .55, b) * (1 - .75 * gone) * np.exp(-(x / 170) ** 2), gone * np.exp(-(x / 170) ** 2)
 
     def face(self, x, y):
         """0..1 height fraction of the giant wave."""
         d = y - self.line(x)
-        lat = (.62 + .38 * np.exp(-(x / 42) ** 2)) * np.exp(-(x / 230) ** 2) * (.93 + .14 * vnoise(x * .06 + 40, x * 0 + 3, 2))
-        prof = np.where(d < 0, 1 / np.cosh(np.clip(d / 9.5, -40, 0)) ** 1.25, np.exp(-(d / 34) ** 2))
+        lat = (.80 + .20 * np.exp(-((x + 9) / 34) ** 2)) * np.exp(-(x / 260) ** 2) * (.80 + .36 * fbm(x * .045 + 40, x * 0 + 3, 2, 3))
+        prof = np.where(d < 0, 1 / np.cosh(np.clip(d / 7.5, -40, 0)) ** 1.15, np.exp(-(d / 34) ** 2))
         return prof * lat, prof, d
 
-    def __call__(self, x, y, t, spacing=None):
+    def __call__(self, x, y, t, spacing=None, lip=True):
         x, y = np.asarray(x, float), np.asarray(y, float)
         sh = x.shape; x, y = x.ravel(), y.ravel()
         X, Y, Z = x.copy(), y.copy(), np.zeros_like(x)
@@ -66,18 +73,24 @@ class Sea:
         if self.giant:
             Z += self.giant * f - 2.2 * np.exp(-((d + 21) / 9) ** 2) * np.exp(-(x / 160) ** 2)
             lump = fbm(x * .28 + 60, y * .5 + 60, 7, 4)
-            Y -= f ** 6 * (6.2 + 2.5 * (lump - .5)) * (self.giant / 14)
-            power = np.clip(.25 + 1.1 * vnoise(x * .045 + 21.3, x * 0, 9) + .55 * np.exp(-(x / 22) ** 2), 0, 1.25)
-            # the crest collapses into heaped, billowing white water
-            bil = sum(a * np.abs(2 * fbm(x * s + 11, (y * 1.0 + d * .4) * s + 5, 50 + i, 2) - 1) for i, (s, a) in enumerate(((.22, 1.0), (.55, .5), (1.4, .2), (3.2, .08))))
-            top = smooth(.74, .97, prof + .22 * (lump - .5)) * power
-            Z += (1.5 * bil - .35) * top; Y -= (1.3 * bil - .2) * top
-            # white water pouring down the face, thinning as it falls
-            wx = x + 2.2 * (fbm(x * .15 + 3, d * .16 + 3, 71, 3) - .5) * 4
-            run = fbm(wx * .42 + 80, d * .09 + 80, 21, 5)
-            tongue = smooth(.42, .85, run + .36 * smooth(.2, .95, prof) * power - .12) * smooth(.06, .45, prof) * (d < 2)
+            pitch, gone = self.stage(x, t)
+            if lip:
+                # The lip: a narrow band just ahead of the crest is thrown out
+                # and falls, so the surface folds over itself.
+                reach = pitch * (4.6 + 5 * (fbm(x * .16 + 2, x * 0 + 5, 41, 3) - .5) + 2.2 * (vnoise(x * .9, x * 0, 42) - .5))
+                j = np.exp(-(np.abs(d + 1.5) / 1.25) ** 2.4)
+                Y -= reach * j + 1.6 * f ** 6
+                Z -= np.maximum(reach, 0) ** 1.5 * .27 * j ** 1.5 - .5 * pitch * np.exp(-((d + .4) / 1.6) ** 2)
+                Z += (lump - .5) * .9 * smooth(.5, .95, f)
+            edge = np.exp(-(np.abs(d + 1.7) / .8) ** 2) * pitch * (.55 + .9 * lump)
+            crown = smooth(.93, 1.0, prof) * (.3 + .7 * np.maximum(pitch, gone))
+            churn = gone * smooth(-15, -8, d) * smooth(6, 1, d) * 1.1
+            wx = x + 9 * (fbm(x * .11 + 3, d * .14 + 3, 71, 3) - .5)
+            run = fbm(wx * .3 + 80, d * .13 + 80, 21, 5)
+            tongue = smooth(.5, .82, run + .12 * smooth(.3, .95, prof)) * smooth(.04, .3, prof) * (d < 2) * .62
             back = smooth(.55, .8, fbm(x * .1 + 9, d * .12 + 9, 5) + .15) * np.exp(-np.maximum(d, 0) / 16) * (d > 0) * .7
-            brk = np.clip(np.maximum(np.maximum(top, tongue * .72), back), 0, 1)
+            top = np.maximum(np.maximum(edge, crown), churn)
+            brk = np.clip(np.maximum(np.maximum(top, tongue), back), 0, 1)
         # old foam drifting in streaks along the wind
         old = smooth(.5, .74, fbm(x * .22 + 31, y * .045 + 17, 33, 4)) * .42
         foam = np.clip(np.maximum(foam, np.maximum(brk, old)), 0, 1)
@@ -114,7 +127,7 @@ def water_material():
 
 def surface(sea, t, na=1500, inside=None):
     """Build the mesh at time t. inside(x, y) marks points under the hull."""
-    r = np.concatenate([np.geomspace(.35, 16, 230)[:-1], np.linspace(16, 75, 330)[:-1], np.geomspace(75, 9000, 260)])
+    r = np.concatenate([np.geomspace(.35, 16, 230)[:-1], np.linspace(16, 75, 640)[:-1], np.geomspace(75, 9000, 260)])
     a = np.linspace(0, 2 * math.pi, na, endpoint=False)
     R, A = np.meshgrid(r, a, indexing="ij")
     x, y = R * np.sin(A), R * np.cos(A)
@@ -157,21 +170,110 @@ def points(name, P, radius, albedo=.9):
     return link(bpy.data.objects.new(name, pc))
 
 
-def spray(sea, t, n=1600000, seed=5):
-    """Spume torn off the crest: thrown forward and up, fine drops hang longest."""
+def lattice(n, cell, step, rng, shift=0.0):
+    """3D noise on a regular grid, 0..1. Separable interpolation keeps it fast."""
+    W = []
+    for m in n:
+        u = np.arange(m) * step / cell + shift; i = u.astype(int); f = u - i; f = f * f * f * (f * (f * 6 - 15) + 10)
+        w = np.zeros((m, i[-1] + 2), "f"); w[np.arange(m), i] = 1 - f; w[np.arange(m), i + 1] = f; W.append(w)
+    a = rng.random([w.shape[1] for w in W]).astype("f")
+    a = np.tensordot(W[0], a, (1, 0)); a = np.tensordot(a, W[1], (1, 1)).transpose(0, 2, 1)
+    return a @ W[2].T
+
+
+TILE = np.random.default_rng(99).random((64, 64, 64)).astype("f")
+
+
+def noise3(P):
+    """Value noise at arbitrary points (n, 3), 0..1."""
+    i = np.floor(P).astype(np.int32); f = (P - i).astype("f"); f = f * f * (3 - 2 * f)
+    a, b = i & 63, (i + 1) & 63; out = 0
+    for cx in (0, 1):
+        for cy in (0, 1):
+            for cz in (0, 1):
+                w = (f[:, 0] if cx else 1 - f[:, 0]) * (f[:, 1] if cy else 1 - f[:, 1]) * (f[:, 2] if cz else 1 - f[:, 2])
+                out = out + w * TILE[(b if cx else a)[:, 0], (b if cy else a)[:, 1], (b if cz else a)[:, 2]]
+    return out
+
+
+def billow(P):
+    """Heaped, curling noise. Swirled and turned per octave so no grid shows."""
+    P = P.astype("f")
+    P = P + 1.5 * np.stack([noise3(P * .38 + k) for k in (3.1, 17.7, 31.3)], -1) + .45 * np.stack([noise3(P * 1.3 + k) for k in (5.1, 11.7, 41.3)], -1)
+    r = np.random.default_rng(12); out = 0; amp = 0
+    for cell, a in ((3.6, 1.0), (1.7, .6), (.85, .42), (.45, .28), (.27, .16)):
+        q = np.linalg.qr(r.normal(size=(3, 3)))[0].astype("f")
+        out = out + a * (1 - np.abs(2 * noise3(P @ q / cell + r.uniform(0, 60, 3).astype("f")) - 1)); amp += a
+    return out / amp
+
+
+def whitewater(sea, t, path, step=.16, half=72):
+    """Churned water and mist as a fog volume standing on the wave."""
+    import openvdb
+    lo = np.array([-half, sea.crest_y - 27.0, -2.0]); n = [int(2 * half / step), int(40 / step), int(25 / step)]
+    x = lo[0] + np.arange(n[0]) * step; y = lo[1] + np.arange(n[1]) * step; z = lo[2] + np.arange(n[2]) * step
+    X, Y = np.meshgrid(x, y, indexing="ij")
+    H = sea(X, Y, t, np.full(X.shape, .6), lip=False)[2]
+    d = Y - sea.line(X); pitch, gone = sea.stage(X, t)
+    f = sea.face(X, Y)[0]
+    fade = smooth(half, half - 14, np.abs(X))
+    # Thickness: the collapsed mass tumbling down the face.
+    foot = 4.5 + 6 * fbm(X * .09 + 4, X * 0 + t * .5, 81, 3)
+    T = gone * (3.0 * np.exp(-((d + foot) / 3.6) ** 2) + 1.7 * np.exp(-((d + 1) / 3.0) ** 2))
+    # Break the mass into separate falls and gouts rather than one bank.
+    T *= .35 + 1.3 * smooth(.3, .68, fbm(X * .3 + 3, d * .22 + t * .6, 87, 4))
+    T += 1.0 * np.maximum(pitch, gone) * smooth(.3, .6, fbm(X * .17 + 1, X * 0 + t * .5, 89, 3)) * np.exp(-((d + 1.2) / 1.5) ** 2)
+    rng = np.random.default_rng(77)
+    soft = lattice(n, 7, step, rng) * .5 + lattice(n, 2.6, step, rng) * .3 + lattice(n, 1.0, step, rng) * .2
+    Hz = (z[None, None] - H[..., None]).astype("f"); T3 = (T * fade)[..., None].astype("f")
+    body = np.zeros(n, "f")
+    I = np.nonzero((T3 > .12) & (Hz > -.5) & (Hz < 1.5 * T3 + .4))
+    px, py, pz = x[I[0]], y[I[1]], z[I[2]]
+    # Falling water: stretch the pattern down the slope of the face.
+    fall = (-py * .55 - pz * .83); out = -py * .83 + pz * .55
+    bil = billow(np.stack([px, out, fall * .55 + t * 2.0], -1))
+    lump = noise3(np.stack([px * .33 + 7, out * .33 + 9, fall * .2 + 4], -1).astype("f"))
+    rise = T3[I[0], I[1], 0] * (.25 + 2.3 * (bil - .3) + .9 * (lump - .5))
+    body[I] = np.clip((rise - Hz[I]) / .4, 0, 1) * np.clip((bil - .30) / .2, .04, 1) * 9
+    # Mist: torn off the top and blown ahead of the wave, thinning with height.
+    src = np.clip(.25 * f + np.maximum(pitch, gone) * 1.1, 0, 1.2) * smooth(-8, -1, d) * smooth(9, 1, d) * fade
+    lift = 1.2 + 3.4 * fbm(X * .12 + 6, d * .1 + t * .4, 85, 3) * np.maximum(gone, .5 * pitch)
+    mist = np.exp(-np.maximum(Hz, 0) / lift[..., None].astype("f")) * src[..., None].astype("f") * np.clip((soft - .43) / .22, 0, 1) ** 1.4 * .2
+    D = np.where(Hz > -.5, body + mist, 0).astype("f")
+    for ax in range(3):                                          # no hard box edges
+        w = smooth(0, 12, np.arange(n[ax])) * smooth(0, 12, np.arange(n[ax])[::-1]); sh = [1, 1, 1]; sh[ax] = -1
+        D *= w.reshape(sh).astype("f")
+    g = openvdb.FloatGrid(); g.copyFromArray(D, tolerance=.004); g.name = "density"; g.gridClass = openvdb.GridClass.FOG_VOLUME
+    g.transform = openvdb.createLinearTransform(voxelSize=step); g.transform.postTranslate(tuple(lo))
+    openvdb.write(path, grids=[g])
+    vol = bpy.data.volumes.new("whitewater"); vol.filepath = path
+    m = bpy.data.materials.new("whitewater")
+    if not m.use_nodes:
+        m.use_nodes = True
+    m.node_tree.nodes.clear(); N = Nodes(m.node_tree)
+    den = N.n("Attribute", attribute_name="density").outputs["Fac"]
+    v = N.n("VolumePrincipled", {"Color": (.93, .93, .93, 1), "Density": 1.0, "Anisotropy": .1})
+    # A little emission stands in for the deep scattering that few bounces miss.
+    N.put(v.inputs["Emission Strength"], N.math("MULTIPLY", den, .006))
+    N.put(N.n("OutputMaterial").inputs["Volume"], v)
+    vol.materials.append(m)
+    return link(bpy.data.objects.new("whitewater", vol))
+
+
+def spray(sea, t, n=2200000, seed=5):
+    """Fine drops flung from the lip and the collapse. Nearly all are smaller
+    than a pixel, so they read as spume, with a few larger gouts."""
     r = np.random.default_rng(seed)
-    x = r.normal(0, 60, n * 3)
-    power = np.clip(1.3 * vnoise(x * .045 + 21.3, x * 0, 9) + .55 * np.exp(-(x / 22) ** 2), 0, 1.3)
-    gust = fbm(x * .22 + 7, x * 0 + t * .4, 13, 4)
-    keep = np.flatnonzero(r.random(n * 3) < (power * smooth(.2, .65, gust)) ** 1.1 * .95)[:n]
-    x, gust = x[keep], gust[keep]; n = len(x)
-    y = sea.line(x) + r.normal(-.6, 1.6, n)
-    X, Y, Z, *_ = sea(x, y, t)
-    age = r.exponential(.55, n)
-    clump = fbm(x * .7 + 5, age * 2.4 + 5, 17, 5)
-    size = np.clip(r.lognormal(-4.35, .55, n), .005, .06)
-    drag = 1 / (1 + age * .5)
-    up = (1.2 + 9.5 * clump ** 1.4 * gust * 1.7 + r.normal(0, .5, n)) * age * drag - .5 * 5.5 * age ** 2 * np.clip(size / .016, .25, 1.4)
-    P = np.stack([X + r.normal(0, .35, n) * (1 + age) + 1.2 * age * (clump - .5),
-                  Y - (3.4 + 4 * clump) * age * drag + r.normal(0, .35, n) * (1 + age), Z + up + r.normal(0, .12, n)], -1)
-    return points("spray", P, size * (1 + .8 * np.exp(-age * 3)))
+    x = r.normal(0, 62, n * 4); pitch, gone = sea.stage(x, t)
+    gust = fbm(x * .35 + 7, x * 0 + t * .4, 13, 4)
+    keep = np.flatnonzero(r.random(n * 4) < (pitch * .5 + gone) * smooth(.25, .7, gust))[:n]
+    x, gust, pitch, gone = x[keep], gust[keep], pitch[keep], gone[keep]; n = len(x)
+    d = np.where(r.random(n) < .5, r.normal(-1.5, 1.2, n), r.normal(-6, 3, n)); y = sea.line(x) + d
+    X, Y, Z, *_ = sea(x, y, t, lip=False)
+    age = r.exponential(.5, n)
+    clump = fbm(x * .9 + 5, age * 2.4 + d * .5 + 5, 17, 5)
+    size = np.clip(r.lognormal(-5.35, .55, n), .0025, .022); drag = 1 / (1 + age * .6)
+    up = (1 + 13 * clump ** 2 * gust * (.35 + gone) + r.normal(0, .6, n)) * age * drag - 2.6 * age ** 2 * np.clip(size / .007, .3, 1.5)
+    P = np.stack([X + r.normal(0, .3, n) * (1 + age) + 2 * age * (clump - .5),
+                  Y - (3 + 5 * clump + 3 * pitch) * age * drag + r.normal(0, .3, n) * (1 + age), Z + .2 + up], -1)
+    return points("spray", P, size)

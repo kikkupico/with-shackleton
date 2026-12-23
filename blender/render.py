@@ -12,7 +12,7 @@ def setup(sc, samples):
     c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"
     try: c.denoising_use_gpu = True
     except AttributeError: pass
-    c.max_bounces = 5; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.transparent_max_bounces = 6
+    c.max_bounces = 5; c.diffuse_bounces = 2; c.glossy_bounces = 3; c.volume_bounces = 4; c.transparent_max_bounces = 6
     c.caustics_reflective = c.caustics_refractive = False
     c.sample_clamp_indirect = 4
     sc.view_settings.view_transform = "Standard"
