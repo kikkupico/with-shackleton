@@ -1,7 +1,7 @@
-"""Build the heightmaps the app loads from Copernicus GLO-30 DEM tiles.
+"""Build the heightmaps the Blender scenes load from Copernicus GLO-30 DEM tiles.
 
 Usage (Python with tifffile + imagecodecs + numpy):
-    python tools/build-dem.py <dir containing the .tif tiles> public/data
+    python tools/build-dem.py <dir containing the .tif tiles> data
 
 Tiles (public, no key):
     https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_<TILE>_DEM/Copernicus_DSM_COG_10_<TILE>_DEM.tif
@@ -11,7 +11,7 @@ Tiles (public, no key):
 Each region becomes <name>.bin (little-endian int16, decimetres, rows north to
 south) and <name>.json (bounds and size). The sea in GLO-30 is flat at about
 0 m; it is pushed down with distance from the coast so the terrain doesn't
-z-fight the app's ocean surface.
+clash with the ocean surface.
 """
 import json
 import sys
