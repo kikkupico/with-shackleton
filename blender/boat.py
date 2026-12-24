@@ -81,3 +81,33 @@ def bursts(name, t, events, life=1.9, puff=14, drag=1.1, keep=None, eye=None):
         k = keep(P); P, R = P[k], R[k]
     if eye is not None: R = R * np.clip(np.linalg.norm(P - np.array(eye), axis=1) / 5, .3, 2.5)   # finer close by, so drops never read as beads
     return S.points(name, P, R) if len(P) else None
+
+
+class Oars:
+    """Two men at one oar each, sitting ahead of the cockpit and facing aft."""
+    def __init__(self, boat, cast, put, man, deck_z, stop=None):
+        self.stop, self.men, self.oars = stop, {}, []; wood = bpy.data.materials["wood"]
+        for k, name in ((-1, "row_port"), (1, "row_star")):
+            x, y = k * .50, -.42; o = put(cast[name], (x, y, float(deck_z(x, y)) + .02)); o.parent = boat; self.men[k] = man(o)
+            e = link(bpy.data.objects.new("oarlock", None), boat); e.location = (k * .98, -.86, .84); self.oars.append((k, e))
+            tube("oar", [(-k * .66, 0, .30), (0, 0, 0), (k * 2.3, 0, -.80)], .027, wood, e, False); box("blade", (k * 2.45, 0, -.86), (.60, .02, .14), wood, e, (0, k * .34, 0), .004)
+        r = np.random.default_rng(5); self.at = np.cumsum(r.uniform(2.35, 2.95, 40)) - 6; self.hard = r.uniform(.86, 1.08, 40)
+
+    def stroke(self, t):
+        """(swing: 1 at the catch, -1 at the finish; depth in the water; back: 1 bent
+        forward, -1 laid back; effort). Quick catch, hard drive, slow recovery."""
+        i = int(np.searchsorted(self.at, t, "right") - 1); u = (t - self.at[i]) / (self.at[i + 1] - self.at[i]); h = self.hard[i]; h2 = self.hard[i + 1]
+        if u < .36: s = u / .36; g = s ** 1.35 * (1.35 - .35 * s ** 3); swing = h - (h + .92) * g; back = 1 - 2 * smooth(0, .78, s)
+        else: s = (u - .36) / .64; g = smooth(.10, 1, s); swing = -.92 + (h2 + .92) * g; back = -1 + 2 * smooth(.16, .90, s)
+        wet = smooth(.0, .035, u) * smooth(.385, .345, u); return float(swing), float(wet), float(back), float(smooth(.0, .07, u) * smooth(.36, .22, u))
+
+    def surge(self, t): return sum(.10 * float(smooth(0, .9, t - a) - (t - a) / 2.65 * (0 < t - a < 2.65)) for a in self.at if 0 < t - a < 2.65)
+
+    def set(self, t):
+        go, ship = (1.0, 0.0) if self.stop is None else (float(smooth(self.stop + .9, self.stop, t)), float(smooth(self.stop + .1, self.stop + 1.7, t)))
+        for k, e in self.oars:
+            swing, wet, back, pull = self.stroke(t - .05 * (k > 0)); phi = .47 * swing * go - 1.22 * ship; dip = (.050 * wet - .085 * (1 - wet) * (1 - .5 * abs(swing))) * go - .16 * ship; feather = 1.25 * (1 - wet) * go
+            e.rotation_euler = Euler((0, k * dip, k * phi)); O = Matrix.Translation(e.location) @ e.rotation_euler.to_matrix().to_4x4(); m = self.men[k]; inv = Matrix.Translation(-Vector(m.root.location)); reach = {}
+            for j, q in (("haL", .60), ("haR", .38)) if k < 0 else (("haL", .38), ("haR", .60)): reach[j] = inv @ (O @ Vector((-k * q, 0, .30 * q / .66 + .02))) - Vector(m.target[j]["rest"])
+            lean = back * go - .55 * ship; w = lambda i: wobble(t, k * 4 + i, .7)
+            m.pose(hips=(.01 * w(4), .035 * pull * go, .012 * pull * go), hips_=(.06 + .27 * lean, .02 * w(5), .03 * k * swing * go), chest=(.04 + .20 * lean - .05 * pull * go, .03 * w(2), k * (.10 * ship + .07 * swing * go)), head=(-.02 - .24 * lean + .12 * pull * go, .05 * w(6), k * float(smooth(self.stop + 1.2, self.stop + 2.2, t)) + .10 * w(3) if self.stop else .13 * w(3)), reach=reach)

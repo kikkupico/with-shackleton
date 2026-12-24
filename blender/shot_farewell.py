@@ -1,5 +1,6 @@
-"""Point Wild, 24 April 1916: the men left behind wave the boat away.
-Composed after references/photos/2-farewell.jpg, on the real coast.
+"""Point Wild, 24 April 1916, from the James Caird: rowed out through the surf,
+looking back at the men left behind (references/photos/2-farewell.jpg from the
+other side), then round to the open sea. You are Worsley, steering. Real coast.
 
 blender -b --python blender/shot_farewell.py -- [--width 960] [--samples 48] [--t 0] [--out renders/farewell.exr]"""
 import sys, os, argparse, math, time
@@ -7,7 +8,10 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy
 import numpy as np
 import film, sea as S, land as L
-from act import Man, wave_arms
+from act import Man, wobble
+from actors import Actor
+from boat import EYE, Oars, Ride, inside
+from caird import deck_z
 from dem import Ground
 from common import *
 
@@ -50,7 +54,7 @@ class Shore(S.Sea):
 
 
 AIR = .50
-eye = Vector((1.5, float(shore(1.5)) - 21.5, 4.6))
+eye = Vector((-.8, -16.0, 0))                                   # middle of the beach: where the ground is finest
 ocean = Shore(seed=4, height=.75, wind=-math.pi / 2 - .5)
 L.haze(S.water_material(), 2600, AIR)
 gm = L.haze(L.ground_material(snow=.42), 3200, AIR)
@@ -70,35 +74,29 @@ L.stones("reef", np.column_stack([R[:, 0], shore(R[:, 0]) + R[:, 1], R[:, 2]]), 
 B = np.array([(-95, 420, 16), (-230, 900, 34), (40, 1500, 42), (-20, 700, 9)], float)
 L.stones("bergs", np.column_stack([B[:, 0], B[:, 1], B[:, 2] * -.1]), B[:, 2], L.haze(L.ice_material(), 2600, AIR), 6, 4, .45, .5)
 
-# The men, spread along the tide line as in the photograph.
-names = ["wave_high", "wave_left", "both", "stand", "wave", "lean", "brow", "wave_step"]; C = L.cast(names)
-line = [(-6.9, 9.6, "wave_high", 0), (-6.0, 11.6, "brow", .1), (-4.9, 9.4, "wave", -.1), (-3.0, 9.2, "wave_high", .05), (-2.0, 11.9, "lean", .1), (-.7, 8.6, "wave_left", 0), (1.1, 8.4, "stand", 0),
-        (2.7, 9.2, "wave_high", -.05), (3.5, 8.2, "wave", .1), (4.3, 8.0, "wave_step", 0), (6.6, 9.4, "both", 0), (8.4, 8.4, "wave_high", .12)]
-UP = {"wave_high": "R", "wave_left": "R", "both": "LR", "stand": "", "wave": "R", "lean": "R", "brow": "", "wave_step": "LR"}
-men = []
-for x, s, who, turn in line:
-    y = float(shore(x)) - s; o = L.put(C[who], (x, y, float(ground(x, y)) - .02), turn + r.normal(0, .06), r.uniform(.95, 1.05)); men.append((Man(o), UP[who], r.uniform(0, 9), r.uniform(.7, 1.15)))
+# The men, strung along the tide line as in the photograph, facing the boat.
+def lie(x, y): return ground(x, y) + (1 - smooth(14, 60, np.hypot(x - eye.x, y - eye.y)) * (1 - on_beach(x, y))) * (fbm(x * .5, y * .5, 7, 4) - .5) * .10 - .015
+men = [Actor(who, (x, float(shore(x)) - s), turn, lie, size, start, rate) for x, s, who, turn, size, start, rate in (
+    (-8.6, 6.4, "wave_b", -.25, 1.00, 0, .95), (-7.3, 8.6, "still", -.2, .97, 1.0, 1), (-6.1, 6.0, "wave_a", -.18, 1.03, 1.2, 1), (-4.2, 7.4, "wave_d", -.1, .99, .3, .92), (-3.1, 5.6, "wave_c", -.05, 1.0, 0, 1), (-1.5, 5.2, "still", 0, 1.04, 4.0, .9),
+    (-.3, 7.2, "wave_b", .02, .98, 2.6, 1.04), (.9, 10.4, "step_down", .05, 1.02, 0, 1.05), (2.1, 5.6, "wave_d", .1, 1.02, 5.0, 1), (3.1, 6.3, "wave_a", .1, .96, 6.4, .93), (5.2, 5.9, "wave_c", .2, 1.03, 3.1, .95), (6.9, 7.8, "step_down", .2, .97, 1.5, .9), (8.3, 6.2, "wave_b", .25, 1.01, 5.2, .9))]
 
-# The Caird under oars, bow to the open sea.
-boat = bpy.data.objects["caird"]; wood = bpy.data.materials["wood"]; oars = []
-for k in (-1, 1):
-    for y in (.1, -.6):
-        e = link(bpy.data.objects.new("oarlock", None), boat); e.location = (k * 1.0, y, .88); oars.append((e, k))
-        tube("oar", [(-k * .75, 0, .28), (0, 0, 0), (k * 2.4, 0, -.82)], .032, wood, e, False); box("blade", (k * 2.55, 0, -.87), (.55, .02, .15), wood, e, (0, k * .33, 0), .004)
-LIVE = []
+boat = bpy.data.objects["caird"]; C = L.cast(["row_port", "row_star", "bow"], "boatmen.blend")
+for n in ("mcnish", "crean"):
+    for o in [bpy.data.objects[n], *bpy.data.objects[n].children_recursive]: o.hide_render = True
+rowers = Oars(boat, C, L.put, Man, deck_z); boss = Man(bpy.data.objects["shackleton"])
+ride = Ride(ocean, lambda t: (-.8 + .02 * t, 11.0 + 1.25 * t + rowers.surge(t)), 13); LIVE = []
 
 
 def frame(t, tmp):
-    film.clear(LIVE); LIVE.append(S.surface(ocean, t, centre=(eye.x, eye.y), detail=.7, ahead=50))
-    for m, up, seed, energy in men: wave_arms(m, t, seed, up, energy)
-    # Four oars: a long pull, blades lifted on the way back; she surges with each stroke.
-    p = t * 2 * math.pi / 2.3; bx, by = -.8, 40 + t * 1.25 + .10 * math.sin(p - 1.2)
-    q = ocean(np.array([bx, bx, bx - 1, bx + 1]), np.array([by - 2, by + 2, by, by]), t, np.ones(4))[2]
-    boat.location = (bx, by, float(q.mean())); boat.rotation_euler = (math.atan2(q[1] - q[0], 4) + .012 * math.sin(p), math.atan2(q[2] - q[3], 2) * .7, .06 + .02 * math.sin(t * .5))
-    for n, (e, k) in enumerate(oars): e.rotation_euler = (0, -k * (.02 + .13 * max(-.5, math.cos(p + n * .06))), -k * .50 * math.sin(p + n * .06))
+    film.clear(LIVE); M, pitch, roll = ride(t); boat.matrix_world = M; turn = float(smooth(8.0, 10.6, t)); at = M @ (EYE + Vector((-.26 * (1 - turn), .10, .10)))   # leaning out past the mizzen to see them
+    LIVE.append(S.surface(ocean, t, inside(M), (at.x, at.y), .8)); rowers.set(t)
+    for m in men: m.set(t)
+    w = lambda i, r=1.0: wobble(t, i, r); back = float(smooth(1.0, 2.0, t) * smooth(6.5, 5.6, t))      # Shackleton looks round once at the beach
+    boss.pose(hips=(.02 * w(1), .015 * w(2), 0), hips_=(-.3 * pitch, -.3 * roll, -.35 * back), chest=(-.3 * pitch, -.35 * roll, -.45 * back + .05 * w(3)), head=(.04 * w(4), -.2 * roll, -.85 * back + .10 * w(5, .7)))
+    cam.location = at
+    cam.rotation_euler = (math.radians(87.5 - 3.5 * turn) + (.25 * pitch) * (1.6 * turn - 1) + .008 * w(6, 1.1), .30 * roll * (1.6 * turn - 1), math.pi - 2.25 * turn + .035 * w(8, .5))
 
 
-L.pale_sky(sc, .40, AIR + .02, .07, sun=(-.5, -.35, .6), energy=.9)
-c = bpy.data.cameras.new("cam"); c.lens = 31; c.clip_end = 30000; cam = link(bpy.data.objects.new("cam", c)); sc.camera = cam
-cam.location = eye; cam.rotation_euler = (math.radians(86.5), 0, 0)
+L.pale_sky(sc, .40, AIR + .02, .07, sun=(-.5, .55, .5), energy=1.3)
+c = bpy.data.cameras.new("cam"); c.lens = 26; c.clip_end = 30000; c.clip_start = .02; cam = link(bpy.data.objects.new("cam", c)); sc.camera = cam
 film.shoot(A, frame)

@@ -25,7 +25,9 @@ python3 tools/grade.py renders/wave.exr renders/wave.jpg --views         # film 
 - `blender/sea.py`: the ocean, the giant wave with its folding lip, volumetric white water and spray, as a function of time around the viewer
 - `blender/sky.py`, `render.py`, `common.py`: storm sky, Cycles settings, helpers
 - `blender/shot_wave.py`: assembles and renders the wave shot
-- `blender/act.py`: moves the men (bracing, waving, walking); every man has a skeleton whose hands and feet stay planted
+- `blender/act.py`: poses the boat crew (bracing, holding on); hands and feet stay planted
+- `blender/mocap.py`, `build_actors.py`, `actors.py`: men who walk and wave, moved by motion capture with clothes simulated as cloth. Rebuild with `blender -b --python blender/build_actors.py -- NAME` (3–6 min each)
+- `data/mocap/`: clips from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), free for any use; BVH port by Bruce Hahne
 - `blender/shot_farewell.py`, `shot_stromness.py`: Point Wild and the whaling station, flat test shots on real terrain (`--frames 0:192 --out folder` for video) (run `build_cast.py` once first)
 - `blender/build_sled.py`, `shot_slide.py`: the slide off the Trident at dusk, from the middle of the three (`--back` looks behind)
 - `blender/build_boatmen.py`, `boat.py`: boat crew (axe, bows, oars), and how the *Caird* rides an ordinary sea

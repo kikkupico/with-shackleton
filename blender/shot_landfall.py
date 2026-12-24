@@ -11,7 +11,7 @@ import numpy as np
 from mathutils import Euler, Matrix
 import film, land as L, sea as S
 from act import Man, wobble
-from boat import EYE, Ride, bursts, inside, sway
+from boat import EYE, Oars, Ride, bursts, inside, sway
 from caird import deck_z
 from dem import Ground
 from common import *
@@ -57,7 +57,7 @@ class Reef(S.Sea):
 
 
 AIR = .42; ocean = Reef(seed=9, height=1.0, wind=math.pi / 2 + .25); L.haze(S.water_material(), 2400, AIR)
-at0 = -17.0; LENGTH = 12; where = lambda t: (.35 * math.sin(t * .35), at0 + WAY * t + .22 * math.sin(2 * math.pi * min(t, 5) / 2.1))
+at0 = -17.0; LENGTH = 12; where = lambda t: (.35 * math.sin(t * .35), at0 + WAY * t)
 ride = Ride(ocean, where, LENGTH)
 rock = L.haze(L.ground_material("cliff", snow=.30, rock=(.012, .085)), 3000, AIR)
 on_beach = lambda x, y: cove(x, y) * (y - shore(x) < 17)
@@ -70,25 +70,8 @@ boat = bpy.data.objects["caird"]; wood = bpy.data.materials["wood"]
 for n_ in ("shackleton", "crean"):
     for o in [bpy.data.objects[n_], *bpy.data.objects[n_].children_recursive]: o.hide_render = True
 C = L.cast(["bow", "row_port", "row_star"], "boatmen.blend"); crew = {}
-for name, x, y in (("bow", .36, 2.30), ("row_port", -.50, -.42), ("row_star", .50, -.42)):
-    o = L.put(C[name], (x, y, float(deck_z(x, y)) + .02)); o.parent = boat; crew[name] = Man(o)
-helm = Man(bpy.data.objects["mcnish"]); oars = []
-for k in (-1, 1):                                                # one oar a side
-    e = link(bpy.data.objects.new("oarlock", None), boat); e.location = (k * .98, -.86, .84); oars.append((k, e))
-    tube("oar", [(-k * .66, 0, .30), (0, 0, 0), (k * 2.3, 0, -.80)], .027, wood, e, False); box("blade", (k * 2.45, 0, -.86), (.60, .02, .14), wood, e, (0, k * .34, 0), .004)
-STOP = 4.0                                                       # "In oars!"
-
-
-def row(t):
-    """Long tired strokes, then the oars swing in along her sides for the gap."""
-    p = 2 * math.pi * t / 2.1; go = float(smooth(STOP + .9, STOP, t)); ship = float(smooth(STOP + .1, STOP + 1.7, t))
-    for k, e in oars:
-        phi = .46 * math.cos(p) * go - 1.22 * ship; dip = (.045 if math.sin(p) > 0 else 0) * go - .13 * max(0.0, -math.sin(p)) ** .7 * go - .16 * ship
-        e.rotation_euler = Euler((0, k * dip, k * phi)); O = Matrix.Translation(e.location) @ e.rotation_euler.to_matrix().to_4x4(); m = crew["row_star" if k > 0 else "row_port"]; inv = Matrix.Translation(-Vector(m.root.location))
-        reach = {}
-        for j, q in (("haL", .60), ("haR", .38)) if k < 0 else (("haL", .38), ("haR", .60)): reach[j] = inv @ (O @ Vector((-k * q, 0, .30 * q / .66 + .02))) - Vector(m.target[j]["rest"])
-        a = phi if ship < .01 else phi * .45; w = lambda i: wobble(t, k * 4 + i, .8)
-        m.pose(hips=(0, -.03 * a, 0), hips_=(.42 * a, 0, .02 * w(1)), chest=(.40 * a, .04 * w(2), k * .10 * ship), head=(-.30 * a, 0, k * 1.0 * float(smooth(STOP + 1.2, STOP + 2.2, t)) + .10 * w(3)), reach=reach)
+o = L.put(C["bow"], (.36, 2.30, float(deck_z(.36, 2.30)) + .02)); o.parent = boat; crew["bow"] = Man(o)
+STOP = 4.0; rowers = Oars(boat, C, L.put, Man, deck_z, STOP); helm = Man(bpy.data.objects["mcnish"])      # "In oars!"
 
 
 def direct(t, pitch, roll):
@@ -129,7 +112,7 @@ cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); link(cam); sc.ca
 
 def frame(t, tmp):
     film.clear(LIVE); M, pitch, roll = ride(t); boat.matrix_world = M; eye = M @ (EYE + Vector((0, 0, .16))); e = np.array(eye)
-    LIVE.append(S.surface(ocean, t, inside(M), (eye.x, eye.y), .7, 58)); LIVE.append(kelp(t)); row(t); direct(t, pitch, roll); sway(helm, t, 6.0, pitch, roll)
+    LIVE.append(S.surface(ocean, t, inside(M), (eye.x, eye.y), .7, 58)); LIVE.append(kelp(t)); rowers.set(t); direct(t, pitch, roll); sway(helm, t, 6.0, pitch, roll)
     b = bursts("spray", t, SURF, life=2.3, puff=60, drag=.7, eye=e, keep=lambda P: (np.linalg.norm(P - e, axis=1) > 1.5) & (P[:, 2] > -.4))
     if b: LIVE.append(b)
     cam.location = eye; cam.rotation_euler = (math.radians(87) + .25 * pitch + .008 * wobble(t, 4, 1.1), .30 * roll, .05 * wobble(t, 8, .5) + .30 * float(smooth(4.8, 5.8, t) * smooth(8.0, 7.0, t)))  # a glance at the surf close to port

@@ -8,7 +8,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy
 import numpy as np
 import film, sea as S, land as L, station
-from act import Man, walk, wobble
+from act import wobble
+from actors import Actor
 from dem import Ground
 from common import *
 
@@ -60,11 +61,41 @@ for i in range(70):                                              # barrels and t
     if r.random() < .6: tube("barrel", [(p[0], p[1], p[2]), (p[0], p[1], p[2] + .9)], .33, wood, None, False)
     else: box("timber", (p[0], p[1], p[2] + .15), (r.uniform(2, 5), .3, .3), wood, None, (0, 0, r.uniform(0, 3)), 0)
 
-C = L.cast(["walk_a", "walk_b", "stand", "walk_c"])
-def step(ahead, side): p = np.array(EYE) + fwd * ahead + right * side; return (float(p[0]), float(p[1]), float(ground(*p)) - .04)
-pair = [(Man(L.put(C["walk_a"], step(4.2, -1.15), face)), 0.0, .02, .74, .5), (Man(L.put(C["walk_b"], step(7.4, .55), face, 1.02)), .37, -.03, .70, 0)]
+C = L.cast(["stand"])
+def along(a, b): p = np.array(EYE) + fwd * a + right * b; return (float(p[0]), float(p[1]))
+def lie(x, y): return ground(x, y) + (1 - smooth(14, 60, np.hypot(x - EYE[0], y - EYE[1]))) * (fbm(x * .5, y * .5, 7, 4) - .5) * .10 - (np.hypot(x - EYE[0], y - EYE[1])) ** 2 / (2 * 6.371e6)
+SINK = .085; tread = lambda x, y: lie(x, y) - SINK
+pair = [Actor("shackleton_walk", along(4.7, -1.05), face + .02, tread, 1.0, .3, 1.15), Actor("crean_walk", along(7.3, .65), face - .03, tread, 1.03, .1, 1.10)]; me_ = Actor("worsley_walk", along(0, 0), face, tread, 1.0, .1, .92)
+for o, _ in me_.parts: o.hide_render = True
+
+
+class Snow:
+    """A fine sheet of snow under the walkers that takes their footprints."""
+    def __init__(self, a0=-1.0, a1=15.0, b0=-2.6, b1=2.2, step=.022):
+        a, b = np.meshgrid(np.arange(a0, a1, step), np.arange(b0, b1, step), indexing="ij"); self.x = EYE[0] + fwd[0] * a + right[0] * b; self.y = EYE[1] + fwd[1] * a + right[1] * b; edge = np.minimum.reduce([a - a0, a1 - a, b - b0, b1 - b])
+        self.z = lie(self.x, self.y) + .012 * (fbm(self.x * 5, self.y * 5, 3, 3) - .5) * smooth(0, .3, edge) - .03 * smooth(.12, 0, edge); self.ob = mesh("snow", np.stack([self.x, self.y, self.z], -1).reshape(-1, 3), grid_faces(*a.shape), bpy.data.materials["ground"])
+        if self.ob.data.polygons[0].normal.z < 0: self.ob.data.flip_normals()
+        for n, v in (("snow", 1.0), ("beach", 0.0)): self.ob.data.attributes.new(n, "FLOAT", "POINT").data.foreach_set("value", np.full(a.size, v, "f"))
+        self.prints = []
+        for man in pair:
+            S_ = man.steps(); go = np.array(S_[-1][1:3]) - np.array(S_[0][1:3]); go = go * (1 + 1 / max(1, len(S_) - 1))
+            self.prints += S_ + [(-9, x - k * go[0], y - k * go[1], h) for k in (1, 2) for _, x, y, h in S_]       # and the way they came
+        land = bpy.data.objects["land"].data; P = np.empty(len(land.vertices) * 3, "f"); land.vertices.foreach_get("co", P); P = P.reshape(-1, 3); d = P[:, :2] - EYE; a, b = d @ fwd, d @ right
+        P[:, 2] -= .30 * smooth(.14, .55, np.minimum.reduce([a - a0, a1 - a, b - b0, b1 - b])); land.vertices.foreach_set("co", P.ravel()); land.update()
+
+    def set(self, t):
+        z = self.z.copy()
+        for t0, x, y, h in self.prints:
+            k = float(smooth(-.10, .06, t - t0))
+            if k <= 0: continue
+            i = np.nonzero((np.abs(self.x - x) < .4) & (np.abs(self.y - y) < .4)); dx, dy = self.x[i] - x, self.y[i] - y; u, v = -math.sin(h) * dx + math.cos(h) * dy, math.cos(h) * dx + math.sin(h) * dy
+            q = (np.abs((u - .02) / .175) ** 2.6 + np.abs(v / (.068 + .012 * np.sin(u * 14))) ** 2.6) ** (1 / 2.6) + .16 * (fbm(self.x[i] * 16, self.y[i] * 16, 6, 3) - .5); dig = smooth(1.12, .80, q); z[i] = np.minimum(z[i], self.z[i] - k * SINK * 1.15 * dig) + k * .022 * np.exp(-((q - 1.32) / .20) ** 2) * (dig < .05)
+        self.ob.data.vertices.foreach_set("co", np.stack([self.x, self.y, z], -1).astype("f").ravel()); self.ob.data.update()
+
+
+snow = Snow()
 for x, b in ((-10, 72), (-14, 71), (-44, 78), (8, 50), (-100, 84)): L.put(C["stand"], on(x, b), r.uniform(0, 6))
-n = 700; a = r.uniform(-1.1, 1.1, n); q = np.exp(r.uniform(math.log(2.5), math.log(120), n)); P = np.array(EYE) + (fwd * np.cos(a)[:, None] + right * np.sin(a)[:, None]) * q[:, None]
+n = 700; a = r.uniform(-1.1, 1.1, n); q = np.exp(r.uniform(math.log(2.5), math.log(120), n)); aa, bb = np.cos(a) * q, np.sin(a) * q; ok = ~((aa < 14.5) & (np.abs(bb + .2) < 1.7)); a, q = a[ok], q[ok]; n = len(q); P = np.array(EYE) + (fwd * np.cos(a)[:, None] + right * np.sin(a)[:, None]) * q[:, None]
 L.stones("scree", np.column_stack([P, ground(P[:, 0], P[:, 1]) - .03]), np.exp(r.uniform(math.log(.04), math.log(.32), n)) * np.clip(q / 12, .5, 1.6), L.haze(material("scree", .02, .10, .8, 4, .7, .02), *AIR), 5, 3)
 
 L.pale_sky(sc, .36, AIRV + .06, .11, sun=(.8, .45, .42), energy=2.2, angle=.12)
@@ -77,11 +108,9 @@ def frame(t, tmp):
     film.clear(LIVE); LIVE.append(S.surface(ocean, t, centre=EYE, detail=.5, ahead=55))
     for i, (top, wide) in enumerate(STACKS):
         LIVE.append(L.smoke(f"smoke{i}", top, f"{tmp}_{i}.vdb", wind=(.8, .45), length=95, r0=1.5 * wide, density=.8, t=t, seed=i, rise=.33, albedo=.12))
-    for m, seed, turn, speed, limp in pair: walk(m, t, seed, z_at, face + turn, speed, limp=limp)
-    # Worsley follows a few steps behind, on tired legs.
-    d = .55 * t; x, y = EYE[0] + fwd[0] * d, EYE[1] + fwd[1] * d; p = 2 * math.pi * d / 1.2
-    cam.location = (x + right[0] * .025 * math.sin(p), y + right[1] * .025 * math.sin(p), z_at(x, y) + 1.72 + .022 * math.cos(2 * p))
-    cam.rotation_euler = (math.radians(79.5) + .006 * math.cos(2 * p + 1) + .008 * wobble(t, 2, .5), .006 * math.sin(p), face + .02 * wobble(t, 7, .4))
+    for m in pair: m.set(t)
+    snow.set(t); p, _ = me_.head(t)                               # Worsley follows, seen through the head of a third real walk
+    cam.location = (p[0], p[1], p[2] + .10); cam.rotation_euler = (math.radians(79.5) + .010 * wobble(t, 2, .5), .008 * wobble(t, 5, .6), face + .025 * wobble(t, 7, .4))
 
 
 film.shoot(A, frame)

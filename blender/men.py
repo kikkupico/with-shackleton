@@ -51,6 +51,30 @@ def souwester(mat):
     return lathe("souwester", prof, mat, warp)
 
 
+def make_head(name, mats, hat):
+    # Head in local space (+Y is the face), then aimed.
+    hb = blob([((0, -.005, .03), (0, -.01, .06), .092, .094), ((0, .03, -.05), (0, .03, .0), .062, .075), ((0, -.02, -.12), (0, 0, -.03), .06, .065)], name + " balaclava", .009, 4)
+    hb.data.materials.append(mats["wool"])
+    face = blob([((0, .062, -.025), (0, .06, .035), .04, .046), ((0, .1, .02), (0, .113, -.012), .011, .016), ((-.03, .08, -.012), (.03, .08, -.012), .022, .022), ((0, .078, -.07), (0, .08, -.055), .03, .035), ((-.036, .088, .047), (.036, .088, .047), .014, .014)], name + " face", .005, 4)
+    face.data.materials.append(mats["skin"])
+    beard = blob([((-.045, .06, -.05), (.045, .06, -.05), .034, .034), ((0, .075, -.06), (0, .075, -.1), .045, .03), ((-.025, .105, -.035), (.025, .105, -.035), .011, .011)], name + " beard", .006, 2)
+    beard.data.materials.append(mats["beard"])
+    head = [hb, face, beard]
+    if hat == "helmet":                                           # knitted helmet with a rolled brim, deep folds at the neck, ear flaps loose
+        ring = lambda z, r, th, w, n=14: [((r * math.sin(a), r * 1.08 * math.cos(a) - .015, z + w * math.sin(3 * a + z * 40)), (r * math.sin(a + .45), r * 1.08 * math.cos(a + .45) - .015, z + w * math.sin(3 * a + 1.35 + z * 40)), th, th) for a in np.arange(0, 6.28, .45)]
+        o = blob([((0, -.02, .05), (0, -.03, .085), .108, .092)] + ring(.035, .092, .030, .006) + ring(-.085, .088, .036, .010) + ring(-.135, .105, .042, .014) + ring(-.18, .13, .045, .012), name + " helmet", .009, 2)
+        o.data.materials.append(mats["knit helmet"]); head.append(o)
+    if hat == "cap":                                              # knitted cap pulled down, brim rolled
+        rim = [((.098 * math.sin(a), .104 * math.cos(a) - .012, .045 + .006 * math.sin(3 * a)), (.098 * math.sin(a + .45), .104 * math.cos(a + .45) - .012, .045 + .006 * math.sin(3 * a + 1.35)), .020, .020) for a in np.arange(0, 6.28, .45)]
+        o = blob([((0, -.015, .06), (0, -.03, .10), .102, .080)] + rim, name + " cap", .009, 2); o.data.materials.append(mats["knit helmet"]); head.append(o)
+    if hat == "hood":                                             # Burberry hood, or a balaclava rolled thick
+        o = blob([((0, -.03, .035), (0, -.02, .075), .112, .108), ((0, -.05, -.09), (0, -.035, .02), .10, .112)], name + " hood", .011, 3)
+        o.data.materials.append(mats["oilskin"]); head.append(o)
+    if hat == "souwester":
+        h = souwester(mats["oilskin"]); h.location = (0, -.005, .058); h.rotation_euler = (-.12, 0, 0); head.append(h)
+    return head
+
+
 def man(name, j, mats, hat="souwester", look=(0, 1, 0), nod=0.0, slack=-.2, jacket=False):
     """j: joint positions: pelvis, chest, neck, head, and per side
     sh/el/ha (shoulder, elbow, hand) and hip/kn/ft, suffixed L and R."""
@@ -98,23 +122,7 @@ def man(name, j, mats, hat="souwester", look=(0, 1, 0), nod=0.0, slack=-.2, jack
     c = blob([(J["neck"] + Vector((.075 * math.cos(a), .07 * math.sin(a), .012 * math.sin(3 * a))), J["neck"] + Vector((.075 * math.cos(a + .5), .07 * math.sin(a + .5), .012 * math.sin(3 * a + 1.5))), .042, .042) for a in np.arange(0, 6.3, .5)], name + " scarf", .011, 3)
     c.data.materials.append(mats["wool"]); parts.append(c)
 
-    # Head in local space (+Y is the face), then aimed.
-    hb = blob([((0, -.005, .03), (0, -.01, .06), .092, .094), ((0, .03, -.05), (0, .03, .0), .062, .075), ((0, -.02, -.12), (0, 0, -.03), .06, .065)], name + " balaclava", .009, 4)
-    hb.data.materials.append(mats["wool"])
-    face = blob([((0, .062, -.025), (0, .06, .035), .04, .046), ((0, .1, .02), (0, .113, -.012), .011, .016), ((-.03, .08, -.012), (.03, .08, -.012), .022, .022), ((0, .078, -.07), (0, .08, -.055), .03, .035), ((-.036, .088, .047), (.036, .088, .047), .014, .014)], name + " face", .005, 4)
-    face.data.materials.append(mats["skin"])
-    beard = blob([((-.045, .06, -.05), (.045, .06, -.05), .034, .034), ((0, .075, -.06), (0, .075, -.1), .045, .03), ((-.025, .105, -.035), (.025, .105, -.035), .011, .011)], name + " beard", .006, 2)
-    beard.data.materials.append(mats["beard"])
-    head = [hb, face, beard]
-    if hat == "helmet":                                           # knitted helmet with a rolled brim, deep folds at the neck, ear flaps loose
-        ring = lambda z, r, th, w, n=14: [((r * math.sin(a), r * 1.08 * math.cos(a) - .015, z + w * math.sin(3 * a + z * 40)), (r * math.sin(a + .45), r * 1.08 * math.cos(a + .45) - .015, z + w * math.sin(3 * a + 1.35 + z * 40)), th, th) for a in np.arange(0, 6.28, .45)]
-        o = blob([((0, -.02, .05), (0, -.03, .085), .108, .092)] + ring(.035, .092, .030, .006) + ring(-.085, .088, .036, .010) + ring(-.135, .105, .042, .014) + ring(-.18, .13, .045, .012), name + " helmet", .009, 2)
-        o.data.materials.append(mats["knit helmet"]); head.append(o)
-    if hat == "hood":                                             # Burberry hood, or a balaclava rolled thick
-        o = blob([((0, -.03, .035), (0, -.02, .075), .112, .108), ((0, -.05, -.09), (0, -.035, .02), .10, .112)], name + " hood", .011, 3)
-        o.data.materials.append(mats["oilskin"]); head.append(o)
-    if hat == "souwester":
-        h = souwester(mats["oilskin"]); h.location = (0, -.005, .058); h.rotation_euler = (-.12, 0, 0); head.append(h)
+    head = make_head(name, mats, hat)
     e = link(bpy.data.objects.new(name + " head", None)); e.location = J["head"]
     e.rotation_euler = (-nod, 0, math.atan2(-look[0], look[1]))
     for o in head: o.parent = e
