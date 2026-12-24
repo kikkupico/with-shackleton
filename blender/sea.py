@@ -81,10 +81,10 @@ def water_material():
     return m
 
 
-def surface(sea, t, inside=None, centre=(0, 0), detail=1.0, ahead=None, mat=None):
+def surface(sea, t, inside=None, centre=(0, 0), detail=1.0, ahead=None, mat=None, far=1.0):
     """Build the mesh at time t, centred on the viewer. inside(x, y) marks
-    points under the hull. ahead: half-angle (degrees) that needs full detail."""
-    r = np.concatenate([np.geomspace(.35, 16, int(230 * detail))[:-1], np.linspace(16, 75, int(640 * detail))[:-1], np.geomspace(75, 9000, int(260 * detail))])
+    points under the hull. far: extra rows beyond 75 m. ahead: half-angle (degrees) that needs full detail."""
+    r = np.concatenate([np.geomspace(.35, 16, int(230 * detail))[:-1], np.linspace(16, 75, int(640 * detail))[:-1], np.geomspace(75, 9000, int(260 * detail * far))])
     if ahead:
         h = math.radians(ahead); a = np.concatenate([np.linspace(-h, h, int(1500 * detail * ahead / 180 * 1.6), endpoint=False), np.linspace(h, 2 * math.pi - h, 110, endpoint=False)])
     else:
