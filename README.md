@@ -1,6 +1,6 @@
 # The Boat Journey: with Shackleton, 1916
 
-A 360° film, rendered in Blender, of the voyage of the *James Caird* from Elephant Island to South Georgia and the crossing to Stromness. You are in Frank Worsley's place. It should look like Frank Hurley's stark black and white expedition plates, but moving at a modern frame rate.
+A 360° film, rendered in Blender, of the voyage of the *James Caird* from Elephant Island to South Georgia and the crossing to Stromness. In each scene you take the place of one of the men, and can look wherever you like. It should look like Frank Hurley's stark black and white expedition plates, but moving at a modern frame rate.
 
 The project began as a three.js web experience. That version is kept at the git tag `web-final`.
 
@@ -43,7 +43,7 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 - `tools/sound.py`: makes a scene's sound from what happens in it, as 360 ambisonics (AmbiX, 4 channels) and headphone stereo. `python3 tools/sound.py wave --video in.mp4 out.mp4` (run after `shot_wave.py`, which saves the boat's ride)
 - `tools/encode.py`: grades a folder of flat frames into a video
 - `tools/grade.py`: film response, halation and grain; writes 360 metadata into JPEGs
-- `docs/script.md`: narration and quotes for all six chapters
+- `docs/script.md`: the nine scenes, whose place you take in each, and the narration
 - `data/`: real terrain heightmaps, built by `tools/build-dem.py`
 - `references/`: Hurley's photographs, plates and plans from *South*, photographs of giant waves, and two flat AI-generated clips used only as look references
 - `docs/references.md`: what the sources say about each scene, and where the film still differs
@@ -51,7 +51,7 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 ## Rules for 360
 
 - The horizon stays level; the camera follows the boat's position but not its tilt.
-- One long take per scene.
+- One long take per scene. The camera takes one man's place, so that man is never shown, and it moves only as he would.
 - No vignettes, frame edges or water on the lens. Grain is sized in degrees.
 
 ## Terrain
@@ -62,7 +62,7 @@ Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbu
 
 ## History
 
-Historical text follows the standard accounts (Shackleton's *South*, Worsley's *Shackleton's Boat Journey*). Where accounts differ, as with Sørlle's words at Stromness, the captions say so.
+Historical text follows the standard accounts (Shackleton's *South*, Worsley's *Shackleton's Boat Journey*). Where they differ, `docs/references.md` says so and which one the script follows.
 
 ## Photographs
 

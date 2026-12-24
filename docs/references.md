@@ -51,7 +51,7 @@ Not used: Worsley's *Endurance* (1931). No free, lawful copy was found online.
 - `south/056`, "drawn from material supplied by the Boat Party": the men's own idea of the seas; the boat runs under a mainsail and a small mizzen.
 - The moon was about four days old and had set, so apart from the crest it was close to black.
 - Our staging follows this: midnight, Shackleton alone at the tiller facing us, the wave from astern and a little off the quarter. He takes the crest for clear sky, calls out, looks again, shouts.
-- **Our choices:** a little more light than there can have been, so the crest and the man can be seen; you are in the cockpit with him.
+- **Our choices:** a little more light than there can have been, so the crest and the man can be seen; you are at the opening of the canvas, looking aft at him.
 - **Still differs:** no sail is set.
 **Worsley adds:**
 - **He was not on deck.** Shackleton had just relieved him at midnight. He crawled into his bag, fell asleep, woke, heard both shouts, and was crawling out when the sea struck. Only Shackleton saw it come.
@@ -59,7 +59,7 @@ Not used: Worsley's *Endurance* (1931). No free, lawful copy was found online.
 - They bailed like madmen for five minutes, unsure of living; clearing the boat took nearly an hour.
 - He later wondered whether a capsizing iceberg had caused it.
 - **The date is uncertain.** His day count puts it on the night of 2–3 May; elsewhere he says six nights before the landing, which is 4–5 May. *South* says 5 May.
-- **Still differs:** our viewer sits in the cockpit and watches the wave come, and our narration says he is "wedged beside" Shackleton.
+- **Our choice:** you take the place of a man who has put his head out of the canvas in time to see it.
 
 ## Landfall, dusk, 10 May 1916
 
@@ -75,24 +75,22 @@ Not used: Worsley's *Endurance* (1931). No free, lawful copy was found online.
 ## The slide, 19 May 1916
 
 - They cut steps until the snow softened, then "unroped and slid in the fashion of youthful days ... at least 900 ft. in two or three minutes", with fog on the ridge behind. (*South*)
-- **Check:** our narration says about 1,500 ft, which is not in *South*.
 **Worsley adds:**
 - It was already dark below, with fog behind. The gap was a ridge of ice so sharp that they sat astride it.
 - Shackleton cut steps down about 200 yards first. Each man coiled his share of the rope under himself. Worsley sat behind Shackleton holding his shoulders, Crean behind Worsley, struggling to keep the adze from swinging round. This settles the seating in our narration.
 - The first thirty seconds were the most frightening of his life. The slope then curved out into a bank of soft snow, and they shook hands.
-- He guessed a mile, and 2,000 to 3,000 ft of height. *South* says at least 900 ft. **Neither gives our 1,500 ft.**
-- They carried about 90 ft of rope (our narration: about 50) and used sledge laths as walking sticks.
+- He guessed a mile, and 2,000 to 3,000 ft of height. *South* says at least 900 ft. The script now gives *South*'s figure.
+- He says about 90 ft of rope; *South* says fifty feet when knotted. They used sledge laths as walking sticks.
 - The full moon rose behind the ridge at about 7 p.m., after the slide.
 
 ## Stromness, 20 May 1916
 
 - About 1.30 p.m. they saw a whaling boat entering the bay 2,500 ft below, then "the masts of a sailing-ship lying at a wharf", "minute figures", and "the sheds and factory". (*South*)
 - At the waterfall, 25 or 30 ft, Crean was lowered first, then Shackleton went, and Worsley came last. (*South*)
-- **Check:** our narration sends Shackleton down first.
 - No public-domain photograph of the station in 1916 has been found yet.
 **Worsley adds:**
 - At 1.15 p.m. they stood on a summit he puts at 3,000 ft. Cloudy, moderate southerly wind. Two whalers were steaming across the bay, tiny as insects, and part of the station was in view. He yelled and waved; nobody saw.
-- The waterfall: he says about 50 ft, and the order Shackleton, Crean, Worsley last. *South* has Crean first. Both put Worsley last; **our narration puts him second.**
+- The waterfall: he says about 50 ft, and the order Shackleton, Crean, Worsley last. *South* has Crean first. Both put Worsley last. The script now only mentions the fall.
 - The rope was not tied to a boulder. It was laid over a bulge in the rock with the end stamped into a hollow, and it jammed.
-- They reached the station at 3 p.m. The first man they met was wheeling a barrow. The two who ran were lads of 17 or 18, **not small boys**.
-- The manager did not know them. Worsley has no "Who the hell are you?" and nobody weeping.
+- They reached the station at 3 p.m. The first man they met was wheeling a barrow. The two who ran were lads of 17 or 18. *South* says small boys of ten or twelve, met first.
+- The manager did not know them. Neither book has "Who the hell are you?" or anyone weeping, so both are out of the script. *South* gives: "My name is Shackleton," then "Tell me, when was the war over?" and "The war is not over".
