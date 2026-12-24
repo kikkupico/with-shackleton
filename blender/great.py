@@ -15,6 +15,7 @@ class Great(ocean.Ocean):
     def __init__(self, tall=18, start=175, speed=20, **sea):
         self.tall, self.y0, self.speed = tall, start, speed; super().__init__(**sea)
 
+    pale = 0.0                                                   # how white the crest already is far off, before it falls
     boat = None                                                  # (x, y, deck height, 0..1): while she is buried, foam volume stands in for the torn surface around her
 
     def crest(self, t): return self.y0 - self.speed * t
@@ -60,6 +61,7 @@ class Great(ocean.Ocean):
             lead = 2 + 17 * gone * (.45 + 1.1 * fbm(u * .10 + 4, D * .08 + t * .5, 81, 3)); rag = fbm(u * .42 + 8, D * .42 + t * 1.6, 83, 4) - .5; slide = smooth(1.15, .75, -D / lead + 1.1 * rag) * smooth(5, 0, D) * gone
             heap = 1 - np.abs(2 * fbm(u * .55 + 60, D * .55 + 5 * t, 7, 4) - 1); Z[k] += room * slide * (1.9 * (heap - .55) + .5 * (fbm(u * 2.1, D * 2.1 + 9 * t, 84, 3) - .5) * fine) + .5 * (fbm(u * .7, D * .7 + t, 85, 3) - .5) * smooth(.6, .95, P) * fine
             fringe = np.exp(-(np.abs(D + 1.7) / .85) ** 2) * pitch * (.35 + 1.1 * fbm(u * .5 + 60, D * .5 + t, 86, 4)); crown = smooth(.94, 1.0, P) * np.maximum(pitch, gone) * (.3 + 1.1 * fbm(u * .6 + 2, t * 1.2 + 0 * u, 87, 3)); fresh = np.maximum(np.maximum(fringe, crown), 1.1 * slide)
+            rim = self.pale * smooth(.84, .95, P + .10 * (fbm(u * .16 + 31, D * .3 + t * .5, 89, 4) - .5)) * smooth(9, 1, D) * (.55 + .9 * smooth(.35, .6, fbm(u * .045 + 14, u * 0 + t * .15, 90, 3))) * smooth(.45, .75, z); fresh = np.maximum(fresh, rim)
             # What broke here a moment ago: a white field on its back, opening into lace.
             ago = np.maximum(D, 0) / self.speed; p2, g2 = self.stage(u, t - ago); spent = np.maximum(g2, .55 * p2) * (D > -.5); patch = fbm(u * .19 + 5, w * .13 + 5, 88, 5); fresh = np.maximum(fresh, spent * np.exp(-ago / .8) * smooth(.30, .55, patch + .15)); old = .95 * spent * np.exp(-ago / 5) * smooth(.30, .58, patch + .10)
             # Windrows of old foam lie on the sea; the face lifts them up and over.
@@ -107,9 +109,9 @@ def avalanche(sea, t, path, step=.16, half=72, engulf=0.0, at=(0, 0, 0)):
     X, Y = np.meshgrid(x, y, indexing="ij"); H = sea(X, Y, t, np.full(X.shape, max(.6, step)), lip=False)[2]; d = Y - sea.line(X, t); pitch, gone = sea.stage(X, t); f = sea.face(X, Y, t)[0]; fade = smooth(half, half - 14, np.abs(X))
     # It pours down the face with a ragged toe, thickest just behind the toe, and
     # breaks up in patches that have nothing to do with straight lines down the slope.
-    rag = fbm(X * .34 + 4, d * .34 + t * 1.3, 82, 5) - .5; toe = 2 + 17 * gone * (.45 + 1.1 * fbm(X * .10 + 4, d * .08 + t * .5, 81, 3)); u = np.clip(-d / toe + 1.7 * rag, -1, 2); big = fbm(X * .15 + 3, d * .20 + t * .7, 87, 4)
+    rag = fbm(X * .34 + 4, d * .34 + t * 1.3, 82, 5) - .5; toe = 2 + 17 * gone * (.45 + 1.1 * fbm(X * .10 + 4, d * .08 + t * .5, 81, 3)); u = np.clip(-d / toe + 1.3 * rag, -1, 2); big = fbm(X * .15 + 3, d * .20 + t * .7, 87, 4)
     T = gone * (.5 + 1.5 * smooth(0, .7, u)) * smooth(1.2, .45, u) * smooth(-.45, .05, u) * (.55 + .8 * smooth(.32, .68, big))
-    T += .8 * np.maximum(pitch, gone) * smooth(.36, .64, fbm(X * .21 + 1, d * .25 + t * .8, 89, 4)) * np.exp(-((d + 1.2) / 1.5) ** 2); T += engulf * np.exp(-((X - at[0]) / 9) ** 2 - ((Y - at[1]) / 7) ** 2); T *= fade * np.maximum(smooth(1.25, .80, -d / toe + 1.2 * rag), engulf > .05); body, mist = np.zeros(n, "f"), np.zeros(n, "f"); top = 1.7 * T + .4
+    T += .8 * np.maximum(pitch, gone) * smooth(.36, .64, fbm(X * .21 + 1, d * .25 + t * .8, 89, 4)) * np.exp(-((d + 1.2) / 1.5) ** 2); T += engulf * np.exp(-((X - at[0]) / 9) ** 2 - ((Y - at[1]) / 7) ** 2); T *= fade * np.maximum(smooth(1.0, .78, -d / toe), engulf > .05); body, mist = np.zeros(n, "f"), np.zeros(n, "f"); top = 1.7 * T + .4
     I = np.nonzero((T > .08)[..., None] & (z[None, None] > (H - .5)[..., None]) & (z[None, None] < (H + top)[..., None]))
     if len(I[0]):
         c = (I[0], I[1]); hz = z[I[2]] - H[c]; px, pd, pz = x[I[0]], d[c], z[I[2]]; fall = -pd * .6 - pz * .8 - 7 * t; out = -pd * .8 + pz * .6 + 1.5 * t       # the pattern tumbles forward and down, and boils

@@ -28,7 +28,7 @@ CAST.update({
     "slide_front": (lambda: poses.slide(0), False, "cap", (.022, .075), .015), "slide_own": (lambda: poses.slide(1), False, None, (.02, .06), .020), "slide_rear": (lambda: poses.slide(2), False, "hood", (.016, .055), .017),
     "row_port": (lambda: poses.row(-1, 4.0), False, "souwester", (.025, .08), .015), "row_star": (lambda: poses.row(1, 4.0), False, "cap", (.02, .065), .015),
     "row_port_on": (lambda: poses.row(-1, None), False, "souwester", (.025, .08), .015), "row_star_on": (lambda: poses.row(1, None), False, "cap", (.02, .065), .015), "bow": (poses.bow, False, "hood", (.022, .07), .017),
-    "boss_off": (lambda: poses.cockpit(back=True), False, "hood", (.022, .07), .015), "boss_ice": (lambda: poses.cockpit(True), False, "souwester", (.022, .07), .015), "helm": (poses.helm, False, "souwester", (.022, .07), .017), "axe": (poses.axe, False, "hood", (.022, .07), .015),
+    "boss_off": (lambda: poses.cockpit(back=True), False, "hood", (.022, .07), .015), "boss_ice": (lambda: poses.cockpit(True), False, "souwester", (.022, .07), .015), "helm": (poses.helm, False, "souwester", (.022, .07), .017), "helm_wave": (poses.helm_wave, False, "souwester", (.022, .07), .017), "axe": (poses.axe, False, "hood", (.022, .07), .015),
 })
 ICED = ("axe", "boss_ice")                                       # their clothes are caked in frozen spray
 LEAD = 36                                                        # frames easing out of the tailor's pose, thrown away

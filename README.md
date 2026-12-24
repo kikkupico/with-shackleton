@@ -6,7 +6,7 @@ The project began as a three.js web experience. That version is kept at the git 
 
 ## Status
 
-**The Great Wave** exists as a 360 still and a flat, low-resolution motion test. **Point Wild** and **Stromness** exist as flat, animated test shots.
+**The Great Wave** has been restaged at midnight, coming from astern, as a flat, low-resolution motion test. `tools/sound.py` is still timed to the older, shorter version. **Point Wild** and **Stromness** exist as flat, animated test shots.
 
 ## Render
 

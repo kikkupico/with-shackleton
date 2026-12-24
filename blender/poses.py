@@ -94,6 +94,17 @@ def helm(n=300):
     return P, M.reach(P, R, {"Left": np.stack([-.10 + push, .40 + 0 * t, .30 + 0 * t], 1), "Right": np.stack([.16 + push, .36 + 0 * t, .33 + 0 * t], 1)}, {"Left": np.array([-.15, .46, -.42]), "Right": np.array([.13, .48, -.42])}, soles=np.full(n, .1))
 
 
+def helm_wave(n=408, hit=12.0):
+    """Shackleton at the tiller, midnight, 5 May: a line of clear sky astern, he calls it
+    out to the others; looks again; "For God's sake, hold on!"; and the sea falls on him."""
+    t = np.arange(n) / 24; _, p, r = tilt(n, False); on = lambda a, b, c, d: smooth(a, b, t) * smooth(d, c, t)
+    glance, stare, call, shout = on(2.2, 2.9, 4.2, 4.8), on(6.9, 7.35, 9.2, 9.6), on(4.7, 5.2, 6.2, 6.9), on(9.5, 9.9, 10.7, 11.1); back = np.maximum(glance, stare); duck = on(10.7, 11.4, hit + .9, hit + 2.4); s = np.maximum(t - (hit - .30), 0); slam = (s > 0) * np.exp(-s / .7) * (1 - np.exp(-s / .06)); spent = smooth(hit + 1.4, hit + 2.6, t)
+    push = .055 * wob(t, 9, .9) * (1 - .6 * duck) + .10 * slam * np.sin(5 * s); hips = np.stack([.012 * wob(t, 4, .7) + .06 * slam * np.sin(6 * s), .04 * duck + .10 * slam, .20 + .035 * stare - .02 * duck], 1)
+    P, R = base(n, hips, -.02 - .2 * p - .10 * duck - .22 * slam + .05 * stare, -.30 + .05 * wob(t, 3, .8) + .16 * stare - .16 * shout - .42 * duck - .35 * slam - .12 * spent, .18 - .12 * back + .14 * call + .22 * shout - .34 * duck - .15 * slam, 1.0)
+    twist(R, "Spine", y=-.3 * r, z=-1.2 * push - .34 * back); twist(R, "Spine1", z=-1.6 * push - .46 * back + .05 * shout); twist(R, "Head", z=.22 * wob(t, 5, .5) * (1 - back) + 2 * push - 1.0 * back - .12 * call, x=.05 * spent * np.sin(5.2 * t))
+    return P, M.reach(P, R, {"Left": np.stack([-.10 + push, .40 + .04 * duck, .30 + 0 * t], 1), "Right": np.stack([.16 + push, .36 + .04 * duck, .33 + 0 * t], 1)}, {"Left": np.array([-.15, .46, -.42]), "Right": np.array([.13, .48, -.42])}, soles=np.full(n, .1))
+
+
 BLOWS = [-1.2, .9, 2.4, 3.8, 6.1, 7.5, 8.8, 10.9, 12.6]          # the long gaps: hanging on while she rolls
 
 

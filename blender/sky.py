@@ -3,7 +3,7 @@ import bpy
 from common import *
 
 
-def storm(sc, drift=0.0, sun=(.8, -.5)):
+def storm(sc, drift=0.0, sun=(.8, -.5), level=1.0, energy=3.0):
     w = bpy.data.worlds.new("sky"); sc.world = w
     if not w.use_nodes:
         w.use_nodes = True
@@ -23,9 +23,10 @@ def storm(sc, drift=0.0, sun=(.8, -.5)):
     v = N.math("MAXIMUM", N.math("ADD", base, N.math("MULTIPLY", lit, .5)), .03)
     glow = N.remap(z, .0, .3, 1, 0)                                    # pale band at the horizon
     v = N.math("ADD", N.math("MULTIPLY", v, N.math("SUBTRACT", 1.0, N.math("MULTIPLY", glow, .55))), N.math("MULTIPLY", glow, .13))
+    v = N.math("MULTIPLY", v, level)                               # night: a few hundredths
     bg = w.node_tree.nodes["Background"]
     N.put(bg.inputs[0], N.n("CombineColor", {0: v, 1: v, 2: v}))
-    s = bpy.data.lights.new("sun", "SUN"); s.energy = 3.0; s.angle = .5
+    s = bpy.data.lights.new("sun", "SUN"); s.energy = energy; s.angle = .5
     o = link(bpy.data.objects.new("sun", s))
     o.visible_glossy = False  # overcast: no sun glitter on the water
     o.rotation_euler = Vector((-sun[0], -sun[1], -.75)).to_track_quat("-Z", "Y").to_euler()

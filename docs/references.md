@@ -37,7 +37,9 @@ Not used: Worsley's *Endurance* (1931) and *Shackleton's Boat Journey*. No free,
 - `waves/`: a wave this size is a wall across the whole view, its face netted with fine foam, breaking in patches along the top.
 - `south/056`, "drawn from material supplied by the Boat Party": the men's own idea of the seas; the boat runs under a mainsail and a small mizzen.
 - The moon was about four days old and had set, so apart from the crest it was close to black.
-- **Still differs:** ours comes over the bow, in daylight, with more men on deck than the text suggests. By the text it comes from astern, over the shoulder of the man at the tiller.
+- Our staging follows this: midnight, Shackleton alone at the tiller facing us, the wave from astern and a little off the quarter. He takes the crest for clear sky, calls out, looks again, shouts.
+- **Our choices:** a little more light than there can have been, so the crest and the man can be seen; you are in the cockpit with him.
+- **Still differs:** no sail is set.
 
 ## Landfall, dusk, 10 May 1916
 

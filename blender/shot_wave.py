@@ -1,4 +1,5 @@
-"""The Great Wave. Everything is a function of time, so frames render in any order.
+"""The Great Wave, midnight, 5 May 1916 (docs/references.md): from astern, seen past
+Shackleton at the tiller. Everything is a function of time, so frames render in any order.
 
 Still, full sphere:   blender -b --python blender/shot_wave.py -- --width 5760 --samples 64
 Flat motion test:     blender -b --python blender/shot_wave.py -- --flat --draft --frames 0:288 --out renders/motion
@@ -9,7 +10,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector, Euler
 import great, ocean as ocean_, render, sea as S, sky
-from act import Man, wobble
+from actors import Actor
 from caird import HALF, COCKPIT, beam
 from common import smooth
 
@@ -26,13 +27,17 @@ W = A.width or (640 if A.flat else 1920); N = A.samples or (16 if A.draft else 3
 
 bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "../renders/assets.blend"))
 sc = bpy.context.scene
-ocean = great.Great(18, 175, 20, seed=23, height=5.2, peak=100, white=.022, swell=(.30, 210, .8))
-HIT = 175 / 20  # crest reaches the boat
+ocean = great.Great(18, 240, 20, seed=23, height=5.2, peak=100, white=.022, swell=(.30, 210, .8))
+ocean.pale = 1.0; HIT = 240 / 20  # crest reaches the boat
+
+
+YAW = math.pi - .22                                              # she runs north-east; the wave comes from the south-west, a little off the quarter
+EYE = Vector((.30, -1.22, 1.50)); TURN = Matrix.Rotation(YAW, 4, "Z"); UPWAVE = np.array(TURN.to_3x3() @ EYE)      # you, in the cockpit, looking aft past the man at the tiller
 
 
 def path():
     """The boat's ride for the whole shot: height, pitch, roll, drift per frame."""
-    T = np.arange(-24, 24 * 20) / FPS; q = np.array([(0, 2.6), (0, -2.6), (-.9, 0), (.9, 0), (0, 0)])
+    T = np.arange(-24, 24 * 22) / FPS; q = np.array([(0, 2.6), (0, -2.6), (-.9, 0), (.9, 0), (0, 0)]); c, s = math.cos(YAW), math.sin(YAW); q = q @ np.array([[c, s], [-s, c]])
     drift = -11 * smooth(HIT - .5, HIT + 1.6, T)                 # flung bodily along by the crest
     h = np.array([ocean(q[:, 0], q[:, 1] + dy, t, np.full(5, 1.5), lip=False)[2] for t, dy in zip(T, drift)])
 
@@ -45,16 +50,16 @@ def path():
     # Lift the boat so the viewer's head stays above it.
     gx, gy = np.meshgrid(np.linspace(-4, 4, 33), np.linspace(-10, 12, 89)); need = np.zeros_like(T)
     for i in np.flatnonzero(np.abs(T - HIT) < 2.5):
-        eye = Vector((0, drift[i], z[i])) + Euler((pitch[i], roll[i], 0)).to_matrix() @ Vector((-.14, -1.95, 1.62))
+        eye = Vector((0, drift[i], z[i])) + TURN.to_3x3() @ Euler((pitch[i], roll[i], 0)).to_matrix() @ EYE
         X, Y, Z = ocean(gx, gy + drift[i], T[i], np.full(gx.shape, .25))[:3]
         near = np.hypot(X - eye.x, Y - eye.y) < 1.1
         if near.any():
             need[i] = max(0, Z[near].max() + .55 - eye.z)
     wide = np.array([need[max(0, i - 5):i + 6].max() for i in range(len(T))])
     print("LIFT max", need.max().round(2), flush=True)
-    # The blow: she is slammed back and over, then staggers.
+    # The blow: her stern is flung up, she is thrown over, then staggers.
     s = np.maximum(T - (HIT - .42), 0); kick = (s > 0) * np.exp(-s / .75) * (1 - np.exp(-s / .05))
-    pitch = pitch + .20 * kick * np.cos(6.5 * s); roll = roll - .42 * kick * np.sin(5.2 * s + .35); z = z - .35 * kick * np.sin(8 * s)
+    pitch = pitch - .20 * kick * np.cos(6.5 * s); roll = roll - .42 * kick * np.sin(5.2 * s + .35); z = z - .35 * kick * np.sin(8 * s)
     return T, z + ease(wide, .1), pitch, roll, drift
 
 
@@ -72,7 +77,7 @@ TRACK = track()
 
 def pose(t):
     z, pitch, roll, y = (float(np.interp(t, TRACK[0], v)) for v in TRACK[1:])
-    return Matrix.Translation((0, y, z)) @ Euler((pitch, roll, 0)).to_matrix().to_4x4(), pitch, roll
+    return Matrix.Translation((0, y, z)) @ TURN @ Euler((pitch, roll, 0)).to_matrix().to_4x4(), pitch, roll
 
 
 def drops(t, eye, n):
@@ -90,11 +95,11 @@ def blow(t):
 
 
 def torrent(t, eye, M, k, n=5200):
-    """Water driven over the bow and through the boat, bursting off the men."""
+    """Water driven over the stern and through the boat. M: her frame, turned to face the wave."""
     r = np.random.default_rng(31); life = .55; u = (t / life + r.random(n)) % 1; a = u * life; c = r.random((n, 5))
     P0 = np.stack([(c[:, 0] - .5) * 4.2, 1 + 4 * c[:, 1], .7 + 1.9 * c[:, 2] ** 1.5], -1); V = np.stack([(c[:, 0] - .5) * 7, -11 - 6 * c[:, 3], 4.5 * c[:, 4] - 1], -1)
     P = P0 + V * a[:, None]; P[:, 2] -= 4.9 * a ** 2; V[:, 2] -= 9.8 * a
-    keep = (r.random(n) < k) & (np.linalg.norm(P - np.array([-.14, -1.95, 1.62]), axis=1) > .75)
+    keep = (r.random(n) < k) & (np.linalg.norm(P - UPWAVE, axis=1) > .75)
     keep[0] = True; m = np.array(M); P = P[keep] @ m[:3, :3].T + m[:3, 3]; V = V[keep] @ m[:3, :3].T
     return S.streaks("drops", P, V, np.clip(r.lognormal(-5.3, .6, n)[keep], .002, .014), 1 / 45)
 
@@ -114,24 +119,9 @@ def bilge(t, M, pitch, roll):
     return ob
 
 
-CREW = {n: Man(bpy.data.objects[n]) for n in ("shackleton", "crean", "mcnish")}
-
-
-def crew(t, pitch, roll):
-    """They watch it come, brace, are buried and thrown, then come up gasping."""
-    s = t - (HIT - .42); hit = max(0.0, s)
-    brace = float(smooth(HIT - 2.6, HIT - .7, t) * smooth(HIT + 2.3, HIT + 1.0, t))
-    slam = (s > 0) * math.exp(-hit / .8) * (1 - math.exp(-hit / .07)); throw = slam * math.cos(5.0 * hit); after = float(smooth(HIT + 1.2, HIT + 2.6, t))
-    for k, (name, m) in enumerate(CREW.items()):
-        w = lambda i, r=1.0: wobble(t, k * 5 + i * 1.7, r)
-        lean = -.55 * brace + .55 * throw - .22 * after            # duck behind the arms, get flung back, slump
-        side = -.55 * roll + .06 * w(1) + .30 * slam * math.sin(6 * hit + k)
-        gasp = after * .05 * math.sin(t * 5.5 + k)                  # breathing hard
-        up = float(smooth(HIT - 5.5, HIT - 3, t)) * (1 - brace) * (1 - after)  # heads lift as it towers
-        look = dict(shackleton=.55 * float(smooth(1.2, 2, t) * smooth(3.6, 2.8, t)), crean=-.3 * float(smooth(2.6, 3.2, t) * smooth(4.6, 4, t)), mcnish=0)[name]
-        m.pose(hips=(.03 * w(2) + .10 * slam * math.sin(5 * hit), .02 * w(3) + .06 * brace - .12 * throw, -.13 * brace - .05 * after + .012 * w(4, 1.4)),
-               hips_=(lean * .35 - pitch * .35, side * .4, 0), chest=(lean * .65 - pitch * .25 + gasp, side * .6, .07 * w(5) + look * .3),
-               head=(-.35 * brace + .22 * up + .5 * throw - .3 * after + .06 * w(6), -.3 * side, .16 * w(7) * (1 - brace) + look + .4 * after * math.sin(t * 1.7 + k * 2)))
+for n in ("shackleton", "crean", "mcnish"):                      # the others lie under the canvas
+    for o in [bpy.data.objects[n], *bpy.data.objects[n].children_recursive]: o.hide_render = True
+boss = Actor("helm_wave", (-.2, -2.78), 0, lift=.80, parent=bpy.data.objects["caird"])
 
 
 LIVE = []
@@ -143,8 +133,8 @@ def frame(t, vdb):
         {"MESH": bpy.data.meshes, "VOLUME": bpy.data.volumes}.get(d.rna_type.identifier.upper(), bpy.data.pointclouds).remove(d)
     M, pitch, roll = pose(t); inv = np.array(M.inverted()); z = M.translation.z
     bpy.data.objects["caird"].matrix_world = M
-    crew(t, pitch, roll); ocean_.tick(t)
-    eye = M @ Vector((-.14, -1.95, 1.62))
+    boss.set(t); ocean_.tick(t)
+    eye = M @ EYE
 
     def inside(X, Y):
         x, y = (inv[k][0] * X + inv[k][1] * Y + inv[k][2] * z + inv[k][3] for k in (0, 1))
@@ -155,7 +145,7 @@ def frame(t, vdb):
                great.spray(ocean, t, 900000 if A.draft else 2200000, eye=tuple(eye)), drops(t, eye, 900),
                great.gouts(ocean, t, tuple(eye), big=1.6 if A.draft else 1), bilge(t, M, pitch, roll)]
     if blow(t) > .02:
-        LIVE.append(torrent(t, eye, M, blow(t)))
+        LIVE.append(torrent(t, eye, M @ TURN.inverted(), blow(t)))
     LIVE[:] = [o for o in LIVE if o]
     cam.location = eye
     tilt = 0
@@ -168,7 +158,7 @@ def frame(t, vdb):
         cam.rotation_euler = (math.pi / 2, 0, 0)
 
 
-sky.storm(sc)
+sky.storm(sc, sun=(.75, -.65), level=.18, energy=1.35)                 # midnight, overcast: just enough light that white water shows
 c = bpy.data.cameras.new("cam"); c.clip_end = 20000; c.clip_start = .02
 if A.flat:
     c.lens = 18; c.sensor_width = 36  # 90 degrees across
