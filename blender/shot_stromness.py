@@ -15,11 +15,20 @@ ap = argparse.ArgumentParser(); ap.add_argument("--width", type=int, default=960
 ap.add_argument("--t", type=float, default=0); ap.add_argument("--out", default="renders/stromness.exr")
 A = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
-real = Ground("south-georgia", -54.1591, -36.7133, 105); AIRV = .46; AIR = (3800, AIRV)
+real = Ground("south-georgia", -54.1591, -36.7133, 105); AIRV = .46; AIR = (7500, AIRV)
 
 EYE = (292.0, -30.0)
+fwd = np.array([-1.0, .42]); fwd /= np.linalg.norm(fwd); right = np.array([fwd[1], -fwd[0]]); face = math.atan2(-fwd[0], fwd[1])
+TOP = float(real(*EYE))
+
+
 def ground(x, y):
-    return real(x, y)
+    """The map, plus an invented snowy shoulder under the walkers: the real
+    hillside is so steep here that they would drop out of sight."""
+    a, b = (x - EYE[0]) * fwd[0] + (y - EYE[1]) * fwd[1], (x - EYE[0]) * right[0] + (y - EYE[1]) * right[1]
+    k = smooth(19, 11, a + 2.5 * np.sin(b * .35)) * smooth(22, 9, np.abs(b)) * smooth(-14, -5, a); h = real(x, y)
+    return h * (1 - k) + (TOP - .13 * a - .012 * b * b * .3) * k
+
 
 ys = np.arange(-60, 420, 2.0)
 def shore(x):
@@ -55,7 +64,6 @@ for i in range(70):                                              # barrels and t
     else: box("timber", (p[0], p[1], p[2] + .15), (r.uniform(2, 5), .3, .3), wood, None, (0, 0, r.uniform(0, 3)), 0)
 
 C = L.cast(["walk_a", "walk_b", "stand", "walk_c"])
-fwd = np.array([-1.0, .42]); fwd /= np.linalg.norm(fwd); right = np.array([fwd[1], -fwd[0]]); face = math.atan2(-fwd[0], fwd[1])
 def step(ahead, side): p = np.array(EYE) + fwd * ahead + right * side; return (float(p[0]), float(p[1]), float(ground(*p)) - .04)
 L.put(C["walk_a"], step(5.2, -1.15), face + .05); L.put(C["walk_b"], step(8.6, .55), face - .04, 1.02)
 for x, b in ((-10, 72), (-14, 71), (-44, 78), (8, 50), (-100, 84)): L.put(C["stand"], on(x, b), r.uniform(0, 6))
@@ -64,7 +72,7 @@ L.stones("scree", np.column_stack([P, ground(P[:, 0], P[:, 1]) - .03]), np.exp(r
 
 L.pale_sky(sc, .36, AIRV + .06, .11, sun=(.8, .45, .42), energy=2.2, angle=.12)
 c = bpy.data.cameras.new("cam"); c.lens = 34; c.clip_end = 40000; cam = link(bpy.data.objects.new("cam", c)); sc.camera = cam
-cam.location = eye; cam.rotation_euler = (math.radians(78), 0, face)
+cam.location = eye; cam.rotation_euler = (math.radians(79.5), 0, face)
 render.setup(sc, A.samples); sc.render.resolution_x, sc.render.resolution_y = A.width, A.width * 9 // 16
 sc.render.image_settings.file_format = "OPEN_EXR"; sc.render.filepath = os.path.abspath(A.out); t1 = time.time()
 bpy.ops.render.render(write_still=True); print(f"stromness setup {t1 - t0:.1f} render {time.time() - t1:.1f}", flush=True)
