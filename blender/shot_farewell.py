@@ -8,10 +8,11 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy
 import numpy as np
 import film, sea as S, land as L
-from act import Man, wobble
+from act import wobble
 from actors import Actor
 from boat import EYE, Oars, Ride, inside
 from dem import Ground
+import ocean as ocean_
 from common import *
 
 A = film.args(argparse.ArgumentParser(), "renders/farewell.exr").parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
@@ -39,23 +40,35 @@ def snowy(x, y, z):
     return np.where(z < 2.5, -3, .48 + .25 * smooth(10, 60, z)) * (1 - b) + b * lying
 
 
-class Shore(S.Sea):
-    """Low swell that steepens and breaks on the beach."""
+IN = lambda q: 1.5 + .13 * np.maximum(q, 0)                      # how fast the breakers come in, by distance out
+
+
+def crest(x, tb):
+    """The breaker nearest the beach that has begun to topple, at each x and moment."""
+    g = np.linspace(.3, 13, 64); X = np.repeat(x[:, None], 64, 1); D = np.repeat(g[None], len(x), 0); ph = ocean_.phase(X.ravel(), D.ravel(), np.repeat(tb, 64), 5.6, IN, 5).reshape(X.shape); hit = np.diff(np.floor(ph), axis=1) != 0; i = hit.argmax(1); d = g[i] + .1
+    lift, push, fresh, old = ocean_.surf(x, d + .25, tb, 5.6, IN, TALL, WHITE, 5); return shore(x) + d, fresh * hit.any(1), lift, -1.0
+
+
+TALL = lambda q: .80 * smooth(36, 11, q) * smooth(-.6, 4.5, q); WHITE = lambda q: smooth(14, 5, q)
+
+
+class Shore(ocean_.Ocean):
+    """Low swell that steepens, topples and washes up the beach."""
     def __call__(self, x, y, t, spacing=None, lip=True):
-        X, Y, Z, foam, f, slope = super().__call__(x, y, t, spacing, lip)
-        depth = np.maximum(-ground(x, y), 0); d = y - shore(x); near = np.hypot(x, y) < 160
-        ph = d / 7.5 + t / 3.2 + 1.2 * fbm(x * .05 + 3, d * .02 + 3, 5, 3); c = ph - np.floor(ph)
-        env = smooth(0, 4, d) * smooth(30, 9, d) * near; crest = np.exp(-((c - .5) / .11) ** 2) * (.4 + 1.1 * vnoise(x * .09 + np.floor(ph) * 7, d * 0 + 2, 6))
-        Z = Z * smooth(-.5, 3.5, depth) + .42 * crest * env
-        wash = smooth(1.6, -.4, d + 2.5 * (fbm(x * .4 + 9, d * .2 + t * .2, 15, 4) - .5)) * near
-        trail = env * smooth(.5, .75, fbm(x * .3 + 2, d * .5 + 8, 14, 4) + .22 * np.exp(-((c - .66) / .2) ** 2)) * .5
-        return X, Y, Z, np.clip(np.maximum.reduce([foam * .8, wash * .85, trail, crest * env * .85]), 0, 1), f, slope
+        X, Y, Z, foam, f, slope, aged = super().__call__(x, y, t, spacing, lip); d = y - shore(x); k = (np.hypot(x, y) < 150) & (d > -6) & (d < 60)
+        if k.any():
+            a, b = x[k], d[k]; calm = smooth(-.5, 4, np.maximum(-ground(a, y[k]), 0)); X[k] = a + (X[k] - a) * calm; Y[k] = y[k] + (Y[k] - y[k]) * calm; Z[k] *= calm
+            lift, push, fresh, old = ocean_.surf(a, b, t, 5.6, IN, TALL, WHITE, 5)
+            Z[k] += lift; Y[k] -= push
+            c = ocean_.phase(a, 0 * b, t, 5.6, IN, 5) % 1
+            wash = smooth(1.3, -.3, b + 2.2 * (fbm(a * .5 + 9, b * .25 + t * .12, 15, 4) - .5) + 1.7 * (smooth(0, .22, c) * smooth(1, .3, c)) * -1 + 1.0)
+            foam[k] = np.maximum(foam[k], np.maximum(fresh, .75 * wash * smooth(.9, .15, c))); aged[k] = np.maximum(aged[k], np.maximum(old, .8 * wash))
+        return X, Y, Z, foam, f, slope, aged
 
 
 AIR = .50
 eye = Vector((-.8, -16.0, 0))                                   # middle of the beach: where the ground is finest
-ocean = Shore(seed=4, height=.75, wind=-math.pi / 2 - .5)
-L.haze(S.water_material(), 2600, AIR)
+ocean = Shore(seed=4, height=.85, peak=26, wind=-math.pi / 2 - .5, white=.0008, swell=(.35, 70, .4)); BRINE = L.haze(ocean_.material_(), 2600, AIR)
 gm = L.haze(L.ground_material(snow=.42), 3200, AIR)
 L.terrain(ground, (eye.x, eye.y), gm, snowy, on_beach, rows=900, cols=1500, rough=1.7)
 
@@ -80,18 +93,17 @@ men = [Actor(who, (x, float(shore(x)) - s), turn, lie, size, start, rate) for x,
     (-.3, 7.2, "wave_b", .02, .98, 2.6, 1.04), (.9, 10.4, "step_down", .05, 1.02, 0, 1.05), (2.1, 5.6, "wave_d", .1, 1.02, 5.0, 1), (3.1, 6.3, "wave_a", .1, .96, 6.4, .93), (5.2, 5.9, "wave_c", .2, 1.03, 3.1, .95), (6.9, 7.8, "step_down", .2, .97, 1.5, .9), (8.3, 6.2, "wave_b", .25, 1.01, 5.2, .9))]
 
 boat = bpy.data.objects["caird"]
-for n in ("mcnish", "crean"):
+for n in ("mcnish", "crean", "shackleton"):
     for o in [bpy.data.objects[n], *bpy.data.objects[n].children_recursive]: o.hide_render = True
-rowers = Oars(boat, None, ("row_port_on", "row_star_on")); boss = Man(bpy.data.objects["shackleton"])
+rowers = Oars(boat, None, ("row_port_on", "row_star_on")); boss = Actor("boss_off", (.33, -1.2), 0, lift=-.10, parent=boat)
 ride = Ride(ocean, lambda t: (-.8 + .02 * t, 11.0 + 1.25 * t + rowers.surge(t)), 13); LIVE = []
 
 
 def frame(t, tmp):
     film.clear(LIVE); M, pitch, roll = ride(t); boat.matrix_world = M; turn = float(smooth(8.9, 11.3, t)); at = M @ (EYE + Vector((-.26 * (1 - turn), .10, .10)))   # leaning out past the mizzen to see them
-    LIVE.append(S.surface(ocean, t, inside(M), (at.x, at.y), .8)); rowers.set(t)
+    LIVE.append(S.surface(ocean, t, inside(M), (at.x, at.y), .8, mat=BRINE)); ocean_.tick(t); LIVE.extend(o for o in [ocean_.spatter(ocean, t, crest, 5.6, -26, 26, at)] if o); rowers.set(t)
     for m in men: m.set(t)
-    w = lambda i, r=1.0: wobble(t, i, r); back = float(smooth(1.0, 2.0, t) * smooth(6.5, 5.6, t))      # Shackleton looks round once at the beach
-    boss.pose(hips=(.02 * w(1), .015 * w(2), 0), hips_=(-.3 * pitch, -.3 * roll, -.35 * back), chest=(-.3 * pitch, -.35 * roll, -.45 * back + .05 * w(3)), head=(.04 * w(4), -.2 * roll, -.85 * back + .10 * w(5, .7)))
+    boss.set(t); w = lambda i, r=1.0: wobble(t, i, r)
     cam.location = at
     cam.rotation_euler = (math.radians(87.5 - 3.5 * turn) + (.25 * pitch) * (1.6 * turn - 1) + .008 * w(6, 1.1), .30 * roll * (1.6 * turn - 1), math.pi - 2.25 * turn + .035 * w(8, .5))
 

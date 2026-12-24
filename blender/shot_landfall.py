@@ -10,11 +10,12 @@ import bpy
 import numpy as np
 from mathutils import Euler, Matrix
 import film, land as L, sea as S
-from act import Man, wobble
+from act import wobble
 from actors import Actor
-from boat import EYE, Oars, Ride, bursts, inside, sway
+from boat import EYE, Oars, Ride, bursts, inside
 from caird import deck_z
 from dem import Ground
+import ocean as ocean_
 from common import *
 
 A = film.args(argparse.ArgumentParser(), "renders/landfall.exr").parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
@@ -40,24 +41,23 @@ def ground(x, y):
 
 rng = np.random.default_rng(31); n = 34; side = np.where(np.arange(n) % 2, 1, -1)
 rx = side * (GAP + 1.8 + 46 * np.linspace(0, 1, n) ** 1.25 + rng.uniform(0, 1.2, n)); ry = rng.normal(0, 2.6, n) - .05 * np.abs(rx); rs = rng.uniform(1.3, 3.4, n) * np.where(np.abs(rx) < 11, .8, 1.1)
-SWELL, PERIOD = 24.0, 5.2                                        # metres between breakers, seconds
+PERIOD = 5.6; SPEED = lambda q: 3.4 + .05 * np.maximum(q, 0)       # seconds between breakers; metres a second
 
 
-class Reef(S.Sea):
+class Reef(ocean_.Ocean):
     """Swell from astern that rears and breaks on the reef and washes the beach."""
     def __call__(self, x, y, t, spacing=None, lip=True):
-        X, Y, Z, foam, f, slope = super().__call__(x, y, t, spacing, lip); near = np.hypot(x, y) < 130; ax = np.abs(x)
-        off = smooth(GAP - .5, GAP + 4, ax) * smooth(75, 50, ax)      # not in the gap itself
-        ph = y / SWELL - t / PERIOD + .5 * (fbm(x * .05 + 3, x * 0 + 3, 5, 3) - .5); c = ph - np.floor(ph); d = y + .05 * ax
-        rear = np.exp(-((d + 2) / 9) ** 2) * off; crest = np.exp(-(np.minimum(c, 1 - c) / .10) ** 2)
-        inner = smooth(-9, 1, d) * smooth(34, 6, d) * smooth(GAP - 2.5, GAP + 3, ax) * smooth(80, 50, ax)
-        Z = Z * (1 - .45 * smooth(-4, 14, d) * near) + crest * (.30 * near * smooth(-120, -30, y) + 1.5 * rear * (.6 + .8 * vnoise(x * .12 + np.floor(ph + .5) * 7, x * 0 + 2, 6)))
-        lace = smooth(.47, .80, fbm(x * .24 + 2, y * .24 - t * .10 + 8, 14, 5) + .25 * np.exp(-(((-c) % 1) / .3) ** 2))
-        e = y - shore(x); wash = smooth(-3.5, .3, e + 2.5 * (fbm(x * .4 + 9, y * .2 + t * .2, 15, 4) - .5) + 1.6 * math.sin(2 * math.pi * t / PERIOD)) * smooth(30, 20, ax)
-        return X, Y, Z, np.clip(np.maximum.reduce([foam * .8, near * crest * rear * .95, near * inner * lace * .72, near * wash * .85]), 0, 1), f, slope
+        X, Y, Z, foam, f, slope, aged = super().__call__(x, y, t, spacing, lip); k = (np.hypot(x, y) < 130) & (y > -95)
+        if k.any():
+            a, b = x[k], y[k]; ax = np.abs(a); off = smooth(GAP - .5, GAP + 4, ax) * smooth(80, 50, ax); d = -b - .05 * ax; calm = 1 - .5 * smooth(-4, 14, b); X[k] = a + (X[k] - a) * calm; Y[k] = b + (Y[k] - b) * calm; Z[k] *= calm      # the gap itself stays green
+            tall = lambda q: .34 * smooth(95, 35, q) * smooth(-45, -20, q) + 1.55 * off * np.where(q > 1, np.exp(-((q - 1) / 9) ** 2), np.exp(-((q - 1) / 13) ** 2)); white = lambda q: off * smooth(6.5, 0, q) * smooth(-32, -14, q)
+            lift, push, fresh, old = ocean_.surf(a, d, t, PERIOD, SPEED, tall, white, 14, 3.6); Z[k] += lift; Y[k] += push
+            e = b - shore(a); wash = smooth(-3.5, .3, e + 2.5 * (fbm(a * .4 + 9, b * .2 + t * .2, 15, 4) - .5) + 1.6 * math.sin(2 * math.pi * t / PERIOD)) * smooth(30, 20, ax)
+            foam[k] = np.maximum(foam[k], np.maximum(fresh, .7 * wash)); aged[k] = np.maximum(aged[k], np.maximum(old, .8 * wash))
+        return X, Y, Z, foam, f, slope, aged
 
 
-AIR = .42; ocean = Reef(seed=9, height=1.0, wind=math.pi / 2 + .25); L.haze(S.water_material(), 2400, AIR)
+AIR = .42; ocean = Reef(seed=9, height=1.05, peak=32, wind=math.pi / 2 + .25, white=.006, swell=(.35, 80, -.3)); BRINE = L.haze(ocean_.material_(), 2400, AIR)
 at0 = -17.0; LENGTH = 12; where = lambda t: (.35 * math.sin(t * .35), at0 + WAY * t)
 ride = Ride(ocean, where, LENGTH)
 rock = L.haze(L.ground_material("cliff", snow=.30, rock=(.012, .085)), 3000, AIR)
@@ -68,9 +68,9 @@ L.stones("reef", np.column_stack([rx, ry, .30 - .38 * rs]), rs, L.ground_materia
 r = np.random.default_rng(8); m = 5200; x = r.uniform(-20, 20, m); s = r.uniform(-1, 16, m); size = np.exp(r.uniform(math.log(.05), math.log(.32), m)); L.stones("shingle", np.stack([x, shore(x) + s, ground(x, shore(x) + s)], -1), size, material("stone", .012, .09, .45, 5, .6, .01), 1, 1)
 
 boat = bpy.data.objects["caird"]; wood = bpy.data.materials["wood"]
-for n_ in ("shackleton", "crean"):
+for n_ in ("shackleton", "crean", "mcnish"):
     for o in [bpy.data.objects[n_], *bpy.data.objects[n_].children_recursive]: o.hide_render = True
-STOP = 4.0; rowers = Oars(boat, STOP); helm = Man(bpy.data.objects["mcnish"])      # "In oars!"
+STOP = 4.0; rowers = Oars(boat, STOP); helm = Actor("helm", (-.2, -2.78), 0, lift=.80, parent=boat)      # "In oars!"
 boss = Actor("bow", (.36, 2.30), 0, lift=float(deck_z(.36, 2.30)) + .01, parent=boat)
 
 
@@ -78,9 +78,9 @@ def surf():
     """Each swell bursting on each rock as it arrives."""
     ev = []
     for i in range(len(rx)):
-        lag = .5 * (float(fbm(np.array(rx[i] * .05 + 3), np.array(3.0), 5, 3)) - .5)
-        for c in range(-2, 5):                                   # y/SWELL - t/PERIOD + lag = -c when a crest is here
-            t0 = PERIOD * ((ry[i] - .8 * rs[i]) / SWELL + lag + c); g = np.random.default_rng([i, c + 9]).random()
+        T = np.arange(-3, 14, .05); o = np.ones(len(T)); n_ = np.floor(ocean_.phase(rx[i] * o, (.8 * rs[i] - ry[i] - .05 * abs(rx[i])) * o, T, PERIOD, SPEED, 14))
+        for c, t0 in enumerate(T[1:][np.diff(n_) > 0]):          # each time a crest gets here
+            g = np.random.default_rng([i, c + 9]).random()
 
             def f(r, n, i=i, g=g):
                 P = np.stack([rx[i] + r.normal(0, .55, n) * rs[i], ry[i] - .5 * rs[i] + r.normal(0, .3, n) * rs[i], .2 + .5 * r.random(n)], -1)
@@ -106,7 +106,7 @@ cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); link(cam); sc.ca
 
 def frame(t, tmp):
     film.clear(LIVE); M, pitch, roll = ride(t); boat.matrix_world = M; eye = M @ (EYE + Vector((0, 0, .16))); e = np.array(eye)
-    LIVE.append(S.surface(ocean, t, inside(M), (eye.x, eye.y), .7, 58)); LIVE.append(kelp(t)); rowers.set(t); boss.set(t); sway(helm, t, 6.0, pitch, roll)
+    LIVE.append(S.surface(ocean, t, inside(M), (eye.x, eye.y), .7, None if A.pano else 58, BRINE)); ocean_.tick(t); LIVE.append(kelp(t)); rowers.set(t); boss.set(t); helm.set(t)
     b = bursts("spray", t, SURF, life=2.3, puff=60, drag=.7, eye=e, keep=lambda P: (np.linalg.norm(P - e, axis=1) > 1.5) & (P[:, 2] > -.4))
     if b: LIVE.append(b)
     cam.location = eye; cam.rotation_euler = (math.radians(82) + .25 * pitch + .008 * wobble(t, 4, 1.1), .30 * roll, .05 * wobble(t, 8, .5) + .30 * float(smooth(4.8, 5.8, t) * smooth(8.0, 7.0, t)))  # a glance at the surf close to port

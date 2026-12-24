@@ -137,7 +137,7 @@ def water_material():
     return m
 
 
-def surface(sea, t, inside=None, centre=(0, 0), detail=1.0, ahead=None):
+def surface(sea, t, inside=None, centre=(0, 0), detail=1.0, ahead=None, mat=None):
     """Build the mesh at time t, centred on the viewer. inside(x, y) marks
     points under the hull. ahead: half-angle (degrees) that needs full detail."""
     r = np.concatenate([np.geomspace(.35, 16, int(230 * detail))[:-1], np.linspace(16, 75, int(640 * detail))[:-1], np.geomspace(75, 9000, int(260 * detail))])
@@ -150,7 +150,7 @@ def surface(sea, t, inside=None, centre=(0, 0), detail=1.0, ahead=None):
     x, y = centre[0] + R * np.sin(A), centre[1] + R * np.cos(A)
     sp = np.gradient(r)[:, None] * np.ones_like(A)
     sp = np.maximum(sp, R * da[None] * .7)
-    X, Y, Z, foam, f, slope = sea(x, y, t, sp)
+    X, Y, Z, foam, f, slope, *aged = sea(x, y, t, sp)
     Z -= R ** 2 / (2 * 6.371e6)
     if inside is not None:
         Z = np.where(inside(X, Y), np.minimum(Z, -9), Z)
@@ -165,7 +165,8 @@ def surface(sea, t, inside=None, centre=(0, 0), detail=1.0, ahead=None):
     me.update()
     me.attributes.new("foam", "FLOAT", "POINT").data.foreach_set("value", foam.astype("f").ravel())
     me.attributes.new("rest", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.stack([x, slope, 0 * x], -1).astype("f").ravel())
-    me.materials.append(water_material())
+    if aged: me.attributes.new("aged", "FLOAT", "POINT").data.foreach_set("value", aged[0].astype("f").ravel())
+    me.materials.append(mat or water_material())
     if me.polygons[na * 5].normal.z < 0:
         me.flip_normals()
     return link(bpy.data.objects.new("sea", me))

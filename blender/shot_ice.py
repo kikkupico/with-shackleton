@@ -9,9 +9,11 @@ import bpy
 import numpy as np
 from mathutils import Euler, Matrix
 import film, land as L, sea as S, sky
-from act import Man, wobble
-from boat import EYE, Ride, bursts, inside, spindrift, sway
+from act import wobble
+from boat import EYE, Ride, bursts, inside, spindrift
 from caird import COCKPIT, HALF, beam, deck_z, hull_x, sheer
+import ocean as ocean_, poses
+from actors import Actor
 from common import *
 
 A = film.args(argparse.ArgumentParser(), "renders/ice.exr").parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
@@ -82,35 +84,19 @@ for i in range(4):                                               # rime on the c
     a, b = [((hw, y0, .95), (hw, y1, .95)), ((-hw, y0, .95), (-hw, y1, .95)), ((-hw, y0, .96), (hw, y0, .96)), ((-hw, y1, .96), (hw, y1, .96))][i]; sleeve("ice coaming", a, b, .018, .050, n=40)
 
 # Crew: Crean out on the foredeck with the axe; two others aft.
-C = L.cast(["axe"], "boatmen.blend"); iced = bpy.data.materials["oilskin iced"]
-for o in [bpy.data.objects["crean"], *bpy.data.objects["crean"].children_recursive]: o.hide_render = True
-for n in ("shackleton", "mcnish"):
-    for o in bpy.data.objects[n].children_recursive:
-        if o.type == "MESH" and o.data.materials and o.data.materials[0].name == "oilskin": o.data.materials[0] = iced
-for o in bpy.data.objects:
-    if o.name.startswith("souwester") and o.type == "MESH": o.data.materials[0] = iced
-AT = Vector((-.24, 2.00, float(deck_z(-.24, 2.00)) + .08)); TURN = .90
-hand = L.put(C["axe"], AT, TURN); hand.parent = boat; crean = Man(hand); aft = [(Man(bpy.data.objects[n]), s) for n, s in (("shackleton", 1.0), ("mcnish", 6.0))]
+for n in ("shackleton", "crean", "mcnish"):
+    for o in [bpy.data.objects[n], *bpy.data.objects[n].children_recursive]: o.hide_render = True
+AT = Vector((-.24, 2.00, float(deck_z(-.24, 2.00)) + .08)); TURN = .90; hand = link(bpy.data.objects.new("hand", None), boat); hand.matrix_local = Matrix.Translation(AT) @ Euler((0, 0, TURN)).to_matrix().to_4x4()
+crew = [Actor("axe", (AT.x, AT.y), TURN, lift=AT.z, parent=boat), Actor("boss_ice", (.33, -1.2), 0, lift=-.10, parent=boat), Actor("helm", (-.2, -2.78), 0, lift=.80, parent=boat)]
 axe = link(bpy.data.objects.new("hatchet", None), hand); wood = bpy.data.materials["wood"]; steel = material("steel", .10, .35, .3, 8, .4, .002)
 tube("haft", [(0, -.24, 0), (0, .08, .008), (0, .47, 0)], [.017, .015, .018], wood, axe, False); box("axe head", (0, .43, -.03), (.030, .055, .17), steel, axe, bevel=.006); box("axe edge", (0, .43, -.125), (.014, .10, .05), steel, axe, bevel=.005)
 
-ocean = S.Sea(seed=23, height=5.2); LENGTH = 12
-ride = Ride(ocean, lambda t: (0, -.25 * t), LENGTH, heavy=1.0, sink=.14); DIPS = ride.plunges()
+ocean, ride = poses.ice_ride(); BLOWS = poses.BLOWS; DIPS = ride.plunges()
 print("bow plunges:", [(round(t, 1), round(k, 2)) for t, k in DIPS], "roll max deg", round(math.degrees(abs(ride.roll).max()), 1), "pitch", round(math.degrees(abs(ride.pitch).max()), 1), flush=True)
-BLOWS = [-1.2, .9, 2.4, 3.8, 6.1, 7.5, 8.8, 10.9, 12.6]          # the long gaps: hanging on while she rolls
 
 
-def swing(t):
-    """0 with the blade in the ice, 1 at the top of the swing."""
-    i = int(np.clip(np.searchsorted(BLOWS, t, "right") - 1, 0, len(BLOWS) - 2)); a, b = BLOWS[i], BLOWS[i + 1]; left = b - t; rest = smooth(.12, .30, t - a)
-    return float(.25 * rest + .75 * smooth(1.15, .30, left)) * (1 - max(0, 1 - left / .17) ** 1.6), left
-
-
-def chop(t, pitch, roll):
-    k, left = swing(t); a = -.62 + 2.35 * k; P = Vector((.04, .47 - .20 * k, .40 + .56 * k)); d = Vector((0, math.cos(a), math.sin(a)))
-    axe.matrix_local = Matrix.Translation(P) @ Euler((a, 0, 0)).to_matrix().to_4x4(); w = lambda i, r=1.0: wobble(t, 3 + i, r)
-    reach = {j: P + d * q + Vector((x, 0, 0)) - Vector(crean.target[j]["rest"]) for j, q, x in (("haL", -.17, -.02), ("haR", .10, .02))}
-    crean.pose(hips=(.03 * w(1), .03 * (1 - k), -.02 * (1 - k)), hips_=(-.16 * (1 - k) + .05 * k - pitch * .3, -.3 * roll, 0), chest=(-.26 * (1 - k) + .16 * k - pitch * .3, -.4 * roll, .05 * w(2)), head=(.10 * k - .05, -.2 * roll, .08 * w(3)), reach=reach)
+def chop(t):
+    a, P, _ = poses.hatchet(t); axe.matrix_local = Matrix.Translation(P) @ Euler((a, 0, 0)).to_matrix().to_4x4()
 
 
 def chips(M):
@@ -140,8 +126,8 @@ sky.storm(sc, drift=2.3); LIVE = []
 
 def frame(t, tmp):
     film.clear(LIVE); M, pitch, roll = ride(t); boat.matrix_world = M; eye = M @ EYE; e = np.array(eye); clear = lambda P: np.linalg.norm(P - e, axis=1) > .8
-    LIVE.append(S.surface(ocean, t, inside(M), (eye.x, eye.y), .7, 58)); chop(t, pitch, roll)
-    for m, s in aft: sway(m, t, s, pitch, roll, lean=-.10, look=(.18 if s == 1 else 0), nod=-.10)
+    LIVE.append(S.surface(ocean, t, inside(M), (eye.x, eye.y), .7, None if A.pano else 58, ocean_.material_())); ocean_.tick(t); chop(t)
+    for m in crew: m.set(t)
     LIVE.append(spindrift(t, eye, 1100, (1.2, -14, -1.2)))
     LIVE.extend(o for o in (bursts("chips", t, chips(M), life=1.0, puff=1, drag=.5, keep=clear), bursts("spray", t, shipped(M), puff=44, keep=clear, eye=e)) if o)
     cam.location = eye; cam.rotation_euler = (math.radians(82) + .25 * pitch + .012 * wobble(t, 4, 1.3), .30 * roll, math.radians(3) + .05 * wobble(t, 8, .4))

@@ -28,7 +28,9 @@ CAST.update({
     "slide_front": (lambda: poses.slide(0), False, "cap", (.022, .075), .015), "slide_own": (lambda: poses.slide(1), False, None, (.02, .06), .020), "slide_rear": (lambda: poses.slide(2), False, "hood", (.016, .055), .017),
     "row_port": (lambda: poses.row(-1, 4.0), False, "souwester", (.025, .08), .015), "row_star": (lambda: poses.row(1, 4.0), False, "cap", (.02, .065), .015),
     "row_port_on": (lambda: poses.row(-1, None), False, "souwester", (.025, .08), .015), "row_star_on": (lambda: poses.row(1, None), False, "cap", (.02, .065), .015), "bow": (poses.bow, False, "hood", (.022, .07), .017),
+    "boss_off": (lambda: poses.cockpit(back=True), False, "hood", (.022, .07), .015), "boss_ice": (lambda: poses.cockpit(True), False, "souwester", (.022, .07), .015), "helm": (poses.helm, False, "souwester", (.022, .07), .017), "axe": (poses.axe, False, "hood", (.022, .07), .015),
 })
+ICED = ("axe", "boss_ice")                                       # their clothes are caked in frozen spray
 LEAD = 36                                                        # frames easing out of the tailor's pose, thrown away
 
 
@@ -76,6 +78,21 @@ def trim(o, bad):
     bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if bad(v.co)], context="VERTS"); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS"); bm.to_mesh(o.data); bm.free()
 
 
+def hems(o, neck, hem, wrists):
+    """Straighten the cut edges: a round collar, flat cuffs, an even hem."""
+    bm = bmesh.new(); bm.from_mesh(o.data); edge = [v for v in bm.verts if v.is_boundary]; ring = [v for v in edge if v.co.z > neck - .10 and math.hypot(v.co.x, v.co.y) < .20]
+    if ring:
+        A = np.array([[1, *(np.array([v.co.x, v.co.y + .005]) / max(1e-6, math.hypot(v.co.x, v.co.y + .005)))] for v in ring]); z = A @ np.linalg.lstsq(A, np.array([v.co.z for v in ring]), rcond=None)[0]
+        for v, a, q in zip(ring, A, z): v.co = (a[1] * .099, a[2] * .099 - .005, q)
+    for v in set(edge) - set(ring):
+        if abs(v.co.x) > .3 and v.co.z > hem + .06:
+            h, d = min(wrists, key=lambda w: np.linalg.norm(np.array(v.co) - w[0])); v.co = np.array(v.co) - ((np.array(v.co) - h) @ d + .005) * d
+        elif v.co.z < hem + .05: v.co.z = hem
+    near = {f for v in edge for f in v.link_faces}; inner = [v for v in {v for f in near for v in f.verts} if not v.is_boundary]
+    for _ in range(3): bmesh.ops.smooth_vert(bm, verts=inner, factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bm.to_mesh(o.data); bm.free(); o.data.update()
+
+
 def stick(m):
     """Fix a material's texture to the cloth instead of to space."""
     N = Nodes(m.node_tree); a = N.n("Attribute", attribute_name="rest").outputs["Vector"]
@@ -84,7 +101,7 @@ def stick(m):
 
 def dress(name, hat):
     """Give him his head: rigid parts, placed by the Head joint (see actors.py)."""
-    k = sum(map(ord, name)); knit = material("head knit", .015, .06, .95, 120, 1, .0012, weave=260); cloth = material("head cloth", .03, .10, .6, 14, .7, .004, coat=.12)
+    k = sum(map(ord, name)); knit = material("head knit", .015, .06, .95, 120, 1, .0012, weave=260); cloth = material("head cloth", .03, .10, .6, 14, .7, .004, coat=.12, frost=.5 * (name in ICED))
     for o in heads.make(name, hat, knit, cloth, seed=k, grey=(.02, .035, .06, .10)[k % 4], long=(.8, 1.0, 1.25)[k % 3]): V = verts(o) + [0, .085, .115]; o.data.vertices.foreach_set("co", V.astype("f").ravel()); o.data.update(); o.name = "head:" + o.name
 
 
@@ -100,7 +117,7 @@ def build(name):
     cuts, walk, hat, grey, voxel = CAST[name]; t0 = time.time(); out = os.path.abspath(os.environ.get("OUT", os.path.join(HERE, "../renders/actors"))); os.makedirs(out, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.fps = 24
     mats = {"wool": material("knit", .02, .06, .95, 30, 1, .006, weave=90), "boot": material("boot", .015, .05, .85, 9, .7, .006), 
-            "oilskin": material("coat " + name, *grey, .92, 9, .8, .006, weave=70), "trousers": material("trousers", .012, .05, .93, 11, .8, .006, weave=60)}
+            "oilskin": material("coat " + name, *grey, .92, 9, .8, .006, weave=70, frost=.55 * (name in ICED)), "trousers": material("trousers", .012, .05, .93, 11, .8, .006, weave=60, frost=.45 * (name in ICED))}
     for m in mats.values(): stick(m)
     X, trunk, arms, legs, boots, mitts = capsules(); fat = lambda segs, p: [(a, b, ra + p, rb + p) for a, b, ra, rb in segs]
     P0, R0 = M.bind(); P, R = cuts() if callable(cuts) else M.settle(*M.splice(cuts), walk); n = int(os.environ.get("LIMIT", len(P))); P, R = P[:n], R[:n]
@@ -121,10 +138,10 @@ def build(name):
     waist, hem = X["Hips"].z + .06, X["Hips"].z - .24; coat_pad = .046
     skirt = [(Vector((k * .085, .025, waist)), Vector((k * .10, .035, hem - .03)), .150, .172) for k in (-1, 1)]
     wrist = {s: (np.array(X[s + "Hand"]), np.array((X[s + "Hand"] - X[s + "ForeArm"]).normalized())) for s in ("Left", "Right")}
-    coat = blob(fat(trunk + arms, coat_pad) + skirt, "coat", voxel, 3); trim(coat, lambda q: q.z < hem and abs(q.x) < .33 or math.hypot(q.x, q.y + .005) < .098 and q.z > X["Neck1"].z - .02 or any((np.array(q) - h) @ d > -.005 and abs(q.x) > .3 for h, d in wrist.values())); coat.data.materials.append(mats["oilskin"])
+    coat = blob(fat(trunk + arms, coat_pad) + skirt, "coat", voxel, 3); trim(coat, lambda q: q.z < hem and abs(q.x) < .33 or math.hypot(q.x, q.y + .005) < .098 and q.z > X["Neck1"].z - .02 or any((np.array(q) - h) @ d > -.005 and abs(q.x) > .3 for h, d in wrist.values())); hems(coat, X["Neck1"].z, hem, list(wrist.values())); coat.data.materials.append(mats["oilskin"])
     boot = {s: X[s + "Leg"].lerp(X[s + "Foot"], .60).z for s in ("Left", "Right")}
     slacks = blob(fat(legs, .020) + [(a, b, ra + .008, rb + .008) for a, b, ra, rb in trunk if a.z < waist], "trousers", voxel, 3); trim(slacks, lambda q: q.z < boot["Left"] or q.z > waist + .05); slacks.data.materials.append(mats["trousers"])
-    seated = callable(cuts) and name != "bow"; legs_only = {"Hips", "Spine", "LeftUpLeg", "LeftLeg", "RightUpLeg", "RightLeg"}; top = {s[0] for s in SEGS if not any(w in s[0] for w in ("Leg", "Foot", "Toe"))} | ({"LeftUpLeg", "RightUpLeg"} if seated else set())
+    seated = name.startswith(("slide", "row", "helm", "axe")); legs_only = {"Hips", "Spine", "LeftUpLeg", "LeftLeg", "RightUpLeg", "RightLeg"}; top = {s[0] for s in SEGS if not any(w in s[0] for w in ("Leg", "Foot", "Toe"))} | ({"LeftUpLeg", "RightUpLeg"} if seated else set())
     for o, hold, only in ((coat, lambda V: np.maximum.reduce([smooth(.150, .105, np.hypot(V[:, 0], V[:, 1] + .005)) * (V[:, 2] > X["Neck1"].z - .04), *[smooth(-.05, -.02, (V - h) @ d) * (np.abs(V[:, 0]) > .3) for h, d in wrist.values()]]), top), (slacks, lambda V: np.maximum(smooth(waist - .02, waist + .02, V[:, 2]), smooth(boot["Left"] + .05, boot["Left"] + .01, V[:, 2])), legs_only)):
         V = verts(o); drive(o, skin(V, weights(V, X, only)), tmp + f"_{o.name}.pc2"); h = np.maximum(hold(V), 0 if name.endswith("_walk") else HOLD * (1 - .35 * smooth(waist, hem, V[:, 2]) * (o is coat))); g = o.vertex_groups.new(name="pin")
         for lv in range(1, 41): g.add(np.flatnonzero(np.round(h * 40) == lv).tolist(), lv / 40, "REPLACE")
@@ -141,7 +158,7 @@ def build(name):
             for o in (coat, slacks): e = o.evaluated_get(dg).data; q = np.empty(len(e.vertices) * 3, "f"); e.vertices.foreach_get("co", q); parts[o.name].append(q.reshape(-1, 3))
     # Rigid-ish parts: boots, mitts, scarf and head follow the bones alone.
     b = blob(boots, "boots", .011, 5); V = verts(b); V[:, 2] = np.where(V[:, 2] < .022, .008 + .1 * V[:, 2], V[:, 2]); b.data.vertices.foreach_set("co", V.astype("f").ravel()); b.data.materials.append(mats["boot"]); h = blob(mitts, "mitts", .010, 5); h.data.materials.append(mats["wool"]); neck = X["Neck1"] + Vector((0, 0, .035))
-    sf = blob([(neck + Vector((.080 * math.cos(a), .078 * math.sin(a), .012 * math.sin(3 * a))), neck + Vector((.080 * math.cos(a + .5), .078 * math.sin(a + .5), .012 * math.sin(3 * a + 1.5))), .042, .042) for a in np.arange(0, 6.3, .5)], "scarf", .012, 3); sf.data.materials.append(mats["wool"])
+    sf = blob([(neck + Vector((.080 * math.cos(a), .078 * math.sin(a), .012 * math.sin(3 * a))), neck + Vector((.080 * math.cos(a + .5), .078 * math.sin(a + .5), .012 * math.sin(3 * a + 1.5))), .042, .042) for a in np.arange(0, 6.3, .5)], "scarf", .012, 3); V = verts(sf); q = np.hypot(V[:, 0], V[:, 1] + .005); f = np.minimum(1, (.086 + .034 * smooth(neck.z + .015, neck.z + .055, V[:, 2])) / np.maximum(q, 1e-6)); V[:, 0] *= f; V[:, 1] = (V[:, 1] + .005) * f - .005; sf.data.vertices.foreach_set("co", V.astype("f").ravel()); sf.data.materials.append(mats["wool"])
     keep = [b, h, sf]
     for o in keep:
         V = verts(o)
