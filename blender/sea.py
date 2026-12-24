@@ -135,24 +135,30 @@ def points(name, P, radius, albedo=.9):
     return link(bpy.data.objects.new(name, pc))
 
 
-def streaks(name, P, V, radius, shutter=1 / 55):
+def streaks(name, P, V, radius, shutter=1 / 55, soft=None):
     """Drops drawn as thin tapered slivers along their flight: what an open
-    shutter records, and much faster than true motion blur."""
+    shutter records, and much faster than true motion blur. shutter may differ
+    per drop. soft: how solid each drop is, 0..1; its ends then fade away."""
+    if np.ndim(shutter): shutter = shutter[:, None]
+    waist = .45 if soft is None else .22
     n = len(P); sp = np.linalg.norm(V, axis=1)[:, None]; D = V / sp; A = np.cross(D, [0.3, 0.2, 1.0]); A /= np.linalg.norm(A, axis=1)[:, None]; B = np.cross(D, A)
     half = D * np.maximum(sp * shutter / 2, radius[:, None] * 1.5); r = radius[:, None]
-    ring = [P + half * k + (A * math.cos(a) + B * math.sin(a)) * r * w for k, w in ((-.45, .75), (.45, .75)) for a in (0, 2.094, 4.189)]
+    ring = [P + half * k + (A * math.cos(a) + B * math.sin(a)) * r * w for k, w in ((-waist, .75), (waist, .75)) for a in (0, 2.094, 4.189)]
     Q = np.stack([P - half, *ring, P + half], 1).reshape(-1, 3)
     F = np.array([(0, 2, 1), (0, 3, 2), (0, 1, 3), (1, 2, 5), (1, 5, 4), (2, 3, 6), (2, 6, 5), (3, 1, 4), (3, 4, 6), (7, 4, 5), (7, 5, 6), (7, 6, 4)])
     F = (F[None] + 8 * np.arange(n)[:, None, None]).reshape(-1, 3)
     me = bpy.data.meshes.new(name); me.vertices.add(len(Q)); me.vertices.foreach_set("co", Q.astype("f").ravel())
     me.loops.add(F.size); me.loops.foreach_set("vertex_index", F.astype("i").ravel()); me.polygons.add(len(F)); me.polygons.foreach_set("loop_start", np.arange(0, F.size, 3, dtype="i"))
     me.polygons.foreach_set("use_smooth", np.ones(len(F), bool)); me.update()
-    m = bpy.data.materials.get("sliver")
+    kind = "sliver" if soft is None else "soft sliver"
+    if soft is not None:
+        me.attributes.new("solid", "FLOAT", "POINT").data.foreach_set("value", (soft[:, None] * np.array([0, 1, 1, 1, 1, 1, 1, 0])).astype("f").ravel())
+    m = bpy.data.materials.get(kind)
     if not m:
-        m = bpy.data.materials.new("sliver")
+        m = bpy.data.materials.new(kind)
         if not m.use_nodes:
             m.use_nodes = True
         N = Nodes(m.node_tree); w = N.n("MixShader", {0: .5, 1: N.n("BsdfDiffuse", {"Color": (.9, .9, .9, 1)}).outputs[0], 2: N.n("BsdfTranslucent", {"Color": (.9, .9, .9, 1)}).outputs[0]})
-        N.put(m.node_tree.nodes["Material Output"].inputs["Surface"], N.n("MixShader", {0: .42, 1: N.n("BsdfTransparent").outputs[0], 2: w.outputs[0]}))
+        N.put(m.node_tree.nodes["Material Output"].inputs["Surface"], N.n("MixShader", {0: .42 if soft is None else N.n("Attribute", attribute_name="solid").outputs["Fac"], 1: N.n("BsdfTransparent").outputs[0], 2: w.outputs[0]}))
     me.materials.append(m)
     return link(bpy.data.objects.new(name, me))

@@ -94,14 +94,17 @@ def blow(t):
     return float(smooth(HIT - .75, HIT - .3, t) * smooth(HIT + 1.35, HIT + .4, t))
 
 
-def torrent(t, eye, M, k, n=5200):
-    """Water driven over the stern and through the boat. M: her frame, turned to face the wave."""
-    r = np.random.default_rng(31); life = .55; u = (t / life + r.random(n)) % 1; a = u * life; c = r.random((n, 5))
+def torrent(t, eye, M, k, n=2600, each=26):
+    """Water driven over the stern and through the boat: ragged gouts, each
+    tearing into a string of drops of every size. M: her frame, turned to face the wave."""
+    r = np.random.default_rng(31); life = .55; u = (t / life + r.random(n)) % 1; a = np.repeat(u * life, each); c = r.random((n, 5)); g = r.normal(0, 1, (n * each, 6))
     P0 = np.stack([(c[:, 0] - .5) * 4.2, 1 + 4 * c[:, 1], .7 + 1.9 * c[:, 2] ** 1.5], -1); V = np.stack([(c[:, 0] - .5) * 7, -11 - 6 * c[:, 3], 4.5 * c[:, 4] - 1], -1)
-    P = P0 + V * a[:, None]; P[:, 2] -= 4.9 * a ** 2; V[:, 2] -= 9.8 * a
-    keep = (r.random(n) < k) & (np.linalg.norm(P - UPWAVE, axis=1) > .75)
-    keep[0] = True; m = np.array(M); P = P[keep] @ m[:3, :3].T + m[:3, 3]; V = V[keep] @ m[:3, :3].T
-    return S.streaks("drops", P, V, np.clip(r.lognormal(-5.3, .6, n)[keep], .002, .014), 1 / 45)
+    V = np.repeat(V, each, 0) + g[:, :3] * (1.1, 1.6, 1.1)                       # the gout spreads as it flies
+    P = np.repeat(P0, each, 0) + g[:, 3:] * (.05, .16, .05) + V * a[:, None]; P[:, 2] -= 4.9 * a ** 2; V[:, 2] -= 9.8 * a
+    size = np.clip(r.lognormal(-6.0, .75, n * each), .0008, .010); open_ = 1 / r.uniform(90, 420, n * each); solid = r.uniform(.2, .9, n * each)
+    m = np.array(M); near = np.linalg.norm(P - UPWAVE, axis=1); keep = np.repeat(r.random(n) < k, each) & (near > .75); keep[0] = True
+    size *= np.clip(near / 2.2, .3, 1); solid *= smooth(.75, 1.6, near)          # nothing big or hard right at the lens
+    return S.streaks("drops", P[keep] @ m[:3, :3].T + m[:3, 3], V[keep] @ m[:3, :3].T, size[keep], open_[keep], solid[keep])
 
 
 def bilge(t, M, pitch, roll):
