@@ -27,34 +27,34 @@ def blur(a, r):
     return sum(c * p[i:i + a.shape[0]] for i, c in enumerate(k))
 
 
-def grain(h, w, size, seed):
+def grain(h, w, size, seed, flat=False):
     """Noise with even density on the sphere: fewer samples per row near the poles."""
     r = np.random.default_rng(seed); g = np.empty((h, w), "f"); x = np.arange(w) / w
     for i in range(h):
-        n = max(8, int(w / size * np.cos((i + .5) / h * np.pi - np.pi / 2)))
+        n = int(w / size) if flat else max(8, int(w / size * np.cos((i + .5) / h * np.pi - np.pi / 2)))
         v = r.standard_normal(n); p = x * n; k = p.astype(int); f = p - k
         g[i] = v[k % n] * (1 - f) + v[(k + 1) % n] * f
     return g
 
 
-def grade(a, exposure=1.0, seed=0, g=.03):
-    h, w = a.shape; deg = w / 360
+def grade(a, exposure=1.3, seed=0, g=.03, fov=360):
+    h, w = a.shape; deg = w / fov
     a = np.maximum(a, 0) * exposure
     a = a + .10 * blur(np.maximum(a - .55, 0), deg * .8)          # halation round highlights
     a = blur(a, max(.3, deg * .035))                              # lens softness
     x = np.log2(a / .18 + 1e-4)
     y = 1 / (1 + np.exp(-(x + .35) * .92))                       # S-shaped plate response
     y = np.clip((y - .03) / .90, 0, 1)
-    y = y + g * grain(h, w, max(1, deg * .11), seed) * (.35 + 2.6 * y * (1 - y))
+    y = y + g * grain(h, w, max(1, deg * .11), seed, fov < 360) * (.35 + 2.6 * y * (1 - y))
     return np.clip(.022 + .95 * y, 0, 1)
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); p.add_argument("src"); p.add_argument("dst"); p.add_argument("--views", action="store_true")
-    p.add_argument("--exposure", type=float, default=1.3); p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--exposure", type=float, default=1.3); p.add_argument("--seed", type=int, default=0); p.add_argument("--fov", type=float, default=360, help="below 360: an ordinary flat frame")
     A = p.parse_args()
     a = load(A.src); print("percentiles", np.percentile(a, [1, 25, 50, 75, 99]).round(3))
-    im = Image.fromarray((grade(a, A.exposure, A.seed) * 255 + .5).astype("u1"))
+    im = Image.fromarray((grade(a, A.exposure, A.seed, fov=A.fov) * 255 + .5).astype("u1"))
     if A.dst.endswith(".jpg"):
         im.convert("RGB").save(A.dst, quality=94, xmp=PANO % (im.width, im.height, im.width, im.height))
     else:

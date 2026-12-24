@@ -51,15 +51,15 @@ def souwester(mat):
     return lathe("souwester", prof, mat, warp)
 
 
-def man(name, j, mats, hat="souwester", look=(0, 1, 0), nod=0.0, slack=-.2):
+def man(name, j, mats, hat="souwester", look=(0, 1, 0), nod=0.0, slack=-.2, jacket=False):
     """j: joint positions: pelvis, chest, neck, head, and per side
     sh/el/ha (shoulder, elbow, hand) and hip/kn/ft, suffixed L and R."""
     J = {k: Vector(v) for k, v in j.items()}
     trunk = [(J["pelvis"], J["chest"], .165, .175), (J["chest"], J["neck"], .165, .085)]
-    limbs, hands, boots = [], [], []
+    limbs, arms, hands, boots = [], [], [], []
     for s in "LR":
         trunk += [(J["chest"].lerp(J["neck"], .5), J["sh" + s], .12, .09)]
-        limbs += [(J["sh" + s], J["el" + s], .085, .066), (J["el" + s], J["ha" + s], .066, .052)]
+        arms += [(J["sh" + s], J["el" + s], .085, .066), (J["el" + s], J["ha" + s], .066, .052)]
         limbs += [(J["pelvis"].lerp(J["hip" + s], .6), J["kn" + s], .125, .085), (J["kn" + s], J["ft" + s], .08, .07)]
         d = (J["ha" + s] - J["el" + s]).normalized()
         hands += [(J["ha" + s] + d * .03, J["ha" + s] + d * .11, .046, .042)]
@@ -67,12 +67,17 @@ def man(name, j, mats, hat="souwester", look=(0, 1, 0), nod=0.0, slack=-.2):
         hands += [(J["ha" + s] + d * .03, J["ha" + s] + d * .08 + side, .025, .02)]
         fwd = Vector((look[0], look[1], 0)).normalized()
         boots += [(J["kn" + s].lerp(J["ft" + s], .45), J["ft" + s], .088, .078), (J["ft" + s], J["ft" + s] + fwd * .15 + Vector((0, 0, -.02)), .07, .055)]
+    limbs = arms + limbs
     body = blob(trunk + limbs, name + " body", .025)
     body.data.materials.append(mats["oilskin"])
     parts = [body]
 
     # Slack oilskin suit over the mannequin.
-    coat = blob([(a, b, ra + .032, rb + .03) for a, b, ra, rb in trunk + limbs], name + " coat", .019, 3)
+    # Or a jacket hanging open at the hips, with the legs as trousers.
+    wear, pad = (trunk + arms, .022) if jacket else (trunk + limbs, .031)
+    if jacket:
+        wear = wear + [(J["pelvis"] + Vector((0, 0, .06)), J["pelvis"] - Vector((0, 0, .13)), .165, .19)]
+    coat = blob([(a, b, ra + pad, rb + pad) for a, b, ra, rb in wear], name + " coat", .019, 3)
     coat.data.materials.append(mats["oilskin"])
     g = coat.vertex_groups.new(name="pin")
     ends = [J["neck"]] + [J[k + s] for k in ("ha", "ft") for s in "LR"]
@@ -101,6 +106,9 @@ def man(name, j, mats, hat="souwester", look=(0, 1, 0), nod=0.0, slack=-.2):
     beard = blob([((-.045, .06, -.05), (.045, .06, -.05), .034, .034), ((0, .075, -.06), (0, .075, -.1), .045, .03), ((-.025, .105, -.035), (.025, .105, -.035), .011, .011)], name + " beard", .006, 2)
     beard.data.materials.append(mats["beard"])
     head = [hb, face, beard]
+    if hat == "hood":                                             # Burberry hood, or a balaclava rolled thick
+        o = blob([((0, -.03, .035), (0, -.02, .075), .112, .108), ((0, -.05, -.09), (0, -.035, .02), .10, .112)], name + " hood", .011, 3)
+        o.data.materials.append(mats["oilskin"]); head.append(o)
     if hat == "souwester":
         h = souwester(mats["oilskin"]); h.location = (0, -.005, .058); h.rotation_euler = (-.12, 0, 0); head.append(h)
     e = link(bpy.data.objects.new(name + " head", None)); e.location = J["head"]
