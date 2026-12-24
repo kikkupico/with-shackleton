@@ -3,12 +3,12 @@
 Still, full sphere:   blender -b --python blender/shot_wave.py -- --width 5760 --samples 64
 Flat motion test:     blender -b --python blender/shot_wave.py -- --flat --draft --frames 0:288 --out renders/motion
 --frames a:b:step writes numbered EXRs into --out; tools/encode.py turns them into a video."""
-import sys, os, argparse, math, time
+import sys, os, argparse, glob, hashlib, inspect, math, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector, Euler
-import render, sea as S, sky
+import great, ocean as ocean_, render, sea as S, sky
 from act import Man, wobble
 from caird import HALF, COCKPIT, beam
 from common import smooth
@@ -26,7 +26,7 @@ W = A.width or (640 if A.flat else 1920); N = A.samples or (16 if A.draft else 3
 
 bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "../renders/assets.blend"))
 sc = bpy.context.scene
-ocean = S.Sea().rogue(14, 105, 12)
+ocean = great.Great(14, 105, 12, seed=23, height=4.6, peak=74, white=.022, swell=(.28, 180, .45))
 HIT = 105 / 12  # crest reaches the boat
 
 
@@ -58,7 +58,16 @@ def path():
     return T, z + ease(wide, .1), pitch, roll, drift
 
 
-TRACK = path()
+def track():
+    """Working the ride out takes most of a minute, so keep it until the code changes."""
+    src = b"".join(open(os.path.join(HERE, f), "rb").read() for f in ("great.py", "ocean.py", "common.py")) + inspect.getsource(path).encode(); f = os.path.join(HERE, "../renders", f"ride_{hashlib.md5(src).hexdigest()[:10]}.npy")
+    if not os.path.exists(f):
+        for old in glob.glob(os.path.join(HERE, "../renders/ride_*.npy")): os.remove(old)
+        np.save(f, np.array(path()))
+    return np.load(f)
+
+
+TRACK = track()
 
 
 def pose(t):
@@ -98,7 +107,7 @@ def bilge(t, M, pitch, roll):
     hw, y0, y1 = COCKPIT; X, Y = np.meshgrid(np.linspace(-hw, hw, 60), np.linspace(y0, y1, 80), indexing="ij"); s = max(0, t - HIT)
     Z = -.1 + .68 * fill - np.tan(pitch * .8) * (Y - (y0 + y1) / 2) + np.tan(roll * .8) * X
     Z += (.07 * np.sin(5.5 * t + 3 * Y) + .05 * np.sin(7.3 * t + 5 * X)) * math.exp(-s / 3) + .05 * (S.fbm(X * 4 + t * 1.5 + 9, Y * 4 + 9, 3, 4) - .5)
-    ob = S.mesh("bilge", np.stack([X, Y, np.clip(Z, -.12, .92)], -1).reshape(-1, 3), S.grid_faces(60, 80), S.water_material(), True); ob.matrix_world = M
+    ob = S.mesh("bilge", np.stack([X, Y, np.clip(Z, -.12, .92)], -1).reshape(-1, 3), S.grid_faces(60, 80), ocean_.material_(), True); ob.matrix_world = M
     f = np.clip(.35 + .9 * (S.fbm(X * 2.2 + 20 + .5 * t, Y * 2.2 + 20 - .8 * t, 4, 4) - .35), 0, 1)
     ob.data.attributes.new("foam", "FLOAT", "POINT").data.foreach_set("value", f.astype("f").ravel())
     ob.data.attributes.new("rest", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.stack([X * 4 + .6 * t, Y * 4 - .9 * t, 0 * X], -1).astype("f").ravel())
@@ -134,16 +143,16 @@ def frame(t, vdb):
         {"MESH": bpy.data.meshes, "VOLUME": bpy.data.volumes}.get(d.rna_type.identifier.upper(), bpy.data.pointclouds).remove(d)
     M, pitch, roll = pose(t); inv = np.array(M.inverted()); z = M.translation.z
     bpy.data.objects["caird"].matrix_world = M
-    crew(t, pitch, roll)
+    crew(t, pitch, roll); ocean_.tick(t)
     eye = M @ Vector((-.14, -1.95, 1.62))
 
     def inside(X, Y):
         x, y = (inv[k][0] * X + inv[k][1] * Y + inv[k][2] * z + inv[k][3] for k in (0, 1))
         return (np.abs(y) < HALF * .97) & (np.abs(x) < .86 * beam(np.clip(y / HALF, -1, 1)))
-    LIVE[:] = [S.surface(ocean, t, inside, (eye.x, eye.y), .5 if A.draft else 1, 58 if A.flat else None),
-               S.whitewater(ocean, t, vdb, .22 if A.draft else .16, engulf=3.2 * math.exp(-((t - HIT - .15) / .6) ** 2), at=tuple(eye)),
-               S.spray(ocean, t, 350000 if A.draft else 2200000, eye=tuple(eye)), drops(t, eye, 900),
-               S.gouts(ocean, t, tuple(eye), big=1.6 if A.draft else 1), bilge(t, M, pitch, roll)]
+    LIVE[:] = [S.surface(ocean, t, inside, (eye.x, eye.y), .5 if A.draft else 1, 58 if A.flat else None, ocean_.material_()),
+               great.avalanche(ocean, t, vdb, .22 if A.draft else .16, engulf=3.2 * math.exp(-((t - HIT - .15) / .6) ** 2), at=tuple(eye)),
+               great.spray(ocean, t, 900000 if A.draft else 2200000, eye=tuple(eye)), drops(t, eye, 900),
+               great.gouts(ocean, t, tuple(eye), big=1.6 if A.draft else 1), bilge(t, M, pitch, roll)]
     if blow(t) > .02:
         LIVE.append(torrent(t, eye, M, blow(t)))
     LIVE[:] = [o for o in LIVE if o]

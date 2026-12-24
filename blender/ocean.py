@@ -16,6 +16,8 @@ CUTS = [900, 210, 88, 36, 15, 6.2, 2.6, 1.05]                    # wavelengths (
 class Ocean:
     """height: significant wave height; peak: dominant wavelength; white: share of the
     surface breaking at any moment; swell: (share of energy, wavelength, direction)."""
+    foamy = True
+
     def __init__(self, seed=1, height=2.0, peak=60.0, wind=-math.pi / 2, white=.01, swell=(.25, 150.0, .5), chop=1.1):
         r = np.random.default_rng(seed); self.bands = []; N = 256; kp = 2 * math.pi / peak; ks = 2 * math.pi / swell[1]; var = [0, 0]; raw = []
         for hi, lo in zip(CUTS[:-1], CUTS[1:]):
@@ -63,7 +65,7 @@ class Ocean:
     def __call__(self, x, y, t, spacing=None, lip=True):
         x, y = np.asarray(x, float), np.asarray(y, float); shape = x.shape; x, y = x.ravel(), y.ravel(); sp = np.zeros(len(x)) if spacing is None else np.asarray(spacing, float).ravel()
         F = self.sample(x, y, t, sp, ("z", "x", "y")); X, Y, Z = x + self.chop * F["x"], y + self.chop * F["y"], F["z"].astype(float); foam, aged = np.zeros(len(x)), np.zeros(len(x))
-        if len(x) > 5000:                                       # foam only where someone will see it
+        if len(x) > 5000 and self.foamy:                                       # foam only where someone will see it
             k = np.flatnonzero(np.hypot(x - x.mean(), y - y.mean()) < 1400); c, s = math.cos(self.wind), math.sin(self.wind); u, v = x[k] * c + y[k] * s, y[k] * c - x[k] * s; torn = self.soft * (3.4 * (fbm(u * .22 + 5, v * .55 + 5, 51, 4) - .5) + 2.4 * (fbm(u * 1.1 + 5, v * 2.0 + 5, 52, 4) - .5)); thin = lambda J: smooth(self.at + self.soft, self.at - .5 * self.soft, J)
             for back in (0, .35, .8, 1.5, 2.6, 4.2, 6.5):       # what broke here a moment ago is still white
                 f = thin(self.fold(x[k], y[k], t - back, np.maximum(sp[k], .35), range(2, len(self.bands))) + torn); foam[k] = np.maximum(foam[k], f * math.exp(-(back / .7) ** 2)); aged[k] = np.maximum(aged[k], .85 * f * math.exp(-back / 3.0))
