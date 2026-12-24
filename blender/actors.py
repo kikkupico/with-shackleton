@@ -3,11 +3,21 @@ import os
 import bpy
 import numpy as np
 from mathutils import Matrix
-from common import link, smooth
+from common import Nodes, link, smooth
 
 HOME = os.environ.get("ACTORS") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "renders", "actors"); LOADED = {}
-WEAVE = .4                                                       # how strongly the weave of a coat shows
+WEAVE = 1.0                                                      # how strongly the weave of a coat shows
 COAT = .14                                                       # how light the palest cloth is; a scene may set its own before loading men
+
+
+
+def tailor(m):
+    """A coat needs an opening: an overlapping front edge, buttons, and a seam across the
+    shoulders. Drawn on the cloth in its flat pattern (the "rest" attribute)."""
+    N = Nodes(m.node_tree); b = m.node_tree.nodes["Principled BSDF"]; q = N.n("SeparateXYZ", {0: N.n("Attribute", attribute_name="rest").outputs["Vector"]}); x, y, z = q.outputs; near = lambda v, w: N.remap(N.math("ABSOLUTE", v), w * .5, w, 1, 0); front = N.math("GREATER_THAN", y, .02)
+    edge = N.math("MULTIPLY", near(N.math("SUBTRACT", x, .045), .007), front); row = N.math("SUBTRACT", N.math("PINGPONG", N.math("SUBTRACT", z, .02), .0625), 0); r = N.math("SQRT", N.math("ADD", N.math("POWER", N.math("SUBTRACT", x, .010), 2), N.math("POWER", row, 2))); button = N.math("MULTIPLY", N.remap(r, .011, .014, 1, 0), front)
+    yoke = N.math("MULTIPLY", near(N.math("SUBTRACT", z, 1.36), .005), N.math("LESS_THAN", y, .02)); dark = N.math("MAXIMUM", N.math("MAXIMUM", edge, button), N.math("MULTIPLY", yoke, .7)); base, nrm = b.inputs["Base Color"].links[0].from_socket, b.inputs["Normal"].links[0].from_node; keep = N.math("SUBTRACT", 1.0, N.math("MULTIPLY", dark, .85))
+    N.put(b.inputs["Base Color"], N.n("VectorMath", {0: base, 3: keep}, operation="SCALE").outputs[0]); N.put(b.inputs["Normal"], N.n("Bump", {"Height": N.math("ADD", N.math("MULTIPLY", N.math("MULTIPLY", N.remap(x, .038, .045, 1, 0), front), .6), N.math("SUBTRACT", N.math("MULTIPLY", button, .8), N.math("MULTIPLY", yoke, .5))), "Strength": .8, "Distance": .006, "Normal": nrm.outputs[0]}))
 
 
 class Actor:
@@ -22,6 +32,7 @@ class Actor:
                 for n in m.node_tree.nodes:
                     if n.type == "MAP_RANGE" and n.inputs[4].default_value < .2: up = max(1, COAT / n.inputs[4].default_value); n.inputs[4].default_value *= up; n.inputs[3].default_value = max(n.inputs[3].default_value * up, .55 * n.inputs[4].default_value)
                     if WEAVE != 1 and n.type == "MATH" and n.operation == "MULTIPLY" and any(l.from_node.type == "MATH" and any(q.from_node.type == "TEX_WAVE" for i in l.from_node.inputs for q in i.links) for l in n.inputs[0].links): n.inputs[1].default_value = .12 * WEAVE
+            for m in {m for o in LOADED[name][0] for m in o.data.materials if m.name.startswith("coat")}: tailor(m)
         src, self.d = LOADED[name]; self.parts = []; c, s = np.cos(turn), np.sin(turn); self.R = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]) * size; self.at = np.array([*at, 0.0]); self.ground = ground or (lambda x, y: 0 * x + lift); self.start, self.rate, self.size, self.heads = start, rate, size, []
         for o in [o for o in src if o.name.startswith("head:")]: k = link(bpy.data.objects.new(o.name, o.data), parent); self.heads.append(k)
         for o in [o for o in src if not o.name.startswith("head:")]: k = link(bpy.data.objects.new(o.name, o.data.copy()), parent); self.parts.append((k, self.d["v:" + o.name.split(".")[0]])); k.modifiers.new("s", "SUBSURF").render_levels = 1 if o.name.split(".")[0] in ("coat", "trousers") else 0

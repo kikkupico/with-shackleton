@@ -84,7 +84,7 @@ icicles(R)
 for i in range(4):                                               # rime on the coaming
     a, b = [((hw, y0, .95), (hw, y1, .95)), ((-hw, y0, .95), (-hw, y1, .95)), ((-hw, y0, .96), (hw, y0, .96)), ((-hw, y1, .96), (hw, y1, .96))][i]; sleeve("ice coaming", a, b, .018, .050, n=40)
 
-actors.WEAVE = .25                                               # he is close enough to count threads
+actors.WEAVE = .5                                                # he is close enough to count threads
 # Crew: Crean out on the foredeck with the axe; two others aft.
 for n in ("shackleton", "crean", "mcnish"):
     for o in [bpy.data.objects[n], *bpy.data.objects[n].children_recursive]: o.hide_render = True
