@@ -83,17 +83,15 @@ def bursts(name, t, events, life=1.9, puff=14, drag=1.1, keep=None, eye=None):
     return S.points(name, P, R) if len(P) else None
 
 
-class Oars:
-    """Two men at one oar each, sitting ahead of the cockpit and facing aft."""
-    def __init__(self, boat, cast, put, man, deck_z, stop=None):
-        self.stop, self.men, self.oars = stop, {}, []; wood = bpy.data.materials["wood"]
-        for k, name in ((-1, "row_port"), (1, "row_star")):
-            x, y = k * .50, -.42; o = put(cast[name], (x, y, float(deck_z(x, y)) + .02)); o.parent = boat; self.men[k] = man(o)
-            e = link(bpy.data.objects.new("oarlock", None), boat); e.location = (k * .98, -.86, .84); self.oars.append((k, e))
-            tube("oar", [(-k * .66, 0, .30), (0, 0, 0), (k * 2.3, 0, -.80)], .027, wood, e, False); box("blade", (k * 2.45, 0, -.86), (.60, .02, .14), wood, e, (0, k * .34, 0), .004)
-        r = np.random.default_rng(5); self.at = np.cumsum(r.uniform(2.35, 2.95, 40)) - 6; self.hard = r.uniform(.86, 1.08, 40)
+class Stroke:
+    """When and how the oars move. oar(t, k) also gives the rower's hands, in his
+    own frame (at his seat, facing aft as +Y)."""
+    LOCK = Vector((.98, -.86, .84)); SEAT = (.50, -.42)
 
-    def stroke(self, t):
+    def __init__(self, stop=None):
+        r = np.random.default_rng(5); self.stop = stop; self.at = np.cumsum(r.uniform(2.35, 2.95, 40)) - 6; self.hard = r.uniform(.86, 1.08, 40)
+
+    def cycle(self, t):
         """(swing: 1 at the catch, -1 at the finish; depth in the water; back: 1 bent
         forward, -1 laid back; effort). Quick catch, hard drive, slow recovery."""
         i = int(np.searchsorted(self.at, t, "right") - 1); u = (t - self.at[i]) / (self.at[i + 1] - self.at[i]); h = self.hard[i]; h2 = self.hard[i + 1]
@@ -103,11 +101,27 @@ class Oars:
 
     def surge(self, t): return sum(.10 * float(smooth(0, .9, t - a) - (t - a) / 2.65 * (0 < t - a < 2.65)) for a in self.at if 0 < t - a < 2.65)
 
-    def set(self, t):
+    def oar(self, t, k):
+        from types import SimpleNamespace
+        from caird import deck_z
         go, ship = (1.0, 0.0) if self.stop is None else (float(smooth(self.stop + .9, self.stop, t)), float(smooth(self.stop + .1, self.stop + 1.7, t)))
-        for k, e in self.oars:
-            swing, wet, back, pull = self.stroke(t - .05 * (k > 0)); phi = .47 * swing * go - 1.22 * ship; dip = (.050 * wet - .085 * (1 - wet) * (1 - .5 * abs(swing))) * go - .16 * ship; feather = 1.25 * (1 - wet) * go
-            e.rotation_euler = Euler((0, k * dip, k * phi)); O = Matrix.Translation(e.location) @ e.rotation_euler.to_matrix().to_4x4(); m = self.men[k]; inv = Matrix.Translation(-Vector(m.root.location)); reach = {}
-            for j, q in (("haL", .60), ("haR", .38)) if k < 0 else (("haL", .38), ("haR", .60)): reach[j] = inv @ (O @ Vector((-k * q, 0, .30 * q / .66 + .02))) - Vector(m.target[j]["rest"])
-            lean = back * go - .55 * ship; w = lambda i: wobble(t, k * 4 + i, .7)
-            m.pose(hips=(.01 * w(4), .035 * pull * go, .012 * pull * go), hips_=(.06 + .27 * lean, .02 * w(5), .03 * k * swing * go), chest=(.04 + .20 * lean - .05 * pull * go, .03 * w(2), k * (.10 * ship + .07 * swing * go)), head=(-.02 - .24 * lean + .12 * pull * go, .05 * w(6), k * float(smooth(self.stop + 1.2, self.stop + 2.2, t)) + .10 * w(3) if self.stop else .13 * w(3)), reach=reach)
+        swing, wet, back, pull = self.cycle(t - .05 * (k > 0)); phi = .47 * swing * go - 1.22 * ship; dip = (.050 * wet - .085 * (1 - wet) * (1 - .5 * abs(swing))) * go - .16 * ship
+        lock = Vector((k * self.LOCK.x, self.LOCK.y, self.LOCK.z)); rot = Euler((0, k * dip, k * phi)); O = Matrix.Translation(lock) @ rot.to_matrix().to_4x4(); seat = Vector((k * self.SEAT[0], self.SEAT[1], float(deck_z(k * self.SEAT[0], self.SEAT[1])))); hands = {}
+        for q, name in ((.60, "outer"), (.38, "inner")):         # outer: the end of the loom; facing aft, his right hand is to port
+            p = O @ Vector((-k * q, 0, .30 * q / .66)) - seat; hands[name] = np.array([-p.x, -p.y - .035, p.z + .035])
+        return SimpleNamespace(rot=rot, lock=lock, swing=swing, back=back, pull=pull, go=go, ship=ship, hands={"Left": hands["inner"], "Right": hands["outer"]} if k > 0 else {"Left": hands["outer"], "Right": hands["inner"]})
+
+
+class Oars:
+    """Two men at one oar each, sitting ahead of the cockpit and facing aft."""
+    def __init__(self, boat, stop=None, men=("row_port", "row_star")):
+        from actors import Actor
+        from caird import deck_z
+        self.stroke = Stroke(stop); self.surge = self.stroke.surge; self.oars = []; wood = bpy.data.materials["wood"]; self.men = []
+        for k, name in ((-1, men[0]), (1, men[1])):
+            x, y = k * Stroke.SEAT[0], Stroke.SEAT[1]; self.men.append(Actor(name, (x, y), math.pi, lift=float(deck_z(x, y)), parent=boat)); e = link(bpy.data.objects.new("oarlock", None), boat); self.oars.append((k, e))
+            tube("oar", [(-k * .66, 0, .30), (0, 0, 0), (k * 2.3, 0, -.80)], .024, wood, e, False); box("blade", (k * 2.45, 0, -.86), (.60, .02, .14), wood, e, (0, k * .34, 0), .004)
+
+    def set(self, t):
+        for m in self.men: m.set(t)
+        for k, e in self.oars: o = self.stroke.oar(t, k); e.location = o.lock; e.rotation_euler = o.rot

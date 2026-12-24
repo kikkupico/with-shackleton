@@ -11,7 +11,6 @@ import film, sea as S, land as L
 from act import Man, wobble
 from actors import Actor
 from boat import EYE, Oars, Ride, inside
-from caird import deck_z
 from dem import Ground
 from common import *
 
@@ -80,15 +79,15 @@ men = [Actor(who, (x, float(shore(x)) - s), turn, lie, size, start, rate) for x,
     (-8.6, 6.4, "wave_b", -.25, 1.00, 0, .95), (-7.3, 8.6, "still", -.2, .97, 1.0, 1), (-6.1, 6.0, "wave_a", -.18, 1.03, 1.2, 1), (-4.2, 7.4, "wave_d", -.1, .99, .3, .92), (-3.1, 5.6, "wave_c", -.05, 1.0, 0, 1), (-1.5, 5.2, "still", 0, 1.04, 4.0, .9),
     (-.3, 7.2, "wave_b", .02, .98, 2.6, 1.04), (.9, 10.4, "step_down", .05, 1.02, 0, 1.05), (2.1, 5.6, "wave_d", .1, 1.02, 5.0, 1), (3.1, 6.3, "wave_a", .1, .96, 6.4, .93), (5.2, 5.9, "wave_c", .2, 1.03, 3.1, .95), (6.9, 7.8, "step_down", .2, .97, 1.5, .9), (8.3, 6.2, "wave_b", .25, 1.01, 5.2, .9))]
 
-boat = bpy.data.objects["caird"]; C = L.cast(["row_port", "row_star", "bow"], "boatmen.blend")
+boat = bpy.data.objects["caird"]
 for n in ("mcnish", "crean"):
     for o in [bpy.data.objects[n], *bpy.data.objects[n].children_recursive]: o.hide_render = True
-rowers = Oars(boat, C, L.put, Man, deck_z); boss = Man(bpy.data.objects["shackleton"])
+rowers = Oars(boat, None, ("row_port_on", "row_star_on")); boss = Man(bpy.data.objects["shackleton"])
 ride = Ride(ocean, lambda t: (-.8 + .02 * t, 11.0 + 1.25 * t + rowers.surge(t)), 13); LIVE = []
 
 
 def frame(t, tmp):
-    film.clear(LIVE); M, pitch, roll = ride(t); boat.matrix_world = M; turn = float(smooth(8.0, 10.6, t)); at = M @ (EYE + Vector((-.26 * (1 - turn), .10, .10)))   # leaning out past the mizzen to see them
+    film.clear(LIVE); M, pitch, roll = ride(t); boat.matrix_world = M; turn = float(smooth(8.9, 11.3, t)); at = M @ (EYE + Vector((-.26 * (1 - turn), .10, .10)))   # leaning out past the mizzen to see them
     LIVE.append(S.surface(ocean, t, inside(M), (at.x, at.y), .8)); rowers.set(t)
     for m in men: m.set(t)
     w = lambda i, r=1.0: wobble(t, i, r); back = float(smooth(1.0, 2.0, t) * smooth(6.5, 5.6, t))      # Shackleton looks round once at the beach

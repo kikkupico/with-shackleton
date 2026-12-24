@@ -8,10 +8,14 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy
 import numpy as np
 from mathutils import Euler, Matrix
-import film, land as L, sea as S
-from act import Man, wobble
+import film, land as L, poses, sea as S
+from act import wobble
+import actors
+from actors import Actor
 from dem import Ground
 from common import *
+
+actors.COAT = 0.40
 
 ap = argparse.ArgumentParser(); ap.add_argument("--back", action="store_true", help="look behind instead"); A = film.args(ap, "renders/slide.exr")
 A = A.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
@@ -42,9 +46,7 @@ def ground(x, y):
     return real(x, y) + .34 * (carve - .7) + 1.1 * (fbm(x * .05 + 30, y * .05 + 30, 9, 3) - .5)
 
 
-# Speed: a push at 1.4 s, then gravity against snow drag.
-T = np.arange(0, 20, 1 / 96); v = np.zeros_like(T)
-for i in range(1, len(T)): v[i] = v[i - 1] + (0 if T[i] < 1.4 else (3.9 - .0042 * v[i - 1] ** 2 - .035 * v[i - 1]) * min(1, .25 + (T[i] - 1.4) / 2)) / 96
+T, v = poses.T, poses.V                                          # speed: a push, then gravity against snow drag
 dist = np.cumsum(v) / 96 + .5
 speed = lambda t: float(np.interp(t, T, v))
 track_z = ground(line[:, 0], line[:, 1]); k = np.exp(-.5 * (np.arange(-4, 5) / 1.3) ** 2); k /= k.sum(); ride = np.convolve(np.pad(track_z, 4, "edge"), k, "valid")
@@ -64,13 +66,12 @@ P = np.array([at(q) for q in s]); D = np.array([at(q + 1) - at(q - 1) for q in s
 x, y = P[:, 0] + D[:, 1] * side, P[:, 1] - D[:, 0] * side
 L.stones("rocks", np.column_stack([x, y, ground(x, y) - .08]), np.exp(r.uniform(math.log(.08), math.log(.9), n)) * np.clip(np.abs(side) / 9, .3, 1.6), fog(material("rock", .015, .09, .8, 3, .8, .03)), 7, 3, .7, .4)
 
-C = L.cast(["front", "own", "rear", "mat0", "mat1", "mat2"], "sled.blend"); sled = link(bpy.data.objects.new("sled", None)); sled.rotation_mode = "QUATERNION"; crew = []
-for name in ("front", "own", "rear"):
-    o = L.put(C[name], (0, 0, 0)); o.parent = sled; crew.append(Man(o))
-    if name == "own":                                            # you: no head, the camera is there
-        for h in [q for q in o.children_recursive if any(w in q.name for w in ("balaclava", "face", "beard", "scarf"))]: h.hide_render = True
-for i in range(3): m = C[f"mat{i}"]; link(m); m.parent = sled
-cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); link(cam); sc.camera = cam; cam.data.lens = 17; cam.data.clip_start = .02; cam.data.clip_end = 40000; cam.rotation_mode = "QUATERNION"
+sled = link(bpy.data.objects.new("sled", None)); sled.rotation_mode = "QUATERNION"; rope = material("rope", .2, .5, .8, 40, .9, .004)
+crew = [Actor(n, (0, y), 0, parent=sled) for n, y in (("slide_front", .60), ("slide_own", 0), ("slide_rear", -.44))]
+for o in crew[1].heads + [o for o, _ in crew[1].parts if o.name.startswith("scarf")]: o.hide_render = True                      # you: the camera is where the head would be
+for i, y in enumerate((.60, 0, -.44)):                           # each on his own mat of coiled rope
+    tube(f"mat{i}", [((.05 + .0046 * a) * math.cos(a), y + (.05 + .0046 * a) * math.sin(a), .035 + .008 * math.sin(a * 2.7)) for a in np.arange(0, 56, .35)], .021, rope, sled)
+cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); link(cam); sc.camera = cam; cam.data.lens = 15; cam.data.clip_start = .02; cam.data.clip_end = 40000; cam.rotation_mode = "QUATERNION"
 L.dusk_sky(sc, LIGHT, DARK, WEST, .9); LIVE = []
 
 
@@ -106,14 +107,11 @@ def snow_spray(t):
 
 def frame(t, tmp):
     film.clear(LIVE); p, rx, f, up, w = basis(t); M = Matrix([list(a) + [b] for a, b in zip(np.column_stack([rx, f, up]), p)] + [[0, 0, 0, 1]]); sled.matrix_world = M
-    g = min(1, w / 14); push = float(smooth(.7, 1.3, t) * smooth(2.0, 1.5, t)); shake = lambda k, q: g * wobble(t, k, q)
-    for i, m in enumerate(crew):
-        z = i * 3.1; look = -.35 * float(smooth(.1, .5, t) * smooth(1.2, .8, t)) if i == 0 else 0      # a last glance back
-        m.pose(hips=(.012 * shake(z, 4), .05 * push, .014 * abs(shake(z + 1, 6))), hips_=(.10 * g - .22 * push, .05 * shake(z + 2, 2), 0),
-               chest=(.10 * g + .05 * shake(z + 3, 3), .07 * shake(z + 4, 2.2), .04 * shake(z + 5, 2)), head=(-.12 * g + .08 * shake(z + 6, 4), .06 * shake(z + 7, 3), look + .05 * wobble(t, z, .8)))
+    g = min(1, w / 14); shake = lambda k, q: g * wobble(t, k, q)
+    for m in crew: m.set(t)
     # The eye rides with the sled but steadier than it, as a head does.
     q, rx2, f2, up2, _ = basis(max(0, t - .05)); eye = p + up * 1.08 + rx * .20 + f * (-.05) + up * .012 * shake(20, 7); cam.location = eye
-    aim = np.array(f2) * 1.0; aim[2] = aim[2] * .45 - .30; aim += rx2 * (-.10)  # nearer level than the slope, so it falls away below
+    aim = np.array(f2) * 1.0; aim[2] = aim[2] * .45 - .40; aim += rx2 * (-.10)  # nearer level than the slope, so it falls away below
     if A.back: aim = -aim; aim[2] = .02
     cam.rotation_quaternion = Vector(aim).to_track_quat("-Z", "Y") @ Euler((.010 * shake(21, 6), .010 * shake(22, 5), .02 * shake(23, 2.5))).to_quaternion()
     snow_spray(t)

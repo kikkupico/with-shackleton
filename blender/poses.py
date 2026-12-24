@@ -1,0 +1,64 @@
+"""Men whose movement comes from what they are doing: sliding, rowing, standing in
+the bows. Hands and feet hold on; the body answers the oar, the slope, the speed.
+Each returns (P, R) for build_actors.py at 24 fps, t = 0 at the first frame."""
+import math
+import numpy as np
+import mocap as M
+from common import smooth
+
+wob = lambda t, s, r=1.0: (np.sin(t * 1.1 * r + s) + .6 * np.sin(t * 1.93 * r + s * 2.3) + .35 * np.sin(t * 3.7 * r + s * 4.1)) / 1.6
+J = M.J
+
+
+def base(n, hips, tip, spine, head, sway=1.0):
+    """A torso: hips position (n, 3) and pitch, spine curl, head pitch (radians,
+    negative = forward), with a real man's idle sway underneath."""
+    _, I = M.still(n); R = np.broadcast_to(np.eye(3), I.shape).copy(); z = np.zeros(n)
+    for j, a in (("Hips", tip), ("Spine", spine * .55), ("Spine1", spine * .45), ("Neck1", head * .4), ("Head", head * .6)):
+        q = M.quat(I[:, J[j]]); q = q * np.sign((q * q.mean(0)).sum(-1, keepdims=True)); mean = M.matrix(q.mean(0)); own = np.swapaxes(mean, -1, -2) @ I[:, J[j]] if j != "Hips" else np.broadcast_to(np.eye(3), (n, 3, 3)); R[:, J[j]] = M.rot("X", a + z) @ M.blend(np.broadcast_to(np.eye(3), own.shape), own, np.full(n, sway))
+    return hips, R
+
+
+def twist(R, j, x=0, y=0, z=0): R[:, J[j]] = M.rot("Z", z + np.zeros(len(R))) @ M.rot("Y", y + np.zeros(len(R))) @ M.rot("X", x + np.zeros(len(R))) @ R[:, J[j]]
+
+
+# ---- the slide ---------------------------------------------------------------
+T = np.arange(0, 20, 1 / 96); V = np.zeros_like(T)               # a push at 1.4 s, then gravity against snow drag
+for i in range(1, len(T)): V[i] = V[i - 1] + (0 if T[i] < 1.4 else (3.9 - .0042 * V[i - 1] ** 2 - .035 * V[i - 1]) * min(1, .25 + (T[i] - 1.4) / 2)) / 96
+
+
+def slide(place, n=276):
+    """place 0, 1, 2: Shackleton in front, Worsley, Crean."""
+    t = np.arange(n) / 24; w = np.interp(t, T, V); g = np.clip(w / 14, 0, 1); push = smooth(.7, 1.3, t) * smooth(2.0, 1.5, t); s = place * 3.1; late = t - .05 * place
+    jolt = np.abs(wob(late, 9, 5)) * g; hop = .022 * jolt                # the same bump reaches each man a moment later
+    hips = np.stack([.012 * wob(t, s, 4) * g, .06 * push - .015 * g, .185 + hop], 1); hunch = -(.62, .34, .72)[place]
+    P, R = base(n, hips, .10 + .16 * push * (place == 0) - .05 * g - .10 * push, hunch - .16 * g - .10 * jolt + .12 * push, (.30, .10, -.38)[place] + .10 * jolt, .8)
+    twist(R, "Spine", y=.06 * wob(late, 6, 1.6) * g + .03 * wob(t, s + 4, 2.2) * g); twist(R, "Spine1", z=.05 * wob(t, s + 5, 1.7) * g)
+    if place == 0: twist(R, "Head", z=.95 * smooth(.05, .45, t) * smooth(1.25, .85, t)); twist(R, "Spine1", z=.30 * smooth(.05, .45, t) * smooth(1.25, .85, t))      # a last look back at them
+    twist(R, "Head", x=.06 * wob(t, s + 6, 4) * g, y=.06 * wob(t, s + 7, 3) * g)
+    if place == 0:
+        kick = lambda k: np.stack([k * (.165 + .02 * wob(t, k + 2, 3) * g), .80 - .12 * push + .02 * wob(t, k, 4) * g, .10 + .03 * np.abs(wob(t, k + 5, 5)) * g], 1)
+        return P, M.reach(P, R, {q: hips + [k * .24, .36, .13] for q, k in (("Left", -1), ("Right", 1))}, {q: kick(k) for q, k in (("Left", -1), ("Right", 1))}, soles=np.full(n, .5))
+    ahead = (0, .60, .44)[place]; grip = lambda k: np.stack([k * .095 + 0 * t, ahead + .17 + .06 * push - .015 * g, .43 + hop + (.03 if k > 0 else -.02)], 1)      # arms locked round the man in front
+    return P, M.reach(P, R, {q: grip(k) for q, k in (("Left", -1), ("Right", 1))}, {q: np.stack([k * (.32 + .015 * wob(t, k + s, 3) * g), .74 + 0 * t, .10 + .025 * np.abs(wob(t, k + s, 5)) * g], 1) for q, k in (("Left", -1), ("Right", 1))}, {q: (k * .9, .1, -.4) for q, k in (("Left", -1), ("Right", 1))}, {q: (k * .8, .2, 1) for q, k in (("Left", -1), ("Right", 1))}, np.full(n, .5))
+
+
+# ---- rowing ------------------------------------------------------------------
+def row(k, stop, n=300):
+    """k: -1 port oar, 1 starboard. In his own frame, facing +Y (aft)."""
+    from boat import Stroke
+    S = Stroke(stop); q = [S.oar(i / 24, k) for i in range(n)]; t = np.arange(n) / 24; back, pull, go, ship = (np.array([getattr(o, a) for o in q]) for a in ("back", "pull", "go", "ship")); lean = back * go - .50 * ship
+    hold = {s: np.array([o.hands[s] for o in q]) for s in ("Left", "Right")}; hips = np.stack([.01 * wob(t, k + 4, .7), -.030 * pull * go, .20 + .012 * pull * go], 1)
+    P, R = base(n, hips, -.02 - .22 * lean, -.10 - .26 * lean + .06 * pull * go, .06 + .26 * lean - .10 * pull * go, 1.0); swing = np.array([o.swing for o in q])
+    twist(R, "Spine", z=-k * .08 * swing * go); twist(R, "Spine1", z=-k * .09 * swing * go, y=.03 * wob(t, k + 2, .7))
+    look = .9 * smooth(stop + 1.0, stop + 1.7, t) * smooth(stop + 5.5, stop + 4.6, t) if stop else 0 * t; twist(R, "Head", z=k * look + .10 * wob(t, 3 * k, .7)); twist(R, "Spine1", z=k * .25 * look)     # oars in: he watches the rocks go by on his side
+    foot = lambda s: np.array([s * .13, .60, -.12]); return P, M.reach(P, R, hold, {"Left": foot(-1), "Right": foot(1)}, soles=np.full(n, .35))
+
+
+def bow(n=300):
+    """Shackleton in the bows: left hand on the forestay, right arm out, this way."""
+    t = np.arange(n) / 24; P, R = M.still(n); R = R.copy(); X, _ = M.BONES.fk(P, R); out = np.maximum(smooth(.5, 1.1, t) * smooth(3.1, 2.4, t), smooth(3.7, 4.15, t) * smooth(6.9, 6.0, t)); beat = .05 * np.sin(t * 6.2) * smooth(3.9, 4.3, t) * smooth(5.4, 4.9, t)
+    twist(R, "Spine", x=-.06, z=-.12 * out); twist(R, "Spine1", z=-.14 * out); back = smooth(3.2, 3.55, t) * smooth(4.7, 4.3, t); twist(R, "Head", z=.75 * back - .12 * out * (1 - back)); X, _ = M.BONES.fk(P, R)
+    rest = X[:, J["RightHand"]]; point = X[:, J["RightArm"]] + np.stack([.30 + 0 * t, .36 + 0 * t, .04 + beat], 1); k = out[:, None]; arc = rest * (1 - k) + point * k + np.array([.10, .06, 0]) * (4 * k * (1 - k))
+    feet = {s: np.broadcast_to(X[:, J[s + "Foot"]].mean(0) + [q * .05, q * .06, 0], (n, 3)) for s, q in (("Left", 1 * -1), ("Right", 1))}
+    return P + [0, 0, -.02], M.reach(P + [0, 0, -.02], R, {"Left": np.broadcast_to([-.33, .42, 1.12], (n, 3)), "Right": arc}, feet, knees={"Left": (-.1, 1, 0), "Right": (.1, 1, 0)}, soles=np.zeros(n))

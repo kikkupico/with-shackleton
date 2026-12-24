@@ -11,6 +11,7 @@ import numpy as np
 from mathutils import Euler, Matrix
 import film, land as L, sea as S
 from act import Man, wobble
+from actors import Actor
 from boat import EYE, Oars, Ride, bursts, inside, sway
 from caird import deck_z
 from dem import Ground
@@ -69,15 +70,8 @@ r = np.random.default_rng(8); m = 5200; x = r.uniform(-20, 20, m); s = r.uniform
 boat = bpy.data.objects["caird"]; wood = bpy.data.materials["wood"]
 for n_ in ("shackleton", "crean"):
     for o in [bpy.data.objects[n_], *bpy.data.objects[n_].children_recursive]: o.hide_render = True
-C = L.cast(["bow", "row_port", "row_star"], "boatmen.blend"); crew = {}
-o = L.put(C["bow"], (.36, 2.30, float(deck_z(.36, 2.30)) + .02)); o.parent = boat; crew["bow"] = Man(o)
-STOP = 4.0; rowers = Oars(boat, C, L.put, Man, deck_z, STOP); helm = Man(bpy.data.objects["mcnish"])      # "In oars!"
-
-
-def direct(t, pitch, roll):
-    """Shackleton, one hand on the stay, the other arm out: this way, then hold."""
-    out = float(max(smooth(.5, 1.2, t) * smooth(3.0, 2.3, t), smooth(3.7, 4.2, t) * smooth(6.6, 5.8, t))); m = crew["bow"]; beat = .05 * math.sin(t * 6) * out; w = lambda i: wobble(t, 11 + i, .8)
-    m.pose(hips=(.03 * w(1), 0, -.02), hips_=(-.4 * pitch, -.4 * roll, 0), chest=(-.4 * pitch - .05, -.4 * roll, -.22 * out + .05 * w(2)), head=(0, 0, .45 * float(smooth(3.2, 3.6, t) * smooth(4.8, 4.3, t)) + .12 * w(3)), reach={"haR": (.33 * out, .22 * out, (.50 + beat) * out)})
+STOP = 4.0; rowers = Oars(boat, STOP); helm = Man(bpy.data.objects["mcnish"])      # "In oars!"
+boss = Actor("bow", (.36, 2.30), 0, lift=float(deck_z(.36, 2.30)) + .01, parent=boat)
 
 
 def surf():
@@ -112,10 +106,10 @@ cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); link(cam); sc.ca
 
 def frame(t, tmp):
     film.clear(LIVE); M, pitch, roll = ride(t); boat.matrix_world = M; eye = M @ (EYE + Vector((0, 0, .16))); e = np.array(eye)
-    LIVE.append(S.surface(ocean, t, inside(M), (eye.x, eye.y), .7, 58)); LIVE.append(kelp(t)); rowers.set(t); direct(t, pitch, roll); sway(helm, t, 6.0, pitch, roll)
+    LIVE.append(S.surface(ocean, t, inside(M), (eye.x, eye.y), .7, 58)); LIVE.append(kelp(t)); rowers.set(t); boss.set(t); sway(helm, t, 6.0, pitch, roll)
     b = bursts("spray", t, SURF, life=2.3, puff=60, drag=.7, eye=e, keep=lambda P: (np.linalg.norm(P - e, axis=1) > 1.5) & (P[:, 2] > -.4))
     if b: LIVE.append(b)
-    cam.location = eye; cam.rotation_euler = (math.radians(87) + .25 * pitch + .008 * wobble(t, 4, 1.1), .30 * roll, .05 * wobble(t, 8, .5) + .30 * float(smooth(4.8, 5.8, t) * smooth(8.0, 7.0, t)))  # a glance at the surf close to port
+    cam.location = eye; cam.rotation_euler = (math.radians(82) + .25 * pitch + .008 * wobble(t, 4, 1.1), .30 * roll, .05 * wobble(t, 8, .5) + .30 * float(smooth(4.8, 5.8, t) * smooth(8.0, 7.0, t)))  # a glance at the surf close to port
 
 
 film.shoot(A, frame)

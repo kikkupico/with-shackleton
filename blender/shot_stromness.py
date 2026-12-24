@@ -9,9 +9,12 @@ import bpy
 import numpy as np
 import film, sea as S, land as L, station
 from act import wobble
+import actors
 from actors import Actor
 from dem import Ground
 from common import *
+
+actors.COAT = 0.25
 
 A = film.args(argparse.ArgumentParser(), "renders/stromness.exr").parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene

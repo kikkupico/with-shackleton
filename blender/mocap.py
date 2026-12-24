@@ -74,6 +74,9 @@ def turn(a):
 def heading(R0): return np.unwrap(np.arctan2(-R0[:, 0, 1], R0[:, 1, 1]))
 
 
+def smoothstep(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+
+
 def gauss(v, s):
     n = int(3 * s) + 1; k = np.exp(-.5 * (np.arange(-n, n + 1) / s) ** 2); k /= k.sum(); v = np.asarray(v, float); w = v.reshape(len(v), -1)
     return np.stack([np.convolve(np.pad(c, n, "edge"), k, "valid") for c in w.T], 1).reshape(v.shape)
@@ -84,11 +87,14 @@ BONES = Clip(FOLDER + "142_05.bvh"); LEG = lambda c: sum(np.linalg.norm(c.offset
 J = {n: i for i, n in enumerate(BONES.names)}; BONES.offset = BONES.offset * (.83 / LEG(BONES)); BONES.offset[[J["Spine"], J["Spine1"]]] *= 1.16   # a man of about 1.74 m
 
 
-def cut(name, a, b, mirror=False):
-    """Seconds a..b of a clip on the common skeleton -> (P, R)."""
+def cut(name, a, b, mirror=False, rest=""):
+    """Seconds a..b of a clip on the common skeleton -> (P, R). rest: "Left" or
+    "Right" (after mirroring) hangs that arm down, as in a man standing idle."""
     c = Clip(FOLDER + name + ".bvh"); s = slice(int(a * 24), int(b * 24)); P, R = c.P[s] * (LEG(BONES) / LEG(c)), c.R[s].copy()
     if mirror:
         F = np.diag([-1., 1, 1]); swap = [J[n.replace("Left", "@").replace("Right", "Left").replace("@", "Right") if "Left" in n or "Right" in n else {"LHipJoint": "RHipJoint", "RHipJoint": "LHipJoint", "LThumb": "RThumb", "RThumb": "LThumb"}.get(n, n)] for n in BONES.names]; R = F @ R[:, swap] @ F; P = P * [-1, 1, 1]
+    if rest:
+        idle = cut("91_13", 0, 2.6)[1]; i = np.arange(len(R)) % (2 * len(idle) - 2); i = np.minimum(i, 2 * len(idle) - 2 - i); arm = [J[n] for n in J if n.startswith(rest) and any(w in n for w in ("Arm", "Hand", "Finger", "Shoulder"))]; R[:, arm] = idle[i][:, arm]
     return P, R
 
 
@@ -105,11 +111,16 @@ def settle(P, R, walk):
     """Start at the origin going +Y with the soles on the ground. walk: keep the
     path and straighten it; otherwise cancel slow turning, so he faces his mark."""
     if walk:
+        if walk == "facing": h = gauss(heading(R[:, 0]), 14); k = smoothstep(.12, .03, np.linalg.norm(gauss(np.gradient(P[:, :2], axis=0) * 24, 8), axis=1)); aim = math.atan2(-(P[-1] - P[0])[0], (P[-1] - P[0])[1]); R = R.copy(); R[:, 0] = turn(-(h - aim) * gauss(k, 8)) @ R[:, 0]      # walks, then stands square
         d = P[-1] - P[0]; h = math.atan2(-d[0], d[1]); P = (P - P[0] * [1, 1, 0]) @ turn(-h).T; R = R.copy(); R[:, 0] = turn(-h) @ R[:, 0]
     else:
         h = gauss(heading(R[:, 0]), 20); R = R.copy(); R[:, 0] = turn(-h) @ R[:, 0]; P = P - P[0] * [1, 1, 0]; P[:, :2] *= .5
     q = quat(R); sg = np.cumprod(np.where((q[1:] * q[:-1]).sum(-1) < 0, -1, 1), 0); q[1:] *= sg[..., None]; wrist = [J[n] for n in J if "Hand" in n or "Finger" in n or "Thumb" in n]
     fine, slow = gauss(q, .7), gauss(q, 2.5); fine[:, wrist] = slow[:, wrist]; R = matrix(fine)          # capture jitter, worst at the wrists
+    for j in (J["LeftToeBase"], J["RightToeBase"]):              # some captures lose a toe marker and the foot curls up
+        bend = np.degrees(np.arccos(np.clip((np.trace(R[:, j], axis1=1, axis2=2) - 1) / 2, -1, 1))); R[:, j] = blend(np.broadcast_to(np.eye(3), R[:, j].shape), R[:, j], gauss(np.minimum(1, 30 / np.maximum(bend, 1)), 2))
+    X, G = BONES.fk(P, R); hip = X[:, J["RightUpLeg"]] - X[:, J["LeftUpLeg"]]; gap = ((X[:, J["RightLeg"]] - X[:, J["LeftLeg"]]) * hip).sum(1) / np.linalg.norm(hip, axis=1); part = gauss(np.clip(.14 - gap, 0, .1), 5) / .8
+    for s, k in (("Left", 1), ("Right", -1)): R[:, J[s + "UpLeg"]] = euler("Y", np.degrees(k * part)[:, None]) @ R[:, J[s + "UpLeg"]]; R[:, J[s + "Foot"]] = R[:, J[s + "Foot"]] @ euler("Y", np.degrees(-k * part)[:, None])      # bulky trousers keep the knees apart
     X, G = BONES.fk(P, R); low = np.minimum.reduce([X[:, J[s + "Foot"], 2] - .085 for s in ("Left", "Right")] + [X[:, J[s + "ToeBase"], 2] - .035 for s in ("Left", "Right")]); P = P.copy(); P[:, 2] -= gauss(low, 2.5)
     return P, R
 
@@ -119,3 +130,41 @@ def bind():
     R = np.broadcast_to(np.eye(3), (1, len(J), 3, 3)).copy(); ry = lambda a: np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]])
     for s, k in (("Left", -1), ("Right", 1)): R[0, J[s + "Arm"]] = ry(k * .95); R[0, J[s + "UpLeg"]] = ry(k * .26); R[0, J[s + "Foot"]] = ry(-k * .26)
     P = np.array([[0, 0, 1.0]]); X, _ = BONES.fk(P, R); P[0, 2] -= X[0, J["LeftFoot"], 2] - .085; return P, R
+
+
+# ---- posing by where the hands and feet are ----------------------------------
+def rot(ax, a): return euler(ax, np.degrees(np.atleast_1d(np.asarray(a, float)))[:, None])
+
+
+def frame_of(d, n):
+    """Orthonormal frame with first axis along d and third near n."""
+    d = d / np.linalg.norm(d, axis=-1, keepdims=True); m = np.cross(n, d); m = m / np.linalg.norm(m, axis=-1, keepdims=True); return np.stack([d, m, np.cross(d, m)], -1)
+
+
+def limb(G, X, up, low, end, target, pole, bend0):
+    """Two-bone reach: turn joints `up` and `low` so that `end` lands on target,
+    the middle joint pushed towards `pole` (a direction)."""
+    o1, o2 = BONES.offset[low], BONES.offset[end]; a, b = np.linalg.norm(o1), np.linalg.norm(o2); S = X[:, up]; v = target - S; L = np.linalg.norm(v, axis=1); over = np.minimum(1, (a + b) * .995 / L); v = v * over[:, None]; L = L * over; d = v / L[:, None]
+    c = (a * a + L * L - b * b) / (2 * L); h = np.sqrt(np.maximum(a * a - c * c, 0)); p = pole - (pole * d).sum(1, keepdims=True) * d; p /= np.linalg.norm(p, axis=1)[:, None]; M_ = S + d * c[:, None] + p * h[:, None]; n = np.cross(M_ - S, S + v - M_)
+    for j, vec, off in ((up, M_ - S, o1), (low, S + v - M_, o2)): z = np.cross(off, np.array(bend0, float)); G[:, j] = frame_of(vec, n) @ np.swapaxes(frame_of(off[None], z[None]), -1, -2)
+    X[:, low] = M_; X[:, end] = S + v
+
+
+def reach(P, R, hands=None, feet=None, elbows=None, knees=None, soles=None):
+    """Pull hands and feet of a posed body to world targets. Each argument is
+    {"Left": (n, 3), "Right": ...}; poles default to elbows out and down, knees up.
+    soles: pitch of the feet in radians (n,), toes up positive."""
+    R = R.copy(); X, G = BONES.fk(P, R); n = len(P); full = lambda v: np.broadcast_to(np.asarray(v, float), (n, 3)); par = BONES.parent
+    for s, k in (("Left", -1), ("Right", 1)):
+        if hands and s in hands:
+            u, l, e = J[s + "Arm"], J[s + "ForeArm"], J[s + "Hand"]; limb(G, X, u, l, e, full(hands[s]), full(elbows[s] if elbows else (k * .7, -.25, -.8)), (0, 1, 0)); R[:, u] = np.swapaxes(G[:, par[u]], -1, -2) @ G[:, u]; R[:, l] = np.swapaxes(G[:, u], -1, -2) @ G[:, l]
+            for j in range(e, e + 4): R[:, j] = np.eye(3)
+        if feet and s in feet:
+            u, l, e = J[s + "UpLeg"], J[s + "Leg"], J[s + "Foot"]; limb(G, X, u, l, e, full(feet[s]), full(knees[s] if knees else (k * .15, .35, 1)), (0, -1, 0)); R[:, u] = np.swapaxes(G[:, par[u]], -1, -2) @ G[:, u]; R[:, l] = np.swapaxes(G[:, u], -1, -2) @ G[:, l]
+            F = rot("X", np.zeros(n) if soles is None else soles) @ rot("Z", np.full(n, -k * .12)); R[:, e] = np.swapaxes(G[:, l], -1, -2) @ F; R[:, J[s + "ToeBase"]] = np.eye(3)
+    return R
+
+
+def still(n):
+    """n frames of a real man standing idle: small shifts and breaths to build on."""
+    P, R = settle(*splice([("91_13", 0, 2.6), ("142_05", 0, 1.9), ("91_13", 0, 2.5, True), ("142_15", 0, 1.9), ("91_13", 0, 2.6), ("142_05", 0, 1.9, True), ("91_13", 0, 2.5)]), False); i = np.arange(n) % (2 * len(P) - 2); i = np.minimum(i, 2 * len(P) - 2 - i); return P[i], R[i]

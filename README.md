@@ -26,11 +26,13 @@ python3 tools/grade.py renders/wave.exr renders/wave.jpg --views         # film 
 - `blender/sky.py`, `render.py`, `common.py`: storm sky, Cycles settings, helpers
 - `blender/shot_wave.py`: assembles and renders the wave shot
 - `blender/act.py`: poses the boat crew (bracing, holding on); hands and feet stay planted
-- `blender/mocap.py`, `build_actors.py`, `actors.py`: men who walk and wave, moved by motion capture with clothes simulated as cloth. Rebuild with `blender -b --python blender/build_actors.py -- NAME` (3–6 min each)
+- `blender/mocap.py`, `build_actors.py`, `actors.py`: men who walk and wave, moved by motion capture with clothes simulated as cloth. Rebuild with `blender -b --python blender/build_actors.py -- NAME` (3–6 min each), or `-- --heads NAME` to change only the head
+- `blender/poses.py`: the men on the sled, at the oars and in the bows, posed from what their hands and feet hold on to
+- `blender/heads.py`, `data/head/`: faces, beards and hats, built on the MakeHuman base head (CC0)
 - `data/mocap/`: clips from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), free for any use; BVH port by Bruce Hahne
 - `blender/shot_farewell.py`, `shot_stromness.py`: Point Wild and the whaling station, flat test shots on real terrain (`--frames 0:192 --out folder` for video) (run `build_cast.py` once first)
-- `blender/build_sled.py`, `shot_slide.py`: the slide off the Trident at dusk, from the middle of the three (`--back` looks behind)
-- `blender/build_boatmen.py`, `boat.py`: boat crew (axe, bows, oars), and how the *Caird* rides an ordinary sea
+- `blender/shot_slide.py`: the slide off the Trident at dusk, from the middle of the three (`--back` looks behind)
+- `blender/build_boatmen.py`, `boat.py`: the man with the ice axe; the oars and their stroke, and how the *Caird* rides an ordinary sea
 - `blender/shot_ice.py`: the Scotia Sea, the boat cased in ice; `blender/shot_landfall.py`: in through the reef to Cave Cove
 - `blender/dem.py`, `land.py`, `station.py`, `build_cast.py`: map heights; snow, rock, ice, haze and smoke; the station's buildings and ships; posed men in wool
 - `tools/encode.py`: grades a folder of flat frames into a video
