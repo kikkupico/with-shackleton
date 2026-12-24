@@ -19,11 +19,14 @@ blender -b --python blender/shot_wave.py -- --width 5760 --samples 64    # full 
 python3 tools/grade.py renders/wave.exr renders/wave.jpg --views         # film look, plus flat check views
 ```
 
+Run one Blender scene at a time: each needs 10–16 GB of memory, and two or more on a 24 GB machine swap to disk and crawl.
+
 ## Layout
 
 - `blender/caird.py`, `men.py`: the boat and crew, built in code; canvas and oilskins are settled by cloth simulation
-- `blender/sea.py`: the ocean, the giant wave with its folding lip, volumetric white water and spray, as a function of time around the viewer
-- `blender/ocean.py`: the sea in every other scene: a wind-sea spectrum, whitecaps that age into lace, and surf that topples and churns
+- `blender/great.py`: the giant wave, growing out of that sea: its lip, volumetric white water, spray, and the foam it leaves behind
+- `blender/sea.py`: builds the water's surface around the viewer; also the small, quiet water at Stromness
+- `blender/ocean.py`: the open sea: a wind-sea spectrum, whitecaps that age into lace, and surf that topples and churns
 - `blender/sky.py`, `render.py`, `common.py`: storm sky, Cycles settings, helpers
 - `blender/shot_wave.py`: assembles and renders the wave shot
 - `blender/act.py`: poses the boat crew (bracing, holding on); hands and feet stay planted
@@ -37,6 +40,7 @@ python3 tools/grade.py renders/wave.exr renders/wave.jpg --views         # film 
 - `blender/shot_ice.py`: the Scotia Sea, the boat cased in ice; `blender/shot_landfall.py`: in through the reef to Cave Cove
 - `blender/dem.py`, `land.py`, `station.py`, `build_cast.py`: map heights; snow, rock, ice, haze and smoke; the station's buildings and ships; posed men in wool
 - Every scene except the wave takes `--pano` for the full sphere (level horizon, fixed heading); without it they render flat
+- `tools/sound.py`: makes a scene's sound from what happens in it, as 360 ambisonics (AmbiX, 4 channels) and headphone stereo. `python3 tools/sound.py wave --video in.mp4 out.mp4` (run after `shot_wave.py`, which saves the boat's ride)
 - `tools/encode.py`: grades a folder of flat frames into a video
 - `tools/grade.py`: film response, halation and grain; writes 360 metadata into JPEGs
 - `docs/script.md`: narration and quotes for all six chapters

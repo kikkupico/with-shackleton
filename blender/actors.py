@@ -6,6 +6,7 @@ from mathutils import Matrix
 from common import link, smooth
 
 HOME = os.environ.get("ACTORS") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "renders", "actors"); LOADED = {}
+WEAVE = .4                                                       # how strongly the weave of a coat shows
 COAT = .14                                                       # how light the palest cloth is; a scene may set its own before loading men
 
 
@@ -20,6 +21,7 @@ class Actor:
             for m in {m for o in LOADED[name][0] for m in o.data.materials if m.name.startswith(("coat", "trousers"))}:   # light enough for the folds to show
                 for n in m.node_tree.nodes:
                     if n.type == "MAP_RANGE" and n.inputs[4].default_value < .2: up = max(1, COAT / n.inputs[4].default_value); n.inputs[4].default_value *= up; n.inputs[3].default_value = max(n.inputs[3].default_value * up, .55 * n.inputs[4].default_value)
+                    if WEAVE != 1 and n.type == "MATH" and n.operation == "MULTIPLY" and any(l.from_node.type == "MATH" and any(q.from_node.type == "TEX_WAVE" for i in l.from_node.inputs for q in i.links) for l in n.inputs[0].links): n.inputs[1].default_value = .12 * WEAVE
         src, self.d = LOADED[name]; self.parts = []; c, s = np.cos(turn), np.sin(turn); self.R = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]) * size; self.at = np.array([*at, 0.0]); self.ground = ground or (lambda x, y: 0 * x + lift); self.start, self.rate, self.size, self.heads = start, rate, size, []
         for o in [o for o in src if o.name.startswith("head:")]: k = link(bpy.data.objects.new(o.name, o.data), parent); self.heads.append(k)
         for o in [o for o in src if not o.name.startswith("head:")]: k = link(bpy.data.objects.new(o.name, o.data.copy()), parent); self.parts.append((k, self.d["v:" + o.name.split(".")[0]])); k.modifiers.new("s", "SUBSURF").render_levels = 1 if o.name.split(".")[0] in ("coat", "trousers") else 0

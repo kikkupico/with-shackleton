@@ -103,6 +103,9 @@ def dress(name, hat):
     """Give him his head: rigid parts, placed by the Head joint (see actors.py)."""
     k = sum(map(ord, name)); knit = material("head knit", .015, .06, .95, 120, 1, .0012, weave=260); cloth = material("head cloth", .03, .10, .6, 14, .7, .004, coat=.12, frost=.5 * (name in ICED))
     for o in heads.make(name, hat, knit, cloth, seed=k, grey=(.02, .035, .06, .10)[k % 4], long=(.8, 1.0, 1.25)[k % 3]): V = verts(o) + [0, .085, .115]; o.data.vertices.foreach_set("co", V.astype("f").ravel()); o.data.update(); o.name = "head:" + o.name
+    if hat == "souwester":                                       # a muffler wound twice fills the gap between hat and collar
+        P, R = M.bind(); X = M.BONES.fk(P, R)[0][0]; c = X[M.J["Neck1"]] - X[M.J["Head"]] + [0, -.012, .020]; ring = lambda q, r, z, w, tip: [(Vector((c[0] + r * math.cos(a), c[1] + .004 + r * math.sin(a), c[2] + z + tip * math.sin(a + q))), Vector((c[0] + r * math.cos(a + .4), c[1] + .004 + r * math.sin(a + .4), c[2] + z + tip * math.sin(a + .4 + q))), w, w) for a in np.arange(0, 6.3, .4)]
+        o = blob(ring(k, .088, .018, .040, .012) + ring(k + 2, .078, .072, .034, .014), "head:muffler", .009, 4); o.data.materials.append(material("muffler", .035, .11, .95, 60, 1, .003, weave=150, frost=.35 * (name in ICED))); o.data.polygons.foreach_set("use_smooth", np.ones(len(o.data.polygons), bool))
 
 
 def rehead(name):
