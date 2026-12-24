@@ -45,7 +45,8 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 - `tools/grade.py`: film response, halation and grain; writes 360 metadata into JPEGs
 - `docs/script.md`: narration and quotes for all six chapters
 - `data/`: real terrain heightmaps, built by `tools/build-dem.py`
-- `references/`: Hurley's photographs, and two flat AI-generated clips used only as look references
+- `references/`: Hurley's photographs, plates and plans from *South*, photographs of giant waves, and two flat AI-generated clips used only as look references
+- `docs/references.md`: what the sources say about each scene, and where the film still differs
 
 ## Rules for 360
 

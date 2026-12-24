@@ -26,14 +26,14 @@ W = A.width or (640 if A.flat else 1920); N = A.samples or (16 if A.draft else 3
 
 bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "../renders/assets.blend"))
 sc = bpy.context.scene
-ocean = great.Great(14, 105, 12, seed=23, height=4.6, peak=74, white=.022, swell=(.28, 180, .45))
-HIT = 105 / 12  # crest reaches the boat
+ocean = great.Great(18, 175, 20, seed=23, height=5.2, peak=100, white=.022, swell=(.30, 210, .8))
+HIT = 175 / 20  # crest reaches the boat
 
 
 def path():
     """The boat's ride for the whole shot: height, pitch, roll, drift per frame."""
     T = np.arange(-24, 24 * 20) / FPS; q = np.array([(0, 2.6), (0, -2.6), (-.9, 0), (.9, 0), (0, 0)])
-    drift = -7 * smooth(HIT - .5, HIT + 1.6, T)                 # flung bodily along by the crest
+    drift = -11 * smooth(HIT - .5, HIT + 1.6, T)                 # flung bodily along by the crest
     h = np.array([ocean(q[:, 0], q[:, 1] + dy, t, np.full(5, 1.5), lip=False)[2] for t, dy in zip(T, drift)])
 
     def ease(v, sec):
@@ -149,7 +149,7 @@ def frame(t, vdb):
     def inside(X, Y):
         x, y = (inv[k][0] * X + inv[k][1] * Y + inv[k][2] * z + inv[k][3] for k in (0, 1))
         return (np.abs(y) < HALF * .97) & (np.abs(x) < .86 * beam(np.clip(y / HALF, -1, 1)))
-    ocean.boat = (M.translation.x, M.translation.y, z + .35, float(smooth(HIT - .75, HIT - .4, t) * smooth(HIT + 1.3, HIT + .5, t)))
+    ocean.boat = (M.translation.x, M.translation.y, z + .35, float(smooth(HIT - 1.3, HIT - .85, t) * smooth(HIT + 1.3, HIT + .5, t)))
     LIVE[:] = [S.surface(ocean, t, inside, (eye.x, eye.y), .5 if A.draft else 1, 58 if A.flat else None, ocean_.material_(), far=3),
                great.avalanche(ocean, t, vdb, .22 if A.draft else .16, engulf=3.2 * math.exp(-((t - HIT - .15) / .6) ** 2), at=tuple(eye)),
                great.spray(ocean, t, 900000 if A.draft else 2200000, eye=tuple(eye)), drops(t, eye, 900),

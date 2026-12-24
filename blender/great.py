@@ -12,7 +12,7 @@ G = 9.81
 
 class Great(ocean.Ocean):
     """tall metres at its peak; `start` metres ahead at t = 0, coming at `speed` m/s."""
-    def __init__(self, tall=14, start=105, speed=12, **sea):
+    def __init__(self, tall=18, start=175, speed=20, **sea):
         self.tall, self.y0, self.speed = tall, start, speed; super().__init__(**sea)
 
     boat = None                                                  # (x, y, deck height, 0..1): while she is buried, foam volume stands in for the torn surface around her
@@ -21,19 +21,19 @@ class Great(ocean.Ocean):
 
     def line(self, x, t):
         """Where the crest runs: the peak leads, the shoulders trail, nothing is straight."""
-        bow = 24 * (1 - np.exp(-((x + 4) / 85) ** 2)); return self.crest(t) + bow + 13 * (fbm(x * .026 + 13, x * 0 + t * .05 + 2, 61, 3) - .5) + 4.5 * (fbm(x * .11 + 3, x * 0 + t * .16 + 5, 62, 3) - .5)
+        bow = 34 * (1 - np.exp(-((x + 4) / 260) ** 2)); return self.crest(t) + bow + 24 * (fbm(x * .011 + 13, x * 0 + t * .05 + 2, 61, 3) - .5) + 4.5 * (fbm(x * .11 + 3, x * 0 + t * .16 + 5, 62, 3) - .5)
 
     def stage(self, x, t):
         """How far each stretch has broken: (pitching lip, collapsed), 0..1 each."""
-        b = np.interp(self.crest(t), [-60, 0, 12, 36, 62, 105], [.45, .78, .62, .22, -.18, -.95]) + .50 * np.exp(-((x + 4) / 21) ** 2) - .30 * (1 - np.exp(-(x / 62) ** 2))
-        b = b + .75 * (fbm(x * .06 + 21, x * 0 + t * .12 + 9, 9, 2) - .5) + .30 * (vnoise(x * .27 + 4, x * 0 + t * .5, 10) - .5) + .20 * (vnoise(x * .8 + 4, x * 0 + t * 1.1, 12) - .5)
-        gone = smooth(.42, 1.0, b); far = np.exp(-(x / 170) ** 2); return smooth(.10, .50, b) * (1 - .75 * gone) * far, gone * far
+        b = np.interp(self.crest(t), [-100, 0, 20, 60, 103, 175], [.45, .78, .62, .22, -.10, -.55]) + .50 * np.exp(-((x + 4) / 26) ** 2) - .28 * (1 - np.exp(-(x / 90) ** 2))
+        b = b + .75 * (fbm(x * .06 + 21, x * 0 + t * .12 + 9, 9, 2) - .5) + .30 * (vnoise(x * .27 + 4, x * 0 + t * .5, 10) - .5) + .06 * (vnoise(x * .8 + 4, x * 0 + t * 1.1, 12) - .5)
+        gone = smooth(.42, 1.0, b); far = np.exp(-(x / 480) ** 2); return smooth(.10, .50, b) * (1 - .75 * gone) * far, gone * far
 
     def face(self, x, y, t):
         """0..1 height, the bare profile, and metres behind the crest."""
-        d = y - self.line(x, t); c = self.crest(t); near = np.interp(c, [15, 105], [1, 0]); grow = np.interp(c, [-90, -25, 32, 105], [.6, 1, 1, .66])
-        peak = np.exp(-((x + 4) / 48) ** 2); lat = (.30 + .70 * peak) * (.80 + .40 * fbm(x * .04 + 40, x * 0 + t * .04 + 3, 2, 3)) * np.exp(-(x / 330) ** 2) * grow
-        front = (13.5 - 6.3 * near) * (1.35 - .35 * peak); prof = np.where(d < 0, 1 / np.cosh(np.clip(d / front, -40, 0)) ** 1.2, .75 * np.exp(-(np.maximum(d, 0) / 25) ** 2) + .25 * np.exp(-np.maximum(d, 0) / 45)); return prof * lat, prof, d
+        d = y - self.line(x, t); c = self.crest(t); near = smooth(135, 25, c); grow = np.interp(c, [-150, -42, 53, 175], [.7, 1, 1, .80])
+        peak = np.exp(-((x + 4) / 150) ** 2); lat = (.70 + .30 * peak) * (.84 + .32 * fbm(x * .016 + 40, x * 0 + t * .04 + 3, 2, 3)) * np.exp(-(x / 1100) ** 2) * grow      # a wall from one side of the sea to the other
+        front = (32 - 22 * near) * (1.25 - .25 * peak); prof = np.where(d < 0, 1 / np.cosh(np.clip(d / front, -40, 0)) ** 1.2, .75 * np.exp(-(np.maximum(d, 0) / 52) ** 2) + .25 * np.exp(-np.maximum(d, 0) / 95)); return prof * lat, prof, d
 
     def swell(self, x, y, t, lip):
         """The sea it grows out of. One time, or one per point (then long waves only)."""
@@ -48,23 +48,23 @@ class Great(ocean.Ocean):
     def __call__(self, x, y, t, spacing=None, lip=True):
         x, y = np.asarray(x, float), np.asarray(y, float); sh = x.shape; x, y = x.ravel(), y.ravel(); self.sp = np.zeros_like(x) if spacing is None else np.asarray(spacing, float).ravel()
         X, Y, Z, foam, _, _, aged = self.swell(x, y, t, lip); f, prof, d = self.face(x, y, t); calm = 1 - .55 * np.minimum(f, 1); X, Y, Z = x + (X - x) * calm, y + (Y - y) * calm, Z * calm
-        near = np.exp(-(x / 160) ** 2); Z = Z + self.tall * f - 2.0 * np.exp(-((d + 21) / 9) ** 2) * near * np.minimum(1, 2 * f + .4); Y = Y - 2.2 * np.minimum(f, 1) ** 5
+        near = np.exp(-(x / 700) ** 2); Z = Z + self.tall * f - 4.2 * np.exp(-((d + 44) / 21) ** 2) * near * np.minimum(1, 2 * f + .4); Y = Y - 2.2 * np.minimum(f, 1) ** 5
         if not lip: return [v.reshape(sh) for v in (X, Y, Z, foam, f, y, aged)]
-        k = np.flatnonzero((np.abs(d) < 60) & (np.abs(x) < 420))
+        k = np.flatnonzero((np.abs(d) < 150) & (np.abs(x) < 900))
         if len(k):
-            u, w, D, P, z, sp = x[k], y[k], d[k], prof[k], f[k], self.sp[k]; pitch, gone = self.stage(u, t); room = 1 - self.boat[3] * np.exp(-(np.hypot(u - self.boat[0], (w - self.boat[1]) * .7) / 7) ** 4) if self.boat else 1.0; fine = smooth(.7, .3, sp)
+            u, w, D, P, z, sp = x[k], y[k], d[k], prof[k], f[k], self.sp[k]; pitch, gone = self.stage(u, t); room = 1 - self.boat[3] * np.exp(-(np.hypot(u - self.boat[0], (w - self.boat[1]) * .7) / 11) ** 4) if self.boat else 1.0; fine = smooth(.7, .3, sp)
             # The lip is thrown out ahead of the crest and falls, so the surface folds over itself.
             reach = pitch * np.maximum(0, 4.2 + 6 * (fbm(u * .15 + 2, u * 0 + t * .3 + 5, 41, 3) - .5) + 2.4 * (fbm(u * .8, u * 0 + t * .8, 42, 3) - .5)) * room; j = np.exp(-(np.abs(D + 1.5) / 1.25) ** 2.4)
             Y[k] -= reach * j; Z[k] -= reach ** 1.5 * .27 * j ** 1.5 - .5 * pitch * np.exp(-((D + .4) / 1.6) ** 2)
             # Where it has collapsed the slope itself is heaped and torn, tumbling as it comes.
-            lead = 2 + 11 * gone * (.45 + 1.1 * fbm(u * .10 + 4, D * .08 + t * .5, 81, 3)); rag = fbm(u * .42 + 8, D * .42 + t * 1.6, 83, 4) - .5; slide = smooth(1.15, .75, -D / lead + 1.1 * rag) * smooth(5, 0, D) * gone
+            lead = 2 + 17 * gone * (.45 + 1.1 * fbm(u * .10 + 4, D * .08 + t * .5, 81, 3)); rag = fbm(u * .42 + 8, D * .42 + t * 1.6, 83, 4) - .5; slide = smooth(1.15, .75, -D / lead + 1.1 * rag) * smooth(5, 0, D) * gone
             heap = 1 - np.abs(2 * fbm(u * .55 + 60, D * .55 + 5 * t, 7, 4) - 1); Z[k] += room * slide * (1.9 * (heap - .55) + .5 * (fbm(u * 2.1, D * 2.1 + 9 * t, 84, 3) - .5) * fine) + .5 * (fbm(u * .7, D * .7 + t, 85, 3) - .5) * smooth(.6, .95, P) * fine
             fringe = np.exp(-(np.abs(D + 1.7) / .85) ** 2) * pitch * (.35 + 1.1 * fbm(u * .5 + 60, D * .5 + t, 86, 4)); crown = smooth(.94, 1.0, P) * np.maximum(pitch, gone) * (.3 + 1.1 * fbm(u * .6 + 2, t * 1.2 + 0 * u, 87, 3)); fresh = np.maximum(np.maximum(fringe, crown), 1.1 * slide)
             # What broke here a moment ago: a white field on its back, opening into lace.
             ago = np.maximum(D, 0) / self.speed; p2, g2 = self.stage(u, t - ago); spent = np.maximum(g2, .55 * p2) * (D > -.5); patch = fbm(u * .19 + 5, w * .13 + 5, 88, 5); fresh = np.maximum(fresh, spent * np.exp(-ago / .8) * smooth(.30, .55, patch + .15)); old = .95 * spent * np.exp(-ago / 5) * smooth(.30, .58, patch + .10)
             # Windrows of old foam lie on the sea; the face lifts them up and over.
             m = u + 6 * (fbm(u * .05 + 3, w * .05 + 3, 71, 3) - .5); row = smooth(.52, .74, fbm(m * .20 + 80, w * .045 + 80, 21, 5)) * smooth(.02, .25, z) * (.40 + .25 * np.interp(self.crest(t), [35, 95], [1, 0]))
-            foam[k] *= 1 - .92 * smooth(.12, .4, z) * (D < 1)          # small whitecaps are stretched flat on the steep face
+            flat = smooth(.06, .25, z) * (D < 1); foam[k] *= 1 - .92 * flat; aged[k] *= 1 - .75 * flat; net = .27 * smooth(.46, .68, fbm(m * .09 + 11, w * .05 + 7, 23, 5)) * smooth(.05, .3, z); row = np.maximum(row, net)          # small whitecaps are stretched flat on the steep face
             foam[k] = np.clip(np.maximum(foam[k], fresh), 0, 1); aged[k] = np.clip(np.maximum(aged[k], np.maximum(old, row)), 0, 1)
         if self.boat and self.boat[3] > 0:                       # and it never stands higher than her deck close by
             r = np.hypot(X - self.boat[0], (Y - self.boat[1]) * .6); cap = self.boat[2] + .55 * np.maximum(r - 1.6, 0) ** 1.3; over = np.maximum(Z - cap, 0); Z = Z - self.boat[3] * (over - .6 * (1 - np.exp(-over / .6))) * (r < 12)
@@ -99,17 +99,17 @@ def billow(P, step, t=0.0):
     return out / amp
 
 
-def avalanche(sea, t, path, step=.16, half=60, engulf=0.0, at=(0, 0, 0)):
+def avalanche(sea, t, path, step=.16, half=72, engulf=0.0, at=(0, 0, 0)):
     """The tumbling white water and torn mist, as a fog volume riding on the wave.
     The grid holds soft shapes; the shader eats fine curls out of their edges."""
     import openvdb
-    lo = np.array([-half, sea.crest(t) - 26.0, -3.0]); n = [int(2 * half / step), int(46 / step), int(26 / step)]; x, y, z = (lo[a] + np.arange(n[a]) * step for a in range(3))
+    lo = np.array([-half, sea.crest(t) - 34.0, -2.0]); n = [int(2 * half / step), int(52 / step), int(29 / step)]; x, y, z = (lo[a] + np.arange(n[a]) * step for a in range(3))
     X, Y = np.meshgrid(x, y, indexing="ij"); H = sea(X, Y, t, np.full(X.shape, max(.6, step)), lip=False)[2]; d = Y - sea.line(X, t); pitch, gone = sea.stage(X, t); f = sea.face(X, Y, t)[0]; fade = smooth(half, half - 14, np.abs(X))
     # It pours down the face with a ragged toe, thickest just behind the toe, and
     # breaks up in patches that have nothing to do with straight lines down the slope.
-    rag = fbm(X * .34 + 4, d * .34 + t * 1.3, 82, 5) - .5; toe = 2 + 11 * gone * (.45 + 1.1 * fbm(X * .10 + 4, d * .08 + t * .5, 81, 3)); u = np.clip(-d / toe + 1.0 * rag, -1, 2); big = fbm(X * .15 + 3, d * .20 + t * .7, 87, 4)
+    rag = fbm(X * .34 + 4, d * .34 + t * 1.3, 82, 5) - .5; toe = 2 + 17 * gone * (.45 + 1.1 * fbm(X * .10 + 4, d * .08 + t * .5, 81, 3)); u = np.clip(-d / toe + 1.7 * rag, -1, 2); big = fbm(X * .15 + 3, d * .20 + t * .7, 87, 4)
     T = gone * (.5 + 1.5 * smooth(0, .7, u)) * smooth(1.2, .45, u) * smooth(-.45, .05, u) * (.55 + .8 * smooth(.32, .68, big))
-    T += .8 * np.maximum(pitch, gone) * smooth(.36, .64, fbm(X * .21 + 1, d * .25 + t * .8, 89, 4)) * np.exp(-((d + 1.2) / 1.5) ** 2); T += engulf * np.exp(-((X - at[0]) / 9) ** 2 - ((Y - at[1]) / 7) ** 2); T *= fade * np.maximum(smooth(1.25, .95, -d / toe), engulf > .05); body, mist = np.zeros(n, "f"), np.zeros(n, "f"); top = 1.7 * T + .4
+    T += .8 * np.maximum(pitch, gone) * smooth(.36, .64, fbm(X * .21 + 1, d * .25 + t * .8, 89, 4)) * np.exp(-((d + 1.2) / 1.5) ** 2); T += engulf * np.exp(-((X - at[0]) / 9) ** 2 - ((Y - at[1]) / 7) ** 2); T *= fade * np.maximum(smooth(1.25, .80, -d / toe + 1.2 * rag), engulf > .05); body, mist = np.zeros(n, "f"), np.zeros(n, "f"); top = 1.7 * T + .4
     I = np.nonzero((T > .08)[..., None] & (z[None, None] > (H - .5)[..., None]) & (z[None, None] < (H + top)[..., None]))
     if len(I[0]):
         c = (I[0], I[1]); hz = z[I[2]] - H[c]; px, pd, pz = x[I[0]], d[c], z[I[2]]; fall = -pd * .6 - pz * .8 - 7 * t; out = -pd * .8 + pz * .6 + 1.5 * t       # the pattern tumbles forward and down, and boils

@@ -87,11 +87,11 @@ def surf(x, d, t, period, speed, height, broken, seed=0, wide=2.6):
         big = .45 + 1.0 * vnoise(x * .055 + i * 7.3, i * 3.1 + 2, seed + 3); wave = H * big; own = vnoise(x * .16 + i * 5.7, i * 1.7 + t * .25, seed + 4) + .35 * (vnoise(x * .9 + i, i + t * .9, seed + 5) - .5)
         return wave, smooth(.12, .42, B * 1.35 - own * .75) * (B > .01)       # it topples in one place, then along the crest
     h, b = one(n); h2, b2 = one(n + 1); s = since * c; a = until * c
-    Zb = h * (1 / np.cosh(np.minimum(s / (wide * (1 - .25 * b)), 30))) ; Za = h2 * np.exp(-(a / (wide * (.62 - .38 * b2))) ** 2); lift = np.maximum(Zb, Za)
+    Zb = h * (1 / np.cosh(np.minimum(s / (wide * 1.25), 30))) ; Za = h2 * np.exp(-(a / (wide * (.60 - .12 * b2))) ** 2); lift = np.maximum(Zb, Za)
     side = np.where(Zb >= Za, s, -a); hh, bb = np.where(Zb >= Za, h, h2), np.where(Zb >= Za, b, b2)
-    boil = fbm(x * 1.25 + 5, side * 1.5 + t * 1.3 + n * 3, seed + 6, 3); roll = fbm(x * .6 + 2, n * 5 + t * .5, seed + 11, 2); fine = fbm(x * 5 + 5, side * 5 - t * 2.2 + 9, seed + 7, 3); front = np.exp(-(np.maximum(-side, 0) / .35) ** 2) * np.exp(-np.maximum(side, 0) / 1.9)
-    lift = lift + hh * bb * front * (.85 * (boil - .5) + .34 * (fine - .5)); push = hh * (.55 * bb + .25 * smooth(.0, .5, B)) * np.exp(-((side - .15) / .55) ** 2) * (.75 + .8 * (roll - .5))
-    toe = .9 + 1.6 * fbm(x * .8 + 1, n * 5 + t * .3, seed + 8, 3); fresh = bb * smooth(-.55, -.1, side + .5 * (fine - .5)) * smooth(toe + 1.1, toe * .3, side + 1.8 * (boil - .5))
+    boil = fbm(x * 1.25 + 5, side * 1.5 + t * 1.3 + n * 3, seed + 6, 3); roll = fbm(x * .6 + 2, n * 5 + t * .5, seed + 11, 2); fine = fbm(x * 5 + 5, side * 5 - t * 2.2 + 9, seed + 7, 3); front = np.exp(-(np.maximum(-side - .3, 0) / (.42 * wide)) ** 2) * np.exp(-np.maximum(side, 0) / .30)      # the white water tumbles down the shoreward side: from the sea you see only its ragged top
+    lift = lift + hh * bb * front * (.60 * (boil - .5) + .34 * (fine - .5)); push = hh * (.55 * bb + .25 * smooth(.0, .5, B)) * np.exp(-((side + .10) / .55) ** 2) * (.75 + .8 * (roll - .5))
+    toe = .9 + 1.6 * fbm(x * .8 + 1, n * 5 + t * .3, seed + 8, 3); fresh = bb * smooth(.42, .0, side + .5 * (fine - .5)) * smooth(-toe - .7, -toe * .5, side + 1.4 * (boil - .5))
     old = .72 * b * np.exp(-since / (.42 * period)) * smooth(.36, .68, fbm(x * .33 + 2, d * .42 + n * 4, seed + 9, 4) + .30 * np.exp(-since / 1.2))
     streak = .26 * smooth(.02, .3, B) * smooth(.50, .74, fbm(x * .22 + 9, d * .5 + 1, seed + 10, 4))
     return lift, push, fresh, np.maximum(old, streak)

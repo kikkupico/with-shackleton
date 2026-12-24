@@ -46,7 +46,7 @@ IN = lambda q: 1.5 + .13 * np.maximum(q, 0)                      # how fast the 
 def crest(x, tb):
     """The breaker nearest the beach that has begun to topple, at each x and moment."""
     g = np.linspace(.3, 13, 64); X = np.repeat(x[:, None], 64, 1); D = np.repeat(g[None], len(x), 0); ph = ocean_.phase(X.ravel(), D.ravel(), np.repeat(tb, 64), 5.6, IN, 5).reshape(X.shape); hit = np.diff(np.floor(ph), axis=1) != 0; i = hit.argmax(1); d = g[i] + .1
-    lift, push, fresh, old = ocean_.surf(x, d + .25, tb, 5.6, IN, TALL, WHITE, 5); return shore(x) + d, fresh * hit.any(1), lift, -1.0
+    lift, push, fresh, old = ocean_.surf(x, d - .35, tb, 5.6, IN, TALL, WHITE, 5); return shore(x) + d, fresh * hit.any(1), lift, -1.0
 
 
 TALL = lambda q: .80 * smooth(36, 11, q) * smooth(-.6, 4.5, q); WHITE = lambda q: smooth(14, 5, q)
@@ -61,7 +61,8 @@ class Shore(ocean_.Ocean):
             lift, push, fresh, old = ocean_.surf(a, b, t, 5.6, IN, TALL, WHITE, 5)
             Z[k] += lift; Y[k] -= push
             c = ocean_.phase(a, 0 * b, t, 5.6, IN, 5) % 1
-            wash = smooth(1.3, -.3, b + 2.2 * (fbm(a * .5 + 9, b * .25 + t * .12, 15, 4) - .5) + 1.7 * (smooth(0, .22, c) * smooth(1, .3, c)) * -1 + 1.0)
+            run = smooth(0, .20, c) * smooth(1, .22, c) * (.6 + .8 * vnoise(a * .12, a * 0 + np.floor(ocean_.phase(a, 0 * b, t, 5.6, IN, 5)), 16)); Z[k] += .21 * run * smooth(5, .5, b)      # each wave runs up the shingle, then drains back
+            wash = smooth(1.5, .1, b + 2.3 * run + 1.6 * (fbm(a * .5 + 9, b * .25 + t * .12, 15, 4) - .5))
             foam[k] = np.maximum(foam[k], np.maximum(fresh, .75 * wash * smooth(.9, .15, c))); aged[k] = np.maximum(aged[k], np.maximum(old, .8 * wash))
         return X, Y, Z, foam, f, slope, aged
 
