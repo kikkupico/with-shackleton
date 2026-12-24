@@ -106,6 +106,10 @@ def man(name, j, mats, hat="souwester", look=(0, 1, 0), nod=0.0, slack=-.2, jack
     beard = blob([((-.045, .06, -.05), (.045, .06, -.05), .034, .034), ((0, .075, -.06), (0, .075, -.1), .045, .03), ((-.025, .105, -.035), (.025, .105, -.035), .011, .011)], name + " beard", .006, 2)
     beard.data.materials.append(mats["beard"])
     head = [hb, face, beard]
+    if hat == "helmet":                                           # knitted helmet with a rolled brim, deep folds at the neck, ear flaps loose
+        ring = lambda z, r, th, w, n=14: [((r * math.sin(a), r * 1.08 * math.cos(a) - .015, z + w * math.sin(3 * a + z * 40)), (r * math.sin(a + .45), r * 1.08 * math.cos(a + .45) - .015, z + w * math.sin(3 * a + 1.35 + z * 40)), th, th) for a in np.arange(0, 6.28, .45)]
+        o = blob([((0, -.02, .05), (0, -.03, .085), .108, .092)] + ring(.035, .092, .030, .006) + ring(-.085, .088, .036, .010) + ring(-.135, .105, .042, .014) + ring(-.18, .13, .045, .012), name + " helmet", .009, 2)
+        o.data.materials.append(mats["knit helmet"]); head.append(o)
     if hat == "hood":                                             # Burberry hood, or a balaclava rolled thick
         o = blob([((0, -.03, .035), (0, -.02, .075), .112, .108), ((0, -.05, -.09), (0, -.035, .02), .10, .112)], name + " hood", .011, 3)
         o.data.materials.append(mats["oilskin"]); head.append(o)

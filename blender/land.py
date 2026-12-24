@@ -15,6 +15,34 @@ def haze(m, length, value):
     return m
 
 
+def valley_fog(m, base, depth, length, light, dark, toward):
+    """Fog that thickens downhill: clear air on the ridge, nothing visible below.
+    Paler on the side of the last light (`toward`, an x, y direction)."""
+    t = m.node_tree; out = next(n for n in t.nodes if n.type == "OUTPUT_MATERIAL"); src = out.inputs["Surface"].links[0].from_socket
+    N = Nodes(t); g = N.n("NewGeometry"); z = N.n("SeparateXYZ", {0: g.outputs["Position"]}).outputs[2]; d = N.n("CameraData").outputs["View Distance"]
+    thick = N.math("EXPONENT", N.math("MINIMUM", N.math("DIVIDE", N.math("SUBTRACT", float(base), z), float(depth)), 3.0))
+    k = N.math("SUBTRACT", 1.0, N.math("EXPONENT", N.math("MULTIPLY", N.math("DIVIDE", d, -float(length)), thick)))
+    i = N.n("SeparateXYZ", {0: g.outputs["Incoming"]}); u = N.math("ADD", N.math("MULTIPLY", i.outputs[0], -toward[0]), N.math("MULTIPLY", i.outputs[1], -toward[1]))
+    v = N.remap(u, -.9, .9, dark, light)
+    e = N.n("Emission", {"Color": N.n("CombineColor", {0: v, 1: v, 2: v})})
+    N.put(out.inputs["Surface"], N.n("MixShader", {0: k, 1: src, 2: e.outputs[0]}))
+    return m
+
+
+def dusk_sky(sc, light, dark, toward, sun=1.0):
+    """Last light on one side of the sky, night coming up on the other."""
+    w = bpy.data.worlds.new("sky"); sc.world = w
+    if not w.use_nodes:
+        w.use_nodes = True
+    N = Nodes(w.node_tree); d = N.n("SeparateXYZ", {0: N.n("TexCoord").outputs["Generated"]}); z = N.math("MAXIMUM", d.outputs[2], 0.0); h = N.math("ADD", z, .14)
+    u = N.math("ADD", N.math("MULTIPLY", d.outputs[0], toward[0]), N.math("MULTIPLY", d.outputs[1], toward[1])); edge = N.remap(u, -.9, .9, dark, light)
+    p = N.n("CombineXYZ", {0: N.math("DIVIDE", d.outputs[0], h), 1: N.math("DIVIDE", d.outputs[1], h), 2: 8.1}); c = N.noise(p, .55, 10, .4)
+    v = N.math("MULTIPLY", edge, N.math("MULTIPLY", N.remap(z, 0, .7, 1, .32), N.n("Mix", {0: N.remap(z, .015, .16), 2: .92, 3: N.remap(c, .36, .64, .55, 1.35)}).outputs[0]))
+    N.put(w.node_tree.nodes["Background"].inputs[0], N.n("CombineColor", {0: v, 1: v, 2: v}))
+    s = bpy.data.lights.new("sun", "SUN"); s.energy = sun; s.angle = .12; o = link(bpy.data.objects.new("sun", s)); o.visible_glossy = False
+    o.rotation_euler = (-Vector((toward[0], toward[1], .30))).to_track_quat("-Z", "Y").to_euler()
+
+
 def new(name):
     m = bpy.data.materials.new(name)
     if not m.use_nodes:
@@ -51,7 +79,7 @@ def ice_material():
     return m
 
 
-def terrain(height, centre, material, snow=None, beach=None, near=.4, far=14000, rows=620, cols=1100, rough=1.0):
+def terrain(height, centre, material, snow=None, beach=None, near=.4, far=14000, rows=620, cols=1100, rough=1.0, relief=None):
     """Polar mesh round the camera, so detail follows the eye. Adds craggy
     relief finer than the 30 m map, stronger on steep ground."""
     r = np.geomspace(near, far, rows); a = np.linspace(0, 2 * math.pi, cols, endpoint=False)
@@ -61,7 +89,7 @@ def terrain(height, centre, material, snow=None, beach=None, near=.4, far=14000,
     ridg = lambda s, k: 1 - np.abs(2 * fbm(x / s + 50, y / s + 50, k, 4) - 1)
     cell = np.maximum(R * 2 * math.pi / cols, .05)
     bz = beach(x, y) if beach else np.zeros_like(x)
-    calm = smooth(14, 60, R) * (1 - bz)                         # true ground underfoot, where men stand
+    calm = relief(x, y) if relief else smooth(14, 60, R) * (1 - bz)                         # true ground underfoot, where men stand
     for s, amp in ((85, 30), (28, 12), (9, 4.5), (3, 1.4)):
         z = z + (ridg(s, int(s)) - .72) * amp * slope * rough * calm * smooth(0, 1, s / (cell * 2.5) - 1)
     z = z + (1 - calm) * (fbm(x * .5, y * .5, 7, 4) - .5) * .10
@@ -141,10 +169,10 @@ def smoke(name, base, path, wind=(1, 0), rise=.5, length=70, r0=.9, density=.35,
     return link(bpy.data.objects.new(name, vol))
 
 
-def cast(names):
+def cast(names, file="cast.blend"):
     """Load posed men from renders/cast.blend; returns {name: root object}."""
     import os
-    p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "renders", "cast.blend")
+    p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "renders", file)
     with bpy.data.libraries.load(p) as (src, dst):
         dst.objects = list(src.objects)
     return {o.name: o for o in dst.objects if o and o.name in names}

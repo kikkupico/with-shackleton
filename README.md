@@ -27,6 +27,7 @@ python3 tools/grade.py renders/wave.exr renders/wave.jpg --views         # film 
 - `blender/shot_wave.py`: assembles and renders the wave shot
 - `blender/act.py`: moves the men (bracing, waving, walking); every man has a skeleton whose hands and feet stay planted
 - `blender/shot_farewell.py`, `shot_stromness.py`: Point Wild and the whaling station, flat test shots on real terrain (`--frames 0:192 --out folder` for video) (run `build_cast.py` once first)
+- `blender/build_sled.py`, `shot_slide.py`: the slide off the Trident at dusk, from the middle of the three (`--back` looks behind)
 - `blender/dem.py`, `land.py`, `station.py`, `build_cast.py`: map heights; snow, rock, ice, haze and smoke; the station's buildings and ships; posed men in wool
 - `tools/encode.py`: grades a folder of flat frames into a video
 - `tools/grade.py`: film response, halation and grain; writes 360 metadata into JPEGs
