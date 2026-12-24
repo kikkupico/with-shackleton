@@ -7,13 +7,14 @@ The film is grounded in these. Each scene lists what the record says, and where 
 | Source | What it gives | Rights |
 |---|---|---|
 | Shackleton, *South* (1919), [Project Gutenberg 5199](https://www.gutenberg.org/ebooks/5199) | The main text for every scene. Its plates are in `references/south/`, numbered as in that edition | Public domain in the USA |
+| Worsley, *Shackleton's Boat Journey* (Birlinn ebook, 2012, ISBN 9780857905468) | The viewer's own account of every scene. Written years later, and it disagrees with *South* in places | Bought copy, kept out of this repository. Facts only, in our words. Worsley died in 1943, so his text should be free in the EU and UK; it may be protected in the USA. Check before quoting him in the film |
 | Hurley's photographs, `references/photos/` | Faces, clothes, boat, beach | Listed as public domain by Wikimedia Commons (see README) |
 | Large waves photographed from ships, `references/waves/` | How a wave of this size is shaped | NOAA photographs (US government) and one State Library Victoria print, all listed as public domain by Wikimedia Commons |
 | Modern photographs of [Point Wild](https://commons.wikimedia.org/wiki/Category:Point_Wild) | The shape of the rocks and the ridge | Creative Commons, so linked and not copied here |
 
 Hurley died in 1962. His photographs are public domain in Australia and, where published before 1931, in the USA. Much of the EU protects them until the end of 2032. We use them to look at, not in the film; showing one on screen in the EU would need checking first.
 
-Not used: Worsley's *Endurance* (1931) and *Shackleton's Boat Journey*. No free, lawful copy was found online; Internet Archive only lends them. Worsley is the character the viewer plays, so a library copy would be worth having.
+Not used: Worsley's *Endurance* (1931). No free, lawful copy was found online.
 
 ## Point Wild, 24 April 1916
 
@@ -22,11 +23,23 @@ Not used: Worsley's *Endurance* (1931) and *Shackleton's Boat Journey*. No free,
 - `south/054`, `photos/1`: two bare masts, canvas deck, long oars; low rocks capped with snow just off the beach; short, broken, foam-streaked water close in.
 - `photos/2`: breakers seen from the land curl towards the beach. From the boat we see their backs.
 - **Still differs:** we row and set no sail; there are fewer low rocks around the spit than in the photographs.
+**Worsley adds:**
+- They left at 12.30 p.m. in sunshine, with a fresh west wind and a sparkling sea. The surf had dropped to a moderate surge after a week of heavy breakers, then rose a little.
+- They set sail, then let go the mooring line. She heeled a little and made nearly three knots. No rowing until they met the ice two hours later.
+- Cheering and waving came from the beach and from the other boats, and the men in the *Caird* shouted back.
+- Three sails: jib, standing lug, small mizzen. A little blue pennant at the masthead. The boat was steered with yoke lines, not a tiller, because the mizzen was in the way.
 
 ## Scotia Sea, days 5 and 6
 
 - Lying to a sea anchor in a south-westerly gale, bows to the sea; ice on "bows, sides, and decking". They crawled out in turns, "chipping and picking at it with the available tools". (*South*)
 - The spare oars, "encased in ice and frozen to the sides of the boat", and two sleeping bags went overboard. (*South*)
+**Worsley adds:**
+- Sails were rolled up and stowed below to keep ice off them. Ice lay 15 inches thick over the whole boat, like a turtle's back, with slush on top.
+- A man chopped a hold for his hand, then for his knee, then worked four or five minutes before sliding back. They did this three times in 48 hours, once almost in the dark.
+- Two oars went overboard. The other two were lashed as rails, one each side, from the main shrouds to the mizzenmast, 18 inches above the deck.
+- A cake of ice on the painter swung until it sawed through the rope, and they lost the sea anchor.
+- Ordinary heavy-gale seas there: 40 to 50 ft and more from crest to hollow, moving at up to 25 mph.
+- Albatrosses followed the boat most days.
 
 ## The Great Wave, midnight, 5 May 1916
 
@@ -40,17 +53,36 @@ Not used: Worsley's *Endurance* (1931) and *Shackleton's Boat Journey*. No free,
 - Our staging follows this: midnight, Shackleton alone at the tiller facing us, the wave from astern and a little off the quarter. He takes the crest for clear sky, calls out, looks again, shouts.
 - **Our choices:** a little more light than there can have been, so the crest and the man can be seen; you are in the cockpit with him.
 - **Still differs:** no sail is set.
+**Worsley adds:**
+- **He was not on deck.** Shackleton had just relieved him at midnight. He crawled into his bag, fell asleep, woke, heard both shouts, and was crawling out when the sea struck. Only Shackleton saw it come.
+- Snow squalls and a heavy cross sea; both men were drenched at the change of watch.
+- They bailed like madmen for five minutes, unsure of living; clearing the boat took nearly an hour.
+- He later wondered whether a capsizing iceberg had caused it.
+- **The date is uncertain.** His day count puts it on the night of 2–3 May; elsewhere he says six nights before the landing, which is 4–5 May. *South* says 5 May.
+- **Still differs:** our viewer sits in the cockpit and watches the wave come, and our narration says he is "wedged beside" Shackleton.
 
 ## Landfall, dusk, 10 May 1916
 
 - Shackleton "stood in the bows directing the steering as we ran through the kelp and made the passage of the reef. The entrance was so narrow that we had to take in the oars, and the swell was piling itself right over the reef into the cove". (*South*)
 - `south/058`: the cove is 70 yards wide at the mouth and 180 yards deep, with a beach of about 90 yards. Its cliffs are 90–100 ft at the mouth and 60 ft by the beach.
 - **Still differs:** our cliffs look much higher than 100 ft, and the light is brighter than dusk.
+**Worsley adds:**
+- They sailed in between rocks off both headlands, so close that the oars fouled the kelp on both sides. Then they lowered the sail and pulled about 60 yards to the beach.
+- The cliffs were about 80 ft. This agrees with Shackleton's plan.
+- The beach was boulders, not shingle, and it was dark by the time they reached it. Fresh water ran in pools at the south-west corner.
+- About 80 yards across the boulders was the cave: an undercut cliff behind a row of icicles 15 ft long.
 
 ## The slide, 19 May 1916
 
 - They cut steps until the snow softened, then "unroped and slid in the fashion of youthful days ... at least 900 ft. in two or three minutes", with fog on the ridge behind. (*South*)
-- **Check:** our narration says about 1,500 ft and that they sat in a line on the coiled rope. Neither is in *South*; both need a source.
+- **Check:** our narration says about 1,500 ft, which is not in *South*.
+**Worsley adds:**
+- It was already dark below, with fog behind. The gap was a ridge of ice so sharp that they sat astride it.
+- Shackleton cut steps down about 200 yards first. Each man coiled his share of the rope under himself. Worsley sat behind Shackleton holding his shoulders, Crean behind Worsley, struggling to keep the adze from swinging round. This settles the seating in our narration.
+- The first thirty seconds were the most frightening of his life. The slope then curved out into a bank of soft snow, and they shook hands.
+- He guessed a mile, and 2,000 to 3,000 ft of height. *South* says at least 900 ft. **Neither gives our 1,500 ft.**
+- They carried about 90 ft of rope (our narration: about 50) and used sledge laths as walking sticks.
+- The full moon rose behind the ridge at about 7 p.m., after the slide.
 
 ## Stromness, 20 May 1916
 
@@ -58,3 +90,9 @@ Not used: Worsley's *Endurance* (1931) and *Shackleton's Boat Journey*. No free,
 - At the waterfall, 25 or 30 ft, Crean was lowered first, then Shackleton went, and Worsley came last. (*South*)
 - **Check:** our narration sends Shackleton down first.
 - No public-domain photograph of the station in 1916 has been found yet.
+**Worsley adds:**
+- At 1.15 p.m. they stood on a summit he puts at 3,000 ft. Cloudy, moderate southerly wind. Two whalers were steaming across the bay, tiny as insects, and part of the station was in view. He yelled and waved; nobody saw.
+- The waterfall: he says about 50 ft, and the order Shackleton, Crean, Worsley last. *South* has Crean first. Both put Worsley last; **our narration puts him second.**
+- The rope was not tied to a boulder. It was laid over a bulge in the rock with the end stamped into a hollow, and it jammed.
+- They reached the station at 3 p.m. The first man they met was wheeling a barrow. The two who ran were lads of 17 or 18, **not small boys**.
+- The manager did not know them. Worsley has no "Who the hell are you?" and nobody weeping.
