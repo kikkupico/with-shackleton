@@ -16,7 +16,7 @@ class Sea:
         r = np.random.default_rng(seed)
         self.lam = np.geomspace(.9, 120, waves) * r.uniform(.94, 1.06, waves)
         self.k = 2 * math.pi / self.lam
-        spread = np.where(self.lam > 30, .35, .85)
+        spread = np.where(self.lam > 30, .5, 1.0)
         self.th = wind + r.normal(0, 1, waves) * spread
         a = self.lam ** 1.02 * np.exp(-(self.lam / 75) ** 2) * (.35 + .65 * smooth(1, 14, self.lam))
         self.a = a * height / 4 / math.sqrt((a ** 2).sum() / 2)
@@ -97,11 +97,12 @@ class Sea:
             wx = x + 9 * (fbm(x * .11 + 3, up * .14 + 3, 71, 3) - .5)
             run = fbm(wx * .3 + 80, up * .13 + 80, 21, 5)
             tongue = smooth(.5, .82, run + .12 * smooth(.3, .95, prof)) * smooth(.04, .3, prof) * (d < 2) * .62 * np.interp(self.crest(t), [35, 95], [1, .45])
-            back = smooth(.55, .8, fbm(x * .1 + 9, d * .12 + 9, 5) + .15) * np.exp(-np.maximum(d, 0) / 45) * (d > 0) * (.45 + .5 * np.exp(-(x / 45) ** 2))
+            back = smooth(.48, .72, fbm((x * .8 + y * .6) * .17 + 109, (y * .8 - x * .6) * .17 + 109, 5, 5) + .06) * np.exp(-np.maximum(d, 0) / 45) * (d > 0) * (.45 + .5 * np.exp(-(x / 45) ** 2))
             top = np.maximum(np.maximum(edge, crown), churn)
             brk = np.clip(np.maximum(np.maximum(top, tongue), back), 0, 1)
         # old foam drifting in streaks along the wind
-        old = smooth(.5, .74, fbm(x * .22 + 31, y * .045 + 17, 33, 4)) * .42
+        u, v = x * .88 + y * .47 + 5 * fbm(x * .06 + 7, y * .06 + 7, 35, 2), y * .88 - x * .47
+        old = smooth(.5, .74, fbm(u * .22 + 131, v * .06 + 117, 33, 4)) * .42
         foam = np.clip(np.maximum(foam, np.maximum(brk, old)), 0, 1)
         return [v.reshape(sh) for v in (X, Y, Z, foam, f, y - self.giant * f * np.where(d < 0, 1, .4))]
 
@@ -204,10 +205,10 @@ def noise3(P):
     return out
 
 
-def billow(P, step):
+def billow(P, step, t=0.0):
     """Heaped, curling noise. Swirled and turned per octave so no grid shows."""
     P = P.astype("f")
-    P = P + 1.5 * np.stack([noise3(P * .38 + k) for k in (3.1, 17.7, 31.3)], -1) + .45 * np.stack([noise3(P * 1.3 + k) for k in (5.1, 11.7, 41.3)], -1)
+    P = P + 1.5 * np.stack([noise3(P * .38 + k + t * .9) for k in (3.1, 17.7, 31.3)], -1) + .45 * np.stack([noise3(P * 1.3 + k - t * 1.6) for k in (5.1, 11.7, 41.3)], -1)
     r = np.random.default_rng(12); out = 0; amp = 0
     for cell, a in ((3.6, 1.0), (1.7, .6), (.85, .42), (.45, .28), (.27, .16)):
         if cell < 1.6 * step:
@@ -217,7 +218,7 @@ def billow(P, step):
     return out / amp
 
 
-def whitewater(sea, t, path, step=.16, half=72, engulf=0.0, at=(0, 0, 0)):
+def whitewater(sea, t, path, step=.16, half=60, engulf=0.0, at=(0, 0, 0)):
     """Churned water and mist as a fog volume riding on the wave."""
     import openvdb
     lo = np.array([-half, sea.crest(t) - 30.0, -3.0]); n = [int(2 * half / step), int(44 / step), int(26 / step)]
@@ -228,7 +229,7 @@ def whitewater(sea, t, path, step=.16, half=72, engulf=0.0, at=(0, 0, 0)):
     fade = smooth(half, half - 14, np.abs(X))
     # The mass pours down the face: the further gone, the further its toe has
     # run, thick at the toe and thinning back up to the crest.
-    toe = 1.5 + 10 * gone * (.3 + .8 * fbm(X * .09 + 4, X * 0 + t * .4, 81, 3) + .75 * (fbm(X * .45 + 4, X * 0 + t * 1.1, 82, 4) - .3))
+    toe = 1.5 + 10 * gone * (.3 + .8 * fbm(X * .09 + 4, X * 0 + t * .4, 81, 3) + 1.1 * (fbm(X * .55 + 4, X * 0 + t * 1.8, 82, 5) - .32))
     u = np.clip(-d / toe, -1, 2)
     T = gone * (.9 + 2.0 * smooth(0, .6, u)) * smooth(1.2, .55, u) * smooth(-.45, .05, u)
     T *= .45 + 1.05 * smooth(.3, .68, fbm(X * .3 + 3, d * .22 + t * .8, 87, 4))
@@ -241,10 +242,10 @@ def whitewater(sea, t, path, step=.16, half=72, engulf=0.0, at=(0, 0, 0)):
     if len(I[0]):
         c = (I[0], I[1]); hz = z[I[2]] - H[c]; px, pd, pz = x[I[0]], d[c], z[I[2]]
         # The pattern tumbles forward and down relative to the wave, and boils.
-        fall = -pd * .6 - pz * .8 - 5.5 * t; out = -pd * .8 + pz * .6 + .7 * t
-        bil = billow(np.stack([px, out, fall * .55], -1), step)
+        fall = -pd * .6 - pz * .8 - 8.5 * t; out = -pd * .8 + pz * .6 + 1.5 * t
+        bil = billow(np.stack([px, out, fall * .8], -1), step, t)
         lump = noise3(np.stack([px * .33 + 7, out * .33 + 9, fall * .2 + 4], -1).astype("f"))
-        rise = T[c] * (.45 + 1.7 * (bil - .3) + .7 * (lump - .5))
+        rise = T[c] * (.30 + 2.3 * (bil - .3) + 1.0 * (lump - .5))
         body[I] = np.clip((rise - hz) / max(.5, 2.2 * step), 0, 1) * np.clip((bil - .30) / .2, .04, 1) * 9
     # Mist torn off the top, streaming with the wind and thinning with height.
     src = np.clip(.12 * f + np.maximum(pitch, gone) * 1.1, 0, 1.2) * smooth(-9, -1, d) * smooth(9, 1, d) * fade * smooth(.2, .6, f)
@@ -258,7 +259,10 @@ def whitewater(sea, t, path, step=.16, half=72, engulf=0.0, at=(0, 0, 0)):
         # Thin the foam around the viewer: light must reach them, or a few
         # metres of solid white water renders black.
         near = np.sqrt((x - at[0])[:, None, None] ** 2 + (y - at[1])[None, :, None] ** 2 + ((z - at[2])[None, None] * .6) ** 2)
-        body *= (.035 + .965 * smooth(2, 8.5, near)).astype("f")
+        hot = np.nonzero((near < 9) & (body > .01))
+        q = np.stack([x[hot[0]], y[hot[1]] * .3 + 5.5 * t, z[hot[2]] + 1.2 * t], -1).astype("f")
+        rush = .6 * noise3(q * .9 + 3) + .28 * noise3(q * 2.2 + 13) + .12 * noise3(q * 5 + 29); g = near[hot]
+        body[hot] *= .008 + .20 * smooth(.47, .66, rush) * smooth(.9, 3, g) + .8 * smooth(3.5, 9, g)
     e = max(4, int(2 / step))                                    # no hard box edges
     for ax in range(3):
         k = np.arange(n[ax]); w = smooth(0, e, k) * smooth(0, e, k[::-1]); sh = [1, 1, 1]; sh[ax] = -1
@@ -311,3 +315,46 @@ def spray(sea, t, n=2200000, seed=5, life=2.4, eye=None):
     if eye is not None:                                          # none so close that it reads as a ball
         far = np.linalg.norm(P - np.array(eye), axis=1) > 3.5; far[0] = True; P, size = P[far], size[far]
     return points("spray", P, size)
+
+
+def gouts(sea, t, eye, n=420, each=260, life=1.7, seed=21, big=1.0):
+    """Lumps of water breaking off the front of the collapse, each a cluster
+    of drops that spreads and strings out as it flies."""
+    ph = np.random.default_rng(seed).random(n); cyc = np.floor(t / life + ph); tb = (cyc - ph) * life; A = np.zeros((n, 8))
+    for c in np.unique(cyc):
+        m = cyc == c; A[m] = np.random.default_rng([seed, int(c) + 1000]).random((n, 8))[m]
+    x = (A[:, 0] - .5) * 90; pitch, gone = sea.stage(x, tb); k = np.flatnonzero(A[:, 7] < .25 * pitch + 1.4 * gone)
+    if not len(k):
+        return None
+    A, x, tb, pitch, gone = A[k], x[k], tb[k], pitch[k], gone[k]; age = t - tb
+    d = np.where(A[:, 1] < .5, -1 - 2 * A[:, 2], -3 - 8 * gone * A[:, 2]); X, Y, Z, *_ = sea(x, sea.line(x, tb) + d, tb, lip=False)
+    v = np.stack([(A[:, 3] - .5) * 5, -(sea.speed + 1 + 6 * A[:, 4]), 1.5 + 6 * A[:, 5] ** 2], -1)
+    c = np.stack([X, Y, Z + .8], -1) + v * age[:, None]; c[:, 2] -= 4.9 * age ** 2; v = v.copy(); v[:, 2] -= 9.8 * age
+    r = np.random.default_rng(seed + 1); G = r.normal(size=(len(k), each, 3)); s = (.10 + .30 * A[:, 6]) * (1 + 2.6 * age)
+    P = c[:, None] + G * s[:, None, None] * (.35 + .65 * np.abs(r.normal(size=(len(k), each, 1)))) + v[:, None] * r.normal(0, .045, (len(k), each, 1)) * (1 + age[:, None, None])
+    R = np.exp(r.normal(-4.7, .5, (len(k), each))) * big * smooth(life, life * .6, age)[:, None]
+    P, R = P.reshape(-1, 3), R.ravel(); far = np.linalg.norm(P - np.array(eye), axis=1) > 3; far[0] = True
+    return points("spray", P[far], np.clip(R[far], .003, .05))
+
+
+def streaks(name, P, V, radius, shutter=1 / 55):
+    """Drops drawn as thin tapered slivers along their flight: what an open
+    shutter records, and much faster than true motion blur."""
+    n = len(P); sp = np.linalg.norm(V, axis=1)[:, None]; D = V / sp; A = np.cross(D, [0.3, 0.2, 1.0]); A /= np.linalg.norm(A, axis=1)[:, None]; B = np.cross(D, A)
+    half = D * np.maximum(sp * shutter / 2, radius[:, None] * 1.5); r = radius[:, None]
+    ring = [P + half * k + (A * math.cos(a) + B * math.sin(a)) * r * w for k, w in ((-.45, .75), (.45, .75)) for a in (0, 2.094, 4.189)]
+    Q = np.stack([P - half, *ring, P + half], 1).reshape(-1, 3)
+    F = np.array([(0, 2, 1), (0, 3, 2), (0, 1, 3), (1, 2, 5), (1, 5, 4), (2, 3, 6), (2, 6, 5), (3, 1, 4), (3, 4, 6), (7, 4, 5), (7, 5, 6), (7, 6, 4)])
+    F = (F[None] + 8 * np.arange(n)[:, None, None]).reshape(-1, 3)
+    me = bpy.data.meshes.new(name); me.vertices.add(len(Q)); me.vertices.foreach_set("co", Q.astype("f").ravel())
+    me.loops.add(F.size); me.loops.foreach_set("vertex_index", F.astype("i").ravel()); me.polygons.add(len(F)); me.polygons.foreach_set("loop_start", np.arange(0, F.size, 3, dtype="i"))
+    me.polygons.foreach_set("use_smooth", np.ones(len(F), bool)); me.update()
+    m = bpy.data.materials.get("sliver")
+    if not m:
+        m = bpy.data.materials.new("sliver")
+        if not m.use_nodes:
+            m.use_nodes = True
+        N = Nodes(m.node_tree); w = N.n("MixShader", {0: .5, 1: N.n("BsdfDiffuse", {"Color": (.9, .9, .9, 1)}).outputs[0], 2: N.n("BsdfTranslucent", {"Color": (.9, .9, .9, 1)}).outputs[0]})
+        N.put(m.node_tree.nodes["Material Output"].inputs["Surface"], N.n("MixShader", {0: .42, 1: N.n("BsdfTransparent").outputs[0], 2: w.outputs[0]}))
+    me.materials.append(m)
+    return link(bpy.data.objects.new(name, me))

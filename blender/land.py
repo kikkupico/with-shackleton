@@ -152,12 +152,21 @@ def cast(names):
 
 def put(root, at, turn=0.0, scale=1.0):
     """Place a copy of a cast member (meshes are shared, so crowds are cheap)."""
+    twin = {}
+
     def copy(o, parent):
-        c = o.copy(); link(c)
+        c = twin[o] = o.copy(); link(c)
         if parent:
             c.parent = parent; c.matrix_parent_inverse = o.matrix_parent_inverse
         for k in o.children:
             copy(k, c)
         return c
-    r = copy(root, None); r.location = at; r.rotation_euler = (0, 0, turn); r.scale = (scale,) * 3
+    r = copy(root, None)
+    for c in twin.values():                                      # point the copy's rig at its own bones and targets
+        for m in c.modifiers:
+            if m.type == "ARMATURE": m.object = twin[m.object]
+        if c.type == "ARMATURE":
+            for b in c.pose.bones:
+                for k in b.constraints: k.target = twin[k.target]
+    r.rotation_mode = "XYZ"; r.location = at; r.rotation_euler = (0, 0, turn); r.scale = (scale,) * 3
     return r

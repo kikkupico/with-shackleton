@@ -59,10 +59,10 @@ def man(name, j, mats, hat="souwester", look=(0, 1, 0), nod=0.0, slack=-.2, jack
     limbs, arms, hands, boots = [], [], [], []
     for s in "LR":
         trunk += [(J["chest"].lerp(J["neck"], .5), J["sh" + s], .12, .09)]
-        arms += [(J["sh" + s], J["el" + s], .085, .066), (J["el" + s], J["ha" + s], .066, .052)]
-        limbs += [(J["pelvis"].lerp(J["hip" + s], .6), J["kn" + s], .125, .085), (J["kn" + s], J["ft" + s], .08, .07)]
+        arms += [(J["sh" + s], J["el" + s], .072, .054), (J["el" + s], J["ha" + s], .054, .040)]
+        limbs += [(J["pelvis"].lerp(J["hip" + s], .6), J["kn" + s], .115, .08), (J["kn" + s], J["ft" + s], .076, .062)]
         d = (J["ha" + s] - J["el" + s]).normalized()
-        hands += [(J["ha" + s] + d * .03, J["ha" + s] + d * .11, .046, .042)]
+        hands += [(J["ha" + s] + d * .03, J["ha" + s] + d * .10, .040, .036)]
         side = d.cross(Vector((0, 0, 1))).normalized() * (.045 if s == "L" else -.045)
         hands += [(J["ha" + s] + d * .03, J["ha" + s] + d * .08 + side, .025, .02)]
         fwd = Vector((look[0], look[1], 0)).normalized()
@@ -117,7 +117,39 @@ def man(name, j, mats, hat="souwester", look=(0, 1, 0), nod=0.0, slack=-.2, jack
     parts.append(e)
     root = link(bpy.data.objects.new(name, None))
     for o in parts: o.parent = root
+    rig(name, root, J, [o for o in parts if o is not e], e)
     return root
+
+
+CHAIN = [("hips", "pelvis", "chest", None, .17), ("chest", "chest", "neck", "hips", .17), ("head", "neck", "head", "chest", .09)] + [
+    b for s in "LR" for b in (("arm" + s, "sh" + s, "el" + s, "chest", .085), ("fore" + s, "el" + s, "ha" + s, "arm" + s, .07),
+                              ("thigh" + s, "hip" + s, "kn" + s, "hips", .11), ("shin" + s, "kn" + s, "ft" + s, "thigh" + s, .085))]
+
+
+def rig(name, root, J, skins, head):
+    """Skeleton with hands and feet pulled to targets, so they stay planted
+    on the boat or the ground while the body moves. See act.py."""
+    ad = bpy.data.armatures.new(name + " rig"); arm = link(bpy.data.objects.new(name + " rig", ad), root)
+    bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode="EDIT")
+    for b, a, c, up, _ in CHAIN:
+        eb = ad.edit_bones.new(b); eb.head, eb.tail = J[a], J[c]
+        if up: eb.parent = ad.edit_bones[up]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for o in skins:
+        n = len(o.data.vertices); P = np.empty(n * 3, "f"); o.data.vertices.foreach_get("co", P); P = P.reshape(-1, 3); W = []
+        for b, a, c, _, r in CHAIN:                              # closeness to each limb, in limb radii
+            a, c = np.array(J[a]), np.array(J[c]); d = c - a; u = np.clip((P - a) @ d / (d @ d), 0, 1); W.append((np.linalg.norm(P - a - u[:, None] * d, axis=1) / r + .05) ** -5)
+        W = np.array(W); W /= W.sum(0); W[W < .03] = 0; W /= W.sum(0)
+        for k, (b, *_) in enumerate(CHAIN):
+            idx = np.flatnonzero(W[k]); g = o.vertex_groups.new(name=b); q = np.round(W[k][idx] * 40).astype(int)
+            for lv in np.unique(q): g.add(idx[q == lv].tolist(), lv / 40, "REPLACE")
+        m = o.modifiers.new("rig", "ARMATURE"); m.object = arm; o.modifiers.move(len(o.modifiers) - 1, 0)
+    bpy.context.view_layer.update(); keep = head.matrix_world.copy()
+    head.parent = arm; head.parent_type = "BONE"; head.parent_bone = "head"; bpy.context.view_layer.update(); head.matrix_world = keep
+    for s in "LR":
+        for limb, j in (("fore", "ha"), ("shin", "ft")):
+            t = link(bpy.data.objects.new(f"{name} {j}{s}", None), root); t.location = J[j + s]; t["rest"] = tuple(J[j + s]); t["joint"] = j + s
+            c = arm.pose.bones[limb + s].constraints.new("IK"); c.target = t; c.chain_count = 2; c.use_stretch = False
 
 
 def build(root):

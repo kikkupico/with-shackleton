@@ -6,14 +6,13 @@ import sys, os, argparse, math, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy
 import numpy as np
-import render, sea as S, land as L
+import film, sea as S, land as L
+from act import Man, wave_arms
 from dem import Ground
 from common import *
 
-ap = argparse.ArgumentParser(); ap.add_argument("--width", type=int, default=960); ap.add_argument("--samples", type=int, default=48)
-ap.add_argument("--t", type=float, default=0); ap.add_argument("--out", default="renders/farewell.exr")
-A = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
-t0 = time.time(); bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "../renders/assets.blend")); sc = bpy.context.scene
+A = film.args(argparse.ArgumentParser(), "renders/farewell.exr").parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
+bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "../renders/assets.blend")); sc = bpy.context.scene
 real = Ground("elephant-island", -61.0978, -54.8654, 20)
 
 
@@ -53,7 +52,7 @@ class Shore(S.Sea):
 AIR = .50
 eye = Vector((1.5, float(shore(1.5)) - 21.5, 4.6))
 ocean = Shore(seed=4, height=.75, wind=-math.pi / 2 - .5)
-w = S.surface(ocean, A.t, centre=(eye.x, eye.y), detail=.7, ahead=50); L.haze(bpy.data.materials["water"], 2600, AIR)
+L.haze(S.water_material(), 2600, AIR)
 gm = L.haze(L.ground_material(snow=.42), 3200, AIR)
 L.terrain(ground, (eye.x, eye.y), gm, snowy, on_beach, rows=900, cols=1500, rough=1.7)
 
@@ -75,20 +74,31 @@ L.stones("bergs", np.column_stack([B[:, 0], B[:, 1], B[:, 2] * -.1]), B[:, 2], L
 names = ["wave_high", "wave_left", "both", "stand", "wave", "lean", "brow", "wave_step"]; C = L.cast(names)
 line = [(-6.9, 9.6, "wave_high", 0), (-6.0, 11.6, "brow", .1), (-4.9, 9.4, "wave", -.1), (-3.0, 9.2, "wave_high", .05), (-2.0, 11.9, "lean", .1), (-.7, 8.6, "wave_left", 0), (1.1, 8.4, "stand", 0),
         (2.7, 9.2, "wave_high", -.05), (3.5, 8.2, "wave", .1), (4.3, 8.0, "wave_step", 0), (6.6, 9.4, "both", 0), (8.4, 8.4, "wave_high", .12)]
+UP = {"wave_high": "R", "wave_left": "R", "both": "LR", "stand": "", "wave": "R", "lean": "R", "brow": "", "wave_step": "LR"}
+men = []
 for x, s, who, turn in line:
-    y = float(shore(x)) - s; L.put(C[who], (x, y, float(ground(x, y)) - .02), turn + r.normal(0, .06), r.uniform(.95, 1.05))
+    y = float(shore(x)) - s; o = L.put(C[who], (x, y, float(ground(x, y)) - .02), turn + r.normal(0, .06), r.uniform(.95, 1.05)); men.append((Man(o), UP[who], r.uniform(0, 9), r.uniform(.7, 1.15)))
 
 # The Caird under oars, bow to the open sea.
-boat = bpy.data.objects["caird"]; bx, by = -.8, 47 + A.t * 1.1; q = ocean(np.array([bx, bx]), np.array([by - 2, by + 2]), A.t, np.array([1., 1.]))[2]
-wood = bpy.data.materials["wood"]; dip = .25 * math.sin(A.t * 2.2)
+boat = bpy.data.objects["caird"]; wood = bpy.data.materials["wood"]; oars = []
 for k in (-1, 1):
     for y in (.1, -.6):
-        tube("oar", [(k * .5, y, 1.15), (k * 1.1, y, .85), (k * 3.3, y - .3, .1 + dip)], .035, wood, boat, False)
-boat.location = (bx, by, float(q.mean())); boat.rotation_euler = (math.atan2(q[1] - q[0], 4), 0, .06)
+        e = link(bpy.data.objects.new("oarlock", None), boat); e.location = (k * 1.0, y, .88); oars.append((e, k))
+        tube("oar", [(-k * .75, 0, .28), (0, 0, 0), (k * 2.4, 0, -.82)], .032, wood, e, False); box("blade", (k * 2.55, 0, -.87), (.55, .02, .15), wood, e, (0, k * .33, 0), .004)
+LIVE = []
+
+
+def frame(t, tmp):
+    film.clear(LIVE); LIVE.append(S.surface(ocean, t, centre=(eye.x, eye.y), detail=.7, ahead=50))
+    for m, up, seed, energy in men: wave_arms(m, t, seed, up, energy)
+    # Four oars: a long pull, blades lifted on the way back; she surges with each stroke.
+    p = t * 2 * math.pi / 2.3; bx, by = -.8, 40 + t * 1.25 + .10 * math.sin(p - 1.2)
+    q = ocean(np.array([bx, bx, bx - 1, bx + 1]), np.array([by - 2, by + 2, by, by]), t, np.ones(4))[2]
+    boat.location = (bx, by, float(q.mean())); boat.rotation_euler = (math.atan2(q[1] - q[0], 4) + .012 * math.sin(p), math.atan2(q[2] - q[3], 2) * .7, .06 + .02 * math.sin(t * .5))
+    for n, (e, k) in enumerate(oars): e.rotation_euler = (0, -k * (.02 + .13 * max(-.5, math.cos(p + n * .06))), -k * .50 * math.sin(p + n * .06))
+
 
 L.pale_sky(sc, .40, AIR + .02, .07, sun=(-.5, -.35, .6), energy=.9)
 c = bpy.data.cameras.new("cam"); c.lens = 31; c.clip_end = 30000; cam = link(bpy.data.objects.new("cam", c)); sc.camera = cam
 cam.location = eye; cam.rotation_euler = (math.radians(86.5), 0, 0)
-render.setup(sc, A.samples); sc.render.resolution_x, sc.render.resolution_y = A.width, A.width * 9 // 16
-sc.render.image_settings.file_format = "OPEN_EXR"; sc.render.filepath = os.path.abspath(A.out); t1 = time.time()
-bpy.ops.render.render(write_still=True); print(f"farewell setup {t1 - t0:.1f} render {time.time() - t1:.1f}", flush=True)
+film.shoot(A, frame)

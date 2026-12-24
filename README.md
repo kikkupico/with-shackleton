@@ -6,7 +6,7 @@ The project began as a three.js web experience. That version is kept at the git 
 
 ## Status
 
-**The Great Wave** exists as a 360 still and a flat, low-resolution motion test. **Point Wild** and **Stromness** exist as flat test stills.
+**The Great Wave** exists as a 360 still and a flat, low-resolution motion test. **Point Wild** and **Stromness** exist as flat, animated test shots.
 
 ## Render
 
@@ -25,7 +25,8 @@ python3 tools/grade.py renders/wave.exr renders/wave.jpg --views         # film 
 - `blender/sea.py`: the ocean, the giant wave with its folding lip, volumetric white water and spray, as a function of time around the viewer
 - `blender/sky.py`, `render.py`, `common.py`: storm sky, Cycles settings, helpers
 - `blender/shot_wave.py`: assembles and renders the wave shot
-- `blender/shot_farewell.py`, `shot_stromness.py`: Point Wild and the whaling station, as flat test stills on real terrain (run `build_cast.py` once first)
+- `blender/act.py`: moves the men (bracing, waving, walking); every man has a skeleton whose hands and feet stay planted
+- `blender/shot_farewell.py`, `shot_stromness.py`: Point Wild and the whaling station, flat test shots on real terrain (`--frames 0:192 --out folder` for video) (run `build_cast.py` once first)
 - `blender/dem.py`, `land.py`, `station.py`, `build_cast.py`: map heights; snow, rock, ice, haze and smoke; the station's buildings and ships; posed men in wool
 - `tools/encode.py`: grades a folder of flat frames into a video
 - `tools/grade.py`: film response, halation and grain; writes 360 metadata into JPEGs
