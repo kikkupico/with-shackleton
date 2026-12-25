@@ -147,7 +147,7 @@ def pale_sky(sc, top=.42, horizon=.62, mottle=.10, sun=(-.6, .3, .55), energy=1.
 def smoke(name, base, path, wind=(1, 0), rise=.5, length=70, r0=.9, density=.35, step=.7, t=0.0, albedo=.35, seed=0):
     """A chimney plume bending over on the wind, as a fog volume."""
     import openvdb
-    from sea import noise3
+    from great import noise3
     w = np.array([wind[0], wind[1], 0.0]); w /= np.linalg.norm(w); side = np.array([-w[1], w[0], 0])
     n = (int((length + 8) / step), int(26 / step), int((length * rise + 22) / step))
     a = np.arange(n[0]) * step - 4; b = (np.arange(n[1]) - n[1] / 2) * step; c = np.arange(n[2]) * step - 8

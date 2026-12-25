@@ -27,6 +27,9 @@ T = np.arange(0, 20, 1 / 96); V = np.zeros_like(T)               # a push at 1.4
 for i in range(1, len(T)): V[i] = V[i - 1] + (0 if T[i] < 1.4 else (3.9 - .0042 * V[i - 1] ** 2 - .035 * V[i - 1]) * min(1, .25 + (T[i] - 1.4) / 2)) / 96
 
 
+SLED = (.70, 0.0, -.66)                                          # how far apart the three sit
+
+
 def slide(place, n=276):
     """place 0, 1, 2: Shackleton in front, Worsley, Crean."""
     t = np.arange(n) / 24; w = np.interp(t, T, V); g = np.clip(w / 14, 0, 1); push = smooth(.7, 1.3, t) * smooth(2.0, 1.5, t); s = place * 3.1; late = t - .05 * place
@@ -38,9 +41,9 @@ def slide(place, n=276):
     twist(R, "Head", x=.06 * wob(t, s + 6, 4) * g, y=.06 * wob(t, s + 7, 3) * g)
     if place == 0:
         kick = lambda k: np.stack([k * (.135 + .02 * wob(t, k + 2, 3) * g), .82 - .12 * push + .02 * wob(t, k, 4) * g, .10 + .03 * np.abs(wob(t, k + 5, 5)) * g], 1)
-        return P, M.reach(P, R, {q: hips + [k * .24, .36, .13] for q, k in (("Left", -1), ("Right", 1))}, {q: kick(k) for q, k in (("Left", -1), ("Right", 1))}, soles=np.full(n, .05))
-    ahead = (0, .60, .44)[place]; grip = lambda k: np.stack([k * .095 + 0 * t, ahead + .17 + .06 * push - .015 * g, .43 + hop + (.03 if k > 0 else -.02)], 1)      # arms locked round the man in front
-    return P, M.reach(P, R, {q: grip(k) for q, k in (("Left", -1), ("Right", 1))}, {q: np.stack([k * (.32 + .015 * wob(t, k + s, 3) * g), .74 + 0 * t, .10 + .025 * np.abs(wob(t, k + s, 5)) * g], 1) for q, k in (("Left", -1), ("Right", 1))}, {q: (k * .9, .1, -.4) for q, k in (("Left", -1), ("Right", 1))}, {q: (k * .8, .2, 1) for q, k in (("Left", -1), ("Right", 1))}, np.full(n, .5))
+        return P, M.reach(P, R, {q: hips + [k * .20, .43, .155] for q, k in (("Left", -1), ("Right", 1))}, {q: kick(k) for q, k in (("Left", -1), ("Right", 1))}, soles=np.full(n, .05))
+    ahead = (0, SLED[0], -SLED[2])[place]; grip = lambda k: np.stack([k * .245 + 0 * t, ahead - .125 + .06 * push - .015 * g, .46 + hop + (.03 if k > 0 else -.02)], 1)      # a fistful of smock on either side of the man in front
+    return P, M.reach(P, R, {q: grip(k) for q, k in (("Left", -1), ("Right", 1))}, {q: np.stack([k * ((0, .37, .44)[place] + .015 * wob(t, k + s, 3) * g), .74 + 0 * t, .10 + .025 * np.abs(wob(t, k + s, 5)) * g], 1) for q, k in (("Left", -1), ("Right", 1))}, {q: (k * .9, .1, -.4) for q, k in (("Left", -1), ("Right", 1))}, {q: (k * .8, .2, 1) for q, k in (("Left", -1), ("Right", 1))}, np.full(n, .5))
 
 
 # ---- rowing ------------------------------------------------------------------
@@ -52,14 +55,25 @@ def row(k, stop, n=300):
     P, R = base(n, hips, -.02 - .22 * lean, -.10 - .26 * lean + .06 * pull * go, .06 + .26 * lean - .10 * pull * go, 1.0); swing = np.array([o.swing for o in q])
     twist(R, "Spine", z=-k * .08 * swing * go); twist(R, "Spine1", z=-k * .09 * swing * go, y=.03 * wob(t, k + 2, .7))
     look = .9 * smooth(stop + 1.0, stop + 1.7, t) * smooth(stop + 5.5, stop + 4.6, t) if stop else 0 * t; twist(R, "Head", z=k * look + .10 * wob(t, 3 * k, .7)); twist(R, "Spine1", z=k * .25 * look)     # oars in: he watches the rocks go by on his side
-    foot = lambda s: np.array([s * .13, .60, -.12]); return P, M.reach(P, R, hold, {"Left": foot(-1), "Right": foot(1)}, soles=np.full(n, .35))
+    return P, M.reach(P, R, hold, brace(), knees={"Left": (-.75, .35, 1), "Right": (.75, .35, 1)}, soles=np.full(n, .75))
+
+
+def brace(): return {s: np.array([k * .15, .700, .148]) for s, k in (("Left", -1), ("Right", 1))}      # heels on the deck, soles against the coaming
+
+
+def sit(k, n=300):
+    """Under sail, nothing to do: hunched on the deck facing aft, hands on his knees,
+    looking back at the beach and now and then up at the sail."""
+    t, p, r = tilt(n, False); hips = np.stack([.012 * wob(t, k + 4, .7), 0 * t, .195 + 0 * t], 1); P, R = base(n, hips, .06 - .2 * p, -.42 + .04 * wob(t, k + 3, .6), .30, 1.0); up = smooth(4.6, 5.4, t + 1.5 * k) * smooth(7.6, 6.8, t + 1.5 * k)
+    twist(R, "Spine", y=-.35 * r, z=.05 * wob(t, k + 7, .5)); twist(R, "Head", z=.16 * wob(t, 3 * k + 5, .5) - .55 * k * up, x=.22 * up)
+    return P, M.reach(P, R, {q: np.stack([s * .185 + 0 * t, .42 + .008 * wob(t, s, .6), .515 + 0 * t], 1) for q, s in (("Left", -1), ("Right", 1))}, brace(), knees={"Left": (-.30, .35, 1), "Right": (.30, .35, 1)}, soles=np.full(n, .75))
 
 
 def bow(n=300):
     """Shackleton in the bows: left hand on the forestay, right arm out, this way."""
     t = np.arange(n) / 24; P, R = M.still(n); R = R.copy(); X, _ = M.BONES.fk(P, R); out = np.maximum(smooth(.5, 1.1, t) * smooth(3.1, 2.4, t), smooth(3.7, 4.15, t) * smooth(6.9, 6.0, t)); beat = .05 * np.sin(t * 6.2) * smooth(3.9, 4.3, t) * smooth(5.4, 4.9, t)
     twist(R, "Spine", x=-.06, z=-.12 * out); twist(R, "Spine1", z=-.14 * out); back = smooth(3.2, 3.55, t) * smooth(4.7, 4.3, t); twist(R, "Head", z=.75 * back - .12 * out * (1 - back)); X, _ = M.BONES.fk(P, R)
-    rest = X[:, J["RightHand"]]; point = X[:, J["RightArm"]] + np.stack([.30 + 0 * t, .36 + 0 * t, .04 + beat], 1); k = out[:, None]; arc = rest * (1 - k) + point * k + np.array([.10, .06, 0]) * (4 * k * (1 - k))
+    rest = X[:, J["RightHand"]] + [.085, .02, .02]; point = X[:, J["RightArm"]] + np.stack([.30 + 0 * t, .36 + 0 * t, .04 + beat], 1); k = out[:, None]; arc = rest * (1 - k) + point * k + np.array([.10, .06, 0]) * (4 * k * (1 - k))
     feet = {s: np.broadcast_to(X[:, J[s + "Foot"]].mean(0) + [q * .05, q * .06, 0], (n, 3)) for s, q in (("Left", 1 * -1), ("Right", 1))}
     return P + [0, 0, -.02], M.reach(P + [0, 0, -.02], R, {"Left": np.broadcast_to([-.33, .42, 1.12], (n, 3)), "Right": arc}, feet, knees={"Left": (-.1, 1, 0), "Right": (.1, 1, 0)}, soles=np.zeros(n))
 
@@ -80,18 +94,18 @@ def tilt(n, iced):
 
 def cockpit(iced=False, back=False, n=300):
     """Shackleton standing in the cockpit, both hands on the coaming, knees giving."""
-    t, p, r = tilt(n, iced); P, I = M.still(n); give = .035 + .10 * np.clip(np.abs(p) + .7 * np.abs(r), 0, .5) + .012 * wob(t, 3, 1.3); hips = np.stack([.03 * wob(t, 1, .7) - .22 * r, .02 * wob(t, 2, .8) + .16 * p, P[:, 2] - give], 1)
+    t, p, r = tilt(n, iced); P, I = M.still(n); give = .035 + .10 * np.clip(np.abs(p) + .7 * np.abs(r), 0, .5) + .012 * wob(t, 3, 1.3); hips = np.stack([np.clip(.03 * wob(t, 1, .7) - .22 * r, -.09, .05), .02 * wob(t, 2, .8) + .16 * p, P[:, 2] - give], 1)
     _, R = base(n, hips, -.10 - .45 * p, -.16 - .35 * p - .6 * give, .14 + .1 * wob(t, 8, .7), 1.0); twist(R, "Hips", y=-.45 * r); twist(R, "Spine", y=-.35 * r + .03 * wob(t, 6)); twist(R, "Head", y=-.25 * r, z=.16 * wob(t, 7, .6))
     if back: k = smooth(1.0, 1.9, t) * smooth(6.5, 5.5, t); twist(R, "Spine1", z=.50 * k); twist(R, "Head", z=.85 * k)      # one long look at the beach
     feet = {"Left": np.array([-.13, .02, .085]), "Right": np.array([.14, -.06, .085])}
-    return hips, M.reach(hips, R, {"Left": np.array([-.27, .27, 1.09]), "Right": np.array([.24, .26, 1.09])}, feet, {"Left": (-.8, -.5, -.5), "Right": (.8, -.5, -.5)}, {"Left": (-.1, 1, 0), "Right": (.1, 1, 0)}, np.zeros(n))
+    return hips, M.reach(hips, R, {"Left": np.array([-.28, .375, 1.115]), "Right": np.array([.285, .10, 1.115])}, feet, {"Left": (-.8, -.5, -.5), "Right": (.8, -.5, -.5)}, {"Left": (-.1, 1, 0), "Right": (.1, 1, 0)}, np.zeros(n))
 
 
 def helm(n=300):
     """At the tiller on the stern deck, working it against the sea."""
     t, p, r = tilt(n, False); push = .055 * wob(t, 9, .9); hips = np.stack([.012 * wob(t, 4, .7), 0 * t, .20 + 0 * t], 1); P, R = base(n, hips, -.02 - .2 * p, -.30 + .05 * wob(t, 3, .8), .18, 1.0)
     twist(R, "Spine", y=-.3 * r, z=-1.2 * push); twist(R, "Spine1", z=-1.6 * push); twist(R, "Head", z=.22 * wob(t, 5, .5) + 2 * push)
-    return P, M.reach(P, R, {"Left": np.stack([-.10 + push, .40 + 0 * t, .30 + 0 * t], 1), "Right": np.stack([.16 + push, .36 + 0 * t, .33 + 0 * t], 1)}, {"Left": np.array([-.15, .46, -.42]), "Right": np.array([.13, .48, -.42])}, soles=np.full(n, .1))
+    return P, M.reach(P, R, {"Left": np.stack([-.10 + push, .40 + 0 * t, .385 + 0 * t], 1), "Right": np.stack([.16 + push, .36 + 0 * t, .405 + 0 * t], 1)}, {"Left": np.array([-.15, .47, -.185]), "Right": np.array([.13, .48, -.185])}, soles=np.full(n, .1))
 
 
 def wave_helm(t, hit=12.0):
@@ -107,7 +121,7 @@ def helm_wave(n=408, hit=12.0):
     push = .055 * wob(t, 9, .9) * (1 - .6 * duck) + .10 * slam * np.sin(5 * s); hips = np.stack([.012 * wob(t, 4, .7) + .06 * slam * np.sin(6 * s), .04 * duck + .10 * slam, .20 + .035 * stare - .02 * duck], 1)
     P, R = base(n, hips, -.02 - .2 * p - .10 * duck - .22 * slam + .05 * stare, -.30 + .05 * wob(t, 3, .8) + .16 * stare - .16 * shout - .42 * duck - .35 * slam - .12 * spent, .18 - .12 * back + .14 * call + .22 * shout - .34 * duck - .15 * slam, 1.0)
     twist(R, "Spine", y=-.3 * r, z=-1.2 * push - .34 * back); twist(R, "Spine1", z=-1.6 * push - .46 * back + .05 * shout); twist(R, "Head", z=.22 * wob(t, 5, .5) * (1 - back) + 2 * push - 1.0 * back - .12 * call, x=.05 * spent * np.sin(5.2 * t))
-    return P, M.reach(P, R, {"Left": np.stack([-.10 + push, .40 + .04 * duck, .30 + 0 * t], 1), "Right": np.stack([.16 + push, .36 + .04 * duck, .33 + 0 * t], 1)}, {"Left": np.array([-.15, .46, -.42]), "Right": np.array([.13, .48, -.42])}, soles=np.full(n, .1))
+    return P, M.reach(P, R, {"Left": np.stack([-.10 + push, .40 + .04 * duck, .385 + 0 * t], 1), "Right": np.stack([.16 + push, .36 + .04 * duck, .405 + 0 * t], 1)}, {"Left": np.array([-.15, .47, -.185]), "Right": np.array([.13, .48, -.185])}, soles=np.full(n, .1))
 
 
 BLOWS = [-1.2, .9, 2.4, 3.8, 6.1, 7.5, 8.8, 10.9, 12.6]          # the long gaps: hanging on while she rolls

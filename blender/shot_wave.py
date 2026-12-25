@@ -10,7 +10,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector, Euler
 import great, ocean as ocean_, poses, render, sea as S, sky
-from actors import Actor
+from boat import aboard
 from caird import HALF, COCKPIT, beam
 from common import smooth
 from rig import Rig
@@ -125,7 +125,7 @@ def bilge(t, M, pitch, roll):
 
 for n in ("shackleton", "crean", "mcnish"):                      # the others lie under the canvas
     for o in [bpy.data.objects[n], *bpy.data.objects[n].children_recursive]: o.hide_render = True
-boss = Actor("helm_wave", (-.2, -2.78), 0, lift=.80, parent=bpy.data.objects["caird"])
+boss = aboard("helm_wave", bpy.data.objects["caird"])
 
 rig = Rig(bpy.data.objects["caird"], ("reefed", "jib"), lee=-1, sheet=1.0, blow=1.0, helm=lambda t: float(poses.wave_helm(t)))
 

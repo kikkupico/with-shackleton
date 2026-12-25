@@ -14,9 +14,12 @@ D = dict(np.load(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__
 
 def skin_material():
     m = bpy.data.materials.new("face"); m.use_nodes = True; N = Nodes(m.node_tree); b = m.node_tree.nodes["Principled BSDF"]; p = N.n("TexCoord").outputs["Object"]
-    grime, pore, fine = N.noise(p, 22, 8, .5), N.noise(p, 420, 4), N.noise(p, 95, 7, .4); v = N.remap(N.math("ADD", N.math("MULTIPLY", grime, .7), N.math("MULTIPLY", fine, .3)), .36, .60, .045, .20)
+    grime, pore, fine = N.noise(p, 22, 8, .5), N.noise(p, 420, 4), N.noise(p, 95, 7, .4); v = N.remap(N.math("ADD", N.math("MULTIPLY", grime, .7), N.math("MULTIPLY", fine, .3)), .36, .62, .11, .31)
+    x, y, z = N.n("SeparateXYZ", {0: p}).outputs; ex = N.math("DIVIDE", N.math("SUBTRACT", N.math("ABSOLUTE", x), EYE_X), .021); ez = N.math("DIVIDE", N.math("ADD", N.math("SUBTRACT", z, .115), .004), .013)
+    hollow = N.remap(N.math("SQRT", N.math("ADD", N.math("MULTIPLY", ex, ex), N.math("MULTIPLY", ez, ez))), .55, 1.5, .58, 1.0); v = N.math("MULTIPLY", v, hollow)      # sunken, sleepless eyes
+    wander = N.math("MULTIPLY", N.noise(p, 30, 3), .022); lines = N.math("MULTIPLY", N.math("POWER", N.math("ABSOLUTE", N.math("SINE", N.math("MULTIPLY", N.math("ADD", z, wander), 400))), 9), N.math("MULTIPLY", N.remap(z, .142, .150, 0, 1), N.remap(N.noise(p, 55, 3), .42, .60, 0, 1))); v = N.math("MULTIPLY", v, N.math("SUBTRACT", 1.0, N.math("MULTIPLY", lines, .32)))
     N.put(b.inputs["Base Color"], N.n("CombineColor", {0: v, 1: v, 2: v})); b.inputs["Roughness"].default_value = .52; b.inputs["Subsurface Weight"].default_value = .15; b.inputs["Subsurface Scale"].default_value = .006
-    N.put(b.inputs["Normal"], N.n("Bump", {"Height": N.math("ADD", N.math("MULTIPLY", pore, .5), fine), "Strength": .55, "Distance": .0016})); return m
+    N.put(b.inputs["Normal"], N.n("Bump", {"Height": N.math("SUBTRACT", N.math("ADD", N.math("MULTIPLY", pore, .5), N.math("MULTIPLY", fine, 1.5)), lines), "Strength": .8, "Distance": .0016})); return m
 
 
 def eye_material():
@@ -51,21 +54,23 @@ def make(name, hat, knit, cloth, seed=0, grey=.05, long=1.0):
     k = smooth(-.085, -.150, V[:, 2]) * smooth(-.06, -.10, V[:, 1]); V[:, 1] += (-.075 - V[:, 1]) * .6 * k; V[:, 0] *= 1 - .3 * smooth(-.10, -.16, V[:, 2])      # a slim nape, so nothing leaves the collar when he bows
     low = (V[:, 2] < -.165) | (V[:, 2] < -.12) & (np.abs(V[:, 0]) > .072); fine = np.array([not any(low[i] for i in q if i >= 0) for q in F]); F = F[fine]; E_ = D["eye"][fine]; skin = F[E_ == 0]; o = mesh("face", V, [[i for i in q if i >= 0] for q in F], skin_material()); o.data.materials.append(eye_material()); o.data.polygons.foreach_set("material_index", E_.astype("i")); bm = bmesh.new(); bm.from_mesh(o.data); bm.normal_update(); NV = np.array([v.normal for v in bm.verts]); bm.free()
     sub = o.modifiers.new("s", "SUBSURF"); sub.levels = sub.render_levels = 1; bake(o); out = [o]; x_, y_, z_ = (lambda P: np.abs(P[:, 0])), (lambda P: P[:, 1]), (lambda P: P[:, 2])
-    hair = material("hair", grey * .5, grey * 1.6, .55, 60, .2, .001)
+    hair = material("hair", .035 + grey * .8, .09 + grey * 2.2, .55, 60, .2, .001)
     lips = lambda P: np.hypot(P[:, 0] / .023, (P[:, 2] + .0665) / .0062) < 1
     beard = lambda P: smooth(-.028, -.048, z_(P) - .55 * np.maximum(0, x_(P) - .030)) * smooth(-.075, -.045, y_(P)) * smooth(-.128, -.112, z_(P)) * ~lips(P) * (1 - smooth(.017, .010, x_(P)) * smooth(-.048, -.042, z_(P)))
     out.append(hairs("beard", V, skin, NV, beard, lambda P: long * (.009 + .024 * smooth(-.075, -.11, z_(P))), lambda P: np.stack([.2 * np.sign(P[:, 0]) * smooth(.03, 0, x_(P)) * (P[:, 2] > -.062), 0 * P[:, 0] + .1, 0 * P[:, 0] - .9], 1), hair, seed))
-    brow = lambda P: smooth(.0052, .002, np.abs(z_(P) - .0195 - .10 * np.minimum(x_(P) - .012, .022) + .35 * np.maximum(0, x_(P) - .036))) * smooth(.010, .014, x_(P)) * smooth(.052, .044, x_(P)) * (y_(P) > -.02)
-    out.append(hairs("brows", V, skin, NV, brow, lambda P: .008 + 0 * P[:, 0], lambda P: np.stack([np.sign(P[:, 0]) * 1.4, 0 * P[:, 0], 0 * P[:, 0] + .1], 1), hair, seed + 1))
+    brow = lambda P: .75 * smooth(.0050, .001, np.abs(z_(P) - .0195 - .10 * np.minimum(x_(P) - .012, .022) + .35 * np.maximum(0, x_(P) - .036))) * smooth(.010, .014, x_(P)) * smooth(.052, .044, x_(P)) * (y_(P) > -.02)
+    out.append(hairs("brows", V, skin, NV, brow, lambda P: .0062 + 0 * P[:, 0], lambda P: np.stack([np.sign(P[:, 0]) * 1.4, 0 * P[:, 0], 0 * P[:, 0] + .1], 1), hair, seed + 1))
     oval = lambda P, w, h, c=-.026: (np.hypot(P[:, 0] / w, (P[:, 2] - c) / h) < 1) & (P[:, 1] > -.055)
     if hat in (None, "hood"): out.append(shell("balaclava", V, skin, NV, lambda P: ~oval(P, .056, .066) & (P[:, 2] > -.20), .004, .0045, knit, 9, .009))
+    if hat == "helmet":                                          # the knitted helmet most of them wear in Hurley's pictures, its edge rolled round the face
+        out.append(shell("balaclava", V, skin, NV, lambda P: ~oval(P, .060, .072, -.022) & (P[:, 2] > -.20), lambda P: (.004 + .010 * smooth(.05, .11, P[:, 2]))[:, None], .0038, knit, 9, .012))
     if hat == "cap":
         edge = lambda P: P[:, 2] > .034 - .035 * smooth(.02, -.06, P[:, 1]) - .02 * smooth(-.08, -.14, P[:, 1]); out.append(shell("cap", V, skin, NV, edge, lambda P: (.005 + .020 * smooth(.06, .11, P[:, 2]))[:, None], .005, knit, 8, .010))
         a = np.linspace(0, 2 * math.pi, 27); c = np.array([0, -.082]); ring = []
         for t in a:
             d = np.array([math.sin(t), math.cos(t)]); z = .040 - .035 * float(smooth(.02, -.06, np.array(c[1] + .1 * d[1]))) - .02 * float(smooth(-.08, -.14, np.array(c[1] + .1 * d[1]))); s = np.abs(V[:, 2] - z) < .012; q = (V[s][:, :2] - c); rad = (q @ d).max(); ring.append((d[0] * (rad + .006), c[1] + d[1] * (rad + .006), z + .008))
         out.append(blob([(ring[i], ring[i + 1], .0150, .0150) for i in range(26)], "brim", .005, 3)); out[-1].data.materials.append(knit)
-    if hat == "hood": out.append(shell("hood", V, skin, NV, lambda P: ~oval(P, .068, .088, -.018), lambda P: (.014 + .016 * fbm(P[:, 0] * 14 + 9, P[:, 2] * 14 + P[:, 1] * 9 + 9, 3, 3))[:, None], .007, cloth, 6, .010))
+    if hat == "hood": out.append(shell("hood", V, skin, NV, lambda P: ~oval(P, .068, .088, -.018), lambda P: (.010 + .020 * fbm(P[:, 0] * 14 + 9, P[:, 2] * 14 + P[:, 1] * 9 + 9, 3, 3) + .022 * np.abs(fbm(P[:, 0] * 11 + P[:, 2] * 22 + 5, P[:, 1] * 30 + 9, 8, 3) - .5) * 2 + .020 * smooth(-.10, -.16, P[:, 1]) * smooth(.06, -.02, P[:, 2]))[:, None] * (1 - .8 * smooth(1.35, 1.05, np.hypot(P[:, 0] / .068, (P[:, 2] + .018) / .088)) * (P[:, 1] > -.09))[:, None] + .006 + .010 * smooth(-.07, -.13, P[:, 2])[:, None], .0050, cloth, 6, .011))
     if hat == "souwester":
         out.append(shell("balaclava", V, skin, NV, lambda P: ~oval(P, .060, .075) & (P[:, 2] > -.20), .003, .0045, knit, 9, .008)); h = souwester(cloth); h.location = (0, -.088, .050); h.rotation_euler = (-.10, 0, 0); bake(h); bpy.context.view_layer.update(); mw = np.array(h.matrix_world); P = np.array([v.co for v in h.data.vertices]) @ mw[:3, :3].T + mw[:3, 3]; h.data.vertices.foreach_set("co", P.astype("f").ravel()); h.location = (0, 0, 0); h.rotation_euler = (0, 0, 0); out.append(h)
     for q in out: q.data.polygons.foreach_set("use_smooth", np.ones(len(q.data.polygons), bool))

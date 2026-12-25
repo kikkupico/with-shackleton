@@ -13,7 +13,7 @@ from mathutils import Euler, Matrix
 import film, land as L, sea as S
 from act import wobble
 from actors import Actor
-from boat import EYE, Oars, Ride, bursts, inside
+from boat import EYE, Oars, Ride, aboard, bursts, inside
 from caird import deck_z
 from dem import Ground
 from rig import Rig
@@ -107,9 +107,9 @@ cave()
 boat = bpy.data.objects["caird"]; wood = bpy.data.materials["wood"]
 for n_ in ("shackleton", "crean", "mcnish"):
     for o in [bpy.data.objects[n_], *bpy.data.objects[n_].children_recursive]: o.hide_render = True
-STOP = 4.0; rowers = Oars(boat, STOP); helm = Actor("helm", (-.2, -2.78), 0, lift=.80, parent=boat)      # "In oars!"
+STOP = 4.0; rowers = Oars(boat, STOP); helm = aboard("helm", boat)      # "In oars!"
 rig = Rig(boat, (), blow=.35)                                    # sail lowered and lashed on deck: they pull the last of it
-boss = Actor("bow", (.36, 2.30), 0, lift=float(deck_z(.36, 2.30)) + .01, parent=boat)
+boss = aboard("bow", boat)
 
 
 def surf():

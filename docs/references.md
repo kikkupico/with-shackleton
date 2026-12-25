@@ -23,7 +23,8 @@ Not used: Worsley's *Endurance* (1931). No free, lawful copy was found online.
 - `south/054`, `photos/1`: two bare masts, canvas deck, long oars; low rocks capped with snow just off the beach; short, broken, foam-streaked water close in.
 - `photos/2`: breakers seen from the land curl towards the beach. From the boat we see their backs.
 - **Ours:** all three sails, the yoke lines and the pennant, shaped after `south/056`.
-- **Still differs:** two men are still rowing under sail; there are fewer low rocks around the spit than in the photographs.
+- **Ours:** the men wear loose belted smocks, knitted helmets, caps and hoods, after the group photograph on Elephant Island (`south/073`) and the launch and farewell pictures.
+- **Still differs:** there are fewer low rocks around the spit than in the photographs.
 **Worsley adds:**
 - They left at 12.30 p.m. in sunshine, with a fresh west wind and a sparkling sea. The surf had dropped to a moderate surge after a week of heavy breakers, then rose a little.
 - They set sail, then let go the mooring line. She heeled a little and made nearly three knots. No rowing until they met the ice two hours later.

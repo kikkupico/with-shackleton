@@ -50,6 +50,9 @@ class Rig:
     def __init__(self, boat, sails=(), lee=1, sheet=.55, blow=.5, helm=None, seed=3, held=True, pennant=True, stowed=False):
         self.boat, self.sails, self.lee, self.sheet, self.blow, self.seed, self.held, self.pennant = boat, set(sails), lee, sheet, blow, seed, held, pennant; self.helm = helm or (lambda t: .055 * wobble(t, 9, .9)); self.live = []
         for o in boat.children_recursive:
+            if o.name.startswith("mizzen stay"): o.hide_render = True      # led further aft, clear of the man at the helm
+        for s in (1, -1): tube("aft stay", sag((s * .35, -3.12, .87), (0, -3.04, 2.5), .01), .006, bpy.data.materials["rope"], boat)
+        for o in boat.children_recursive:
             if o.name.split(".")[0] == "tiller" or (stowed or self.sails & {"main", "reefed"}) and o.name.split(".")[0] in ("furled sail", "gasket"): o.hide_render = True
         self.wood, self.rope = bpy.data.materials["wood"], bpy.data.materials["rope"]; self.canvas = cloth(); self.flag = material("pennant", .03, .06, .8, 8)
         self.rudder = link(bpy.data.objects.new("rudder", None), boat); self.rudder.location = (0, -3.53, 0); w = self.wood
@@ -94,9 +97,9 @@ class Rig:
             w = lambda r, z, b: self.swing(MIZZEN, r, z, a * .8 + b); tack, clew, throat, peak = w(-.10, 1.52, 0), w(.98, 1.62, 0), w(-.24, 2.28, .06), w(.72, 2.98, .12)
             P, b = self.sail("mizzen sail", t, tack, throat, peak, clew, .13, self.seed + 2, nu=30, nv=30); ropes += b + [(line(clew, (L * .20, -3.42, 1.0), .02), .008), (line(tack, (0, -3.0, .95), 0), .007)]; along = (peak - throat) / np.linalg.norm(peak - throat); spars.append((np.linspace(throat - along * .06, peak + along * .08, 7), .015))
         h = self.helm(t); turn = np.clip(h / .30, -.6, .6); self.rudder.rotation_euler = (0, 0, turn); c, s = math.cos(turn), math.sin(turn)      # port line in the left hand, starboard line in the right
-        for k, fair, hand in ((-1, (-.50, -2.90, .985), (-.30 + h, -2.38, 1.10)), (1, (.16, -2.95, 1.0), (-.04 + h, -2.42, 1.13))):
+        for k, fair, hand in ((-1, (-.50, -2.90, .985), (-.30 + h, -2.32, 1.265)), (1, (.16, -2.95, 1.0), (-.04 + h, -2.36, 1.285))):
             e = (k * .30 * c, -3.53 + k * .30 * s, 1.05)
-            if self.held: g = np.array(hand); ropes += [(line(e, fair, .015) + line(fair, hand, .02)[1:] , .0075), ([g, g + [.02 * k, .05, -.10], g + [.05 * k, .04, -.22], g + [.09 * k, -.04, -.27], g + [.12 * k, -.16, -.29]], .0075)]
+            if self.held: g = np.array(hand); ropes += [(line(e, fair, .015) + line(fair, hand, .02)[1:] , .0075), ([g, g + [.01 * k, .035, -.03], g + [.02 * k, .06, -.07], g + [.03 * k, .07, -.115]], .0075)]
             else: ropes.append((line(e, (k * .30, -2.52, .98), .03), .0075))
         self.live += [cords("lines", ropes, self.rope, self.boat)] + ([cords("yards", spars, self.wood, self.boat, 8)] if spars else [])
         if self.pennant:                                         # it streams out down the wind

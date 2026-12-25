@@ -10,7 +10,8 @@ import numpy as np
 import film, sea as S, land as L
 from act import wobble
 from actors import Actor
-from boat import EYE, Oars, Ride, inside
+from boat import EYE, Ride, aboard, inside
+from caird import deck_z
 from dem import Ground
 from rig import Rig
 import ocean as ocean_
@@ -97,14 +98,16 @@ men = [Actor(who, (x, float(shore(x)) - s), turn, lie, size, start, rate) for x,
 boat = bpy.data.objects["caird"]
 for n in ("mcnish", "crean", "shackleton"):
     for o in [bpy.data.objects[n], *bpy.data.objects[n].children_recursive]: o.hide_render = True
-rowers = Oars(boat, None, ("row_port_on", "row_star_on")); boss = Actor("boss_off", (.33, -1.2), 0, lift=-.10, parent=boat)
+crew = [aboard(n, boat) for n in ("sit_port", "sit_star")]; boss = aboard("boss_off", boat)
+for k in (-1, 1):                                                # the oars are in, laid along the deck
+    P = [(k * .20, y, float(deck_z(k * .20, y)) + .045) for y in np.linspace(-.45, 2.45, 12)]; tube("oar", P, .024, bpy.data.materials["wood"], boat, False); box("blade", (k * .20, 2.75, float(deck_z(k * .2, 2.75)) + .05), (.13, .62, .02), bpy.data.materials["wood"], boat, bevel=.004)
 rig = Rig(boat, ("main", "jib", "mizzen"), lee=1, sheet=.62, blow=.45, held=False)      # a fresh west wind on the port beam
-ride = Ride(ocean, lambda t: (-.8 + .02 * t, 11.0 + 1.25 * t + rowers.surge(t)), 13); LIVE = []
+ride = Ride(ocean, lambda t: (-.8 + .02 * t, 11.0 + 1.25 * t), 13); LIVE = []
 
 
 def frame(t, tmp):
     film.clear(LIVE); M, pitch, roll = ride(t); boat.matrix_world = M; turn = float(smooth(8.9, 11.3, t)); at = M @ (EYE + Vector((-.26 * (1 - turn), .10, .10)))   # leaning out past the mizzen to see them
-    LIVE.append(S.surface(ocean, t, inside(M), (at.x, at.y), .8, mat=BRINE)); ocean_.tick(t); LIVE.extend(o for o in [ocean_.spatter(ocean, t, crest, 5.6, -26, 26, at)] if o); rowers.set(t)
+    LIVE.append(S.surface(ocean, t, inside(M), (at.x, at.y), .8, mat=BRINE)); ocean_.tick(t); LIVE.extend(o for o in [ocean_.spatter(ocean, t, crest, 5.6, -26, 26, at)] if o); [m.set(t) for m in crew]
     for m in men: m.set(t)
     boss.set(t); rig.set(t); w = lambda i, r=1.0: wobble(t, i, r)
     cam.location = at

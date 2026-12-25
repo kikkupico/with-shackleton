@@ -10,7 +10,7 @@ import numpy as np
 from mathutils import Euler, Matrix
 import film, land as L, sea as S, sky
 from act import wobble
-from boat import EYE, Ride, bursts, inside, spindrift
+from boat import EYE, Ride, aboard, bursts, inside, spindrift
 from caird import COCKPIT, HALF, beam, deck_z, hull_x, sheer
 import ocean as ocean_, poses
 import actors
@@ -75,7 +75,7 @@ def icicles(roots):
 
 casing(); R = []
 sleeve("ice mast", (0, 1.05, .85), (0, 1.0, 4.25), .065, .125); sleeve("ice mizzen", (0, -3.0, .85), (0, -3.04, 2.55), .05, .095)
-for a, b, r1, dr in [((s * (float(beam(y / HALF)) + .02), y, float(sheer(y / HALF))), (0, 1.0, 4.05), .042, .02) for s in (1, -1) for y in (.55, .85)] + [((0, 3.45, 1.05), (0, 1.0, 4.1), .045, .03), ((.02, 1.0, float(deck_z(0, 1.05)) + .42), (.3, -.95, .98), .05, .16)] + [((s * .52, -2.75, .78), (0, -3.04, 2.5), .03, .01) for s in (1, -1)]:
+for a, b, r1, dr in [((s * (float(beam(y / HALF)) + .02), y, float(sheer(y / HALF))), (0, 1.0, 4.05), .042, .02) for s in (1, -1) for y in (.55, .85)] + [((0, 3.45, 1.05), (0, 1.0, 4.1), .045, .03), ((.02, 1.0, float(deck_z(0, 1.05)) + .42), (.3, -.95, .98), .05, .16)] + [((s * .35, -3.12, .87), (0, -3.04, 2.5), .03, .01) for s in (1, -1)]:
     _, p = sleeve("ice rope", a, b, .014, r1, dr); R += [(*p[i], abs(rng.normal(0, .10)) + .03) for i in rng.integers(4, 66, 26)]
 for s in (1, -1):                                                # along the gunwales
     for y in rng.uniform(-3.1, 3.1, 150):
@@ -92,8 +92,8 @@ actors.WEAVE = .5                                                # he is close e
 # Crew: Crean out on the foredeck with the axe; two others aft.
 for n in ("shackleton", "crean", "mcnish"):
     for o in [bpy.data.objects[n], *bpy.data.objects[n].children_recursive]: o.hide_render = True
-AT = Vector((-.24, 2.00, float(deck_z(-.24, 2.00)) + .08)); TURN = .90; hand = link(bpy.data.objects.new("hand", None), boat); hand.matrix_local = Matrix.Translation(AT) @ Euler((0, 0, TURN)).to_matrix().to_4x4()
-crew = [Actor("axe", (AT.x, AT.y), TURN, lift=AT.z, parent=boat), Actor("boss_ice", (.33, -1.2), 0, lift=-.10, parent=boat), Actor("helm", (-.2, -2.78), 0, lift=.80, parent=boat)]
+AT = Vector((-.24, 2.00, float(deck_z(-.24, 2.00)) + .12)); TURN = .90; hand = link(bpy.data.objects.new("hand", None), boat); hand.matrix_local = Matrix.Translation(AT) @ Euler((0, 0, TURN)).to_matrix().to_4x4()
+crew = [aboard(n, boat) for n in ("axe", "boss_ice", "helm")]
 rig = Rig(boat, (), stowed=True, blow=1.0)
 axe = link(bpy.data.objects.new("hatchet", None), hand); wood = bpy.data.materials["wood"]; steel = material("steel", .10, .35, .3, 8, .4, .002)
 tube("haft", [(0, -.24, 0), (0, .08, .008), (0, .47, 0)], [.017, .015, .018], wood, axe, False); box("axe head", (0, .43, -.03), (.030, .055, .17), steel, axe, bevel=.006); box("axe edge", (0, .43, -.125), (.014, .10, .05), steel, axe, bevel=.005)

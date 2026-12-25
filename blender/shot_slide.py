@@ -67,9 +67,9 @@ x, y = P[:, 0] + D[:, 1] * side, P[:, 1] - D[:, 0] * side
 L.stones("rocks", np.column_stack([x, y, ground(x, y) - .08]), np.exp(r.uniform(math.log(.08), math.log(.9), n)) * np.clip(np.abs(side) / 9, .3, 1.6), fog(material("rock", .015, .09, .8, 3, .8, .03)), 7, 3, .7, .4)
 
 sled = link(bpy.data.objects.new("sled", None)); sled.rotation_mode = "QUATERNION"; rope = material("rope", .2, .5, .8, 40, .9, .004)
-crew = [Actor(n, (0, y), 0, parent=sled) for n, y in (("slide_front", .60), ("slide_own", 0), ("slide_rear", -.44))]
+crew = [Actor(n, (0, y), 0, parent=sled) for n, y in zip(("slide_front", "slide_own", "slide_rear"), poses.SLED)]
 for o in crew[1].heads + [o for o, _ in crew[1].parts if o.name.startswith("scarf")]: o.hide_render = True                      # you: the camera is where the head would be
-for i, y in enumerate((.60, 0, -.44)):                           # each on his own mat of coiled rope
+for i, y in enumerate(poses.SLED):                           # each on his own mat of coiled rope
     tube(f"mat{i}", [((.05 + .0046 * a) * math.cos(a), y + (.05 + .0046 * a) * math.sin(a), .035 + .008 * math.sin(a * 2.7)) for a in np.arange(0, 56, .35)], .021, rope, sled)
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); link(cam); sc.camera = cam; cam.data.lens = 15; cam.data.clip_start = .02; cam.data.clip_end = 40000; cam.rotation_mode = "QUATERNION"
 L.dusk_sky(sc, LIGHT, DARK, WEST, .9); LIVE = []

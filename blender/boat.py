@@ -83,10 +83,29 @@ def bursts(name, t, events, life=1.9, puff=14, drag=1.1, keep=None, eye=None):
     return S.points(name, P, R) if len(P) else None
 
 
+def spot(name):
+    """Where each man aboard sits or stands: (x, y), heading, height of his own zero. The
+    shots, the cloth simulation and the collision check all read it from here."""
+    from caird import deck_z
+    d = lambda x, y, up=0.0: ((x, y), float(deck_z(x, y)) + up)
+    if name.startswith("helm"): return (-.2, -2.72), 0.0, .88
+    if name.startswith("boss"): return (.26, -1.34), 0.0, -.10
+    if name.startswith(("row", "sit")): at, z = d((-1 if "port" in name else 1) * Stroke.SEAT[0], Stroke.SEAT[1]); return at, math.pi, z
+    if name == "bow": at, z = d(.36, 2.30, .024); return at, 0.0, z
+    if name == "axe": at, z = d(-.24, 2.0, .12); return at, .90, z
+
+
+def aboard(name, boat):
+    from actors import Actor
+    at, turn, lift = spot(name)
+    if name.startswith("helm") and not any(o.name.startswith("case") for o in boat.children_recursive): box("case", (-.2, -2.21, .30), (.46, .26, .60), bpy.data.materials["wood"], boat, bevel=.006)      # a case of stores under his feet
+    return Actor(name, at, turn, lift=lift, parent=boat)
+
+
 class Stroke:
     """When and how the oars move. oar(t, k) also gives the rower's hands, in his
     own frame (at his seat, facing aft as +Y)."""
-    LOCK = Vector((.98, -.86, .84)); SEAT = (.50, -.42)
+    LOCK = Vector((.98, -.54, .94)); SEAT = (.50, -.10)
 
     def __init__(self, stop=None):
         r = np.random.default_rng(5); self.stop = stop; self.at = np.cumsum(r.uniform(2.35, 2.95, 40)) - 6; self.hard = r.uniform(.86, 1.08, 40)
@@ -105,7 +124,7 @@ class Stroke:
         from types import SimpleNamespace
         from caird import deck_z
         go, ship = (1.0, 0.0) if self.stop is None else (float(smooth(self.stop + .9, self.stop, t)), float(smooth(self.stop + .1, self.stop + 1.7, t)))
-        swing, wet, back, pull = self.cycle(t - .05 * (k > 0)); phi = .47 * swing * go - 1.22 * ship; dip = (.050 * wet - .085 * (1 - wet) * (1 - .5 * abs(swing))) * go - .16 * ship
+        swing, wet, back, pull = self.cycle(t - .05 * (k > 0)); phi = .47 * swing * go - 1.22 * ship; dip = (.050 * wet - .085 * (1 - wet) * (1 - .5 * abs(swing)) + .042) * go - .16 * ship
         lock = Vector((k * self.LOCK.x, self.LOCK.y, self.LOCK.z)); rot = Euler((0, k * dip, k * phi)); O = Matrix.Translation(lock) @ rot.to_matrix().to_4x4(); seat = Vector((k * self.SEAT[0], self.SEAT[1], float(deck_z(k * self.SEAT[0], self.SEAT[1])))); hands = {}
         for q, name in ((.60, "outer"), (.38, "inner")):         # outer: the end of the loom; facing aft, his right hand is to port
             p = O @ Vector((-k * q, 0, .30 * q / .66)) - seat; hands[name] = np.array([-p.x, -p.y - .035, p.z + .035])
@@ -115,11 +134,9 @@ class Stroke:
 class Oars:
     """Two men at one oar each, sitting ahead of the cockpit and facing aft."""
     def __init__(self, boat, stop=None, men=("row_port", "row_star")):
-        from actors import Actor
-        from caird import deck_z
         self.stroke = Stroke(stop); self.surge = self.stroke.surge; self.oars = []; wood = bpy.data.materials["wood"]; self.men = []
         for k, name in ((-1, men[0]), (1, men[1])):
-            x, y = k * Stroke.SEAT[0], Stroke.SEAT[1]; self.men.append(Actor(name, (x, y), math.pi, lift=float(deck_z(x, y)), parent=boat)); e = link(bpy.data.objects.new("oarlock", None), boat); self.oars.append((k, e))
+            self.men.append(aboard(name, boat)); e = link(bpy.data.objects.new("oarlock", None), boat); self.oars.append((k, e))
             tube("oar", [(-k * .66, 0, .30), (0, 0, 0), (k * 2.3, 0, -.80)], .024, wood, e, False); box("blade", (k * 2.45, 0, -.86), (.60, .02, .14), wood, e, (0, k * .34, 0), .004)
 
     def set(self, t):

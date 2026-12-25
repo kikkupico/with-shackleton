@@ -12,7 +12,7 @@ Nine scenes. Narration is spoken over them; the facts behind it are in `referenc
 
 | # | Scene | Your place | Who you see | State |
 |---|---|---|---|---|
-| 1 | Point Wild | Worsley, steering | The others in the boat; the men on the beach | Built, under sail. The two rowers should sit easy |
+| 1 | Point Wild | Worsley, steering | The others in the boat; the men on the beach | Built, under sail |
 | 2 | First night | Worsley, steering | Shackleton beside you | New |
 | 3 | Ice | McCarthy, in the cockpit, next with the axe | The man on the deck | Built, with the oars lashed as rails |
 | 4 | Under the canvas | Vincent, lying in the bows | Crean, Worsley and the stove; McCarthy with the ice; Shackleton (McNish is steering) | New. Needs better figures first |
