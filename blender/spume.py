@@ -6,18 +6,22 @@ import sea as S
 from common import *
 
 
-def mist(name, eye, P, size, thick, seed, wind, glow=.036, stretch=1.9):
+def mist(name, eye, P, size, thick, seed, wind, glow=.036, stretch=1.9, water=None):
     """Soft ragged puffs that always face the eye, drawn out down the wind. P (n, 3), size: half height (m),
-    thick 0..1. They shine a little by themselves, as fog does, so they add no grain."""
+    thick 0..1, water(x, y): height of the sea. They shine a little by themselves, as fog does, so they add no grain."""
     if not len(P): return None
     eye = np.array(eye); D = P - eye; far = np.linalg.norm(D, axis=1); thick = thick * smooth(1.0, 2.6, far / size); k = thick > .012; P, D, size, thick, seed, far = P[k], D[k], size[k], thick[k], seed[k], far[k]
     if not len(P): return None
     D /= far[:, None]; w = np.array([wind[0], wind[1], -.10]); w = w / np.linalg.norm(w); A = w - D * (D @ w)[:, None]; end = np.linalg.norm(A, axis=1); A /= np.maximum(end, 1e-6)[:, None]; B = np.cross(A, D); B *= np.where(B[:, 2] < 0, -1, 1)[:, None]
-    long = 1 + (stretch - 1) * end; C = np.array([(-1, -1), (1, -1), (1, 1), (-1, 1)], float); V = P[:, None] + size[:, None, None] * (A[:, None] * C[None, :, :1] * long[:, None, None] + B[:, None] * C[None, :, 1:]); n = len(P)
-    me = bpy.data.meshes.new(name); me.vertices.add(4 * n); me.vertices.foreach_set("co", V.astype("f").ravel()); me.loops.add(4 * n); me.loops.foreach_set("vertex_index", np.arange(4 * n, dtype="i")); me.polygons.add(n); me.polygons.foreach_set("loop_start", np.arange(0, 4 * n, 4, dtype="i")); me.update()
-    q = np.concatenate([np.tile(C, (n, 1)), np.zeros((4 * n, 1))], 1); me.attributes.new("card", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", q.astype("f").ravel())
-    s = np.repeat(seed * 97, 4); g = np.stack([C[None, :, 0] * long[:, None], np.tile(C[:, 1], (n, 1))], -1).reshape(-1, 2) * np.repeat(np.clip(size, .5, 6) ** .5, 4)[:, None] * .75; me.attributes.new("grain", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.column_stack([g[:, 0] + s, g[:, 1], s * 1.7]).astype("f").ravel())
-    me.attributes.new("thick", "FLOAT", "POINT").data.foreach_set("value", np.repeat(thick, 4).astype("f")); m = bpy.data.materials.get("mist %.3f" % glow)
+    long = 1 + (stretch - 1) * end; n = len(P); g = np.linspace(-1, 1, 9); m = len(g); u, v = (q.ravel() for q in np.meshgrid(g, g, indexing="ij")); C = np.column_stack([u, v]); V = P[:, None] + size[:, None, None] * (A[:, None] * u[None, :, None] * long[:, None, None] + B[:, None] * v[None, :, None])
+    T = np.repeat(thick[:, None], m * m, 1)
+    if water:                                                    # it thins to nothing where it meets the sea, or the flat puff would show as a line drawn on the water
+        k = np.flatnonzero(far < 110); w = V[k].reshape(-1, 3); T[k] *= smooth(.05, .75, (w[:, 2] - water(w[:, 0], w[:, 1])).reshape(len(k), -1) / np.minimum(size[k], 2.2)[:, None])
+    i, j = (q.ravel() for q in np.meshgrid(np.arange(m - 1), np.arange(m - 1), indexing="ij")); F = np.stack([i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1, i * m + j + 1], -1); F = (F[None] + (np.arange(n) * m * m)[:, None, None]).reshape(-1, 4)
+    me = bpy.data.meshes.new(name); me.vertices.add(n * m * m); me.vertices.foreach_set("co", V.astype("f").ravel()); me.loops.add(F.size); me.loops.foreach_set("vertex_index", F.astype("i").ravel()); me.polygons.add(len(F)); me.polygons.foreach_set("loop_start", np.arange(0, F.size, 4, dtype="i")); me.update()
+    q = np.column_stack([np.tile(C, (n, 1)), np.zeros(n * m * m)]); me.attributes.new("card", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", q.astype("f").ravel())
+    s = np.repeat(seed * 97, m * m); g = np.stack([u[None] * long[:, None], np.tile(v, (n, 1))], -1).reshape(-1, 2) * np.repeat(np.clip(size, .5, 6) ** .5, m * m)[:, None] * .75; me.attributes.new("grain", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.column_stack([g[:, 0] + s, g[:, 1], s * 1.7]).astype("f").ravel())
+    me.attributes.new("thick", "FLOAT", "POINT").data.foreach_set("value", T.ravel().astype("f")); m = bpy.data.materials.get("mist %.3f" % glow)
     if not m:
         m = bpy.data.materials.new("mist %.3f" % glow); m.use_nodes = True; m.node_tree.nodes.clear(); N = Nodes(m.node_tree); a = lambda k, o: N.n("Attribute", attribute_name=k).outputs[o]
         r = N.n("VectorMath", {0: a("card", "Vector")}, operation="LENGTH").outputs["Value"]; f = N.n("TexNoise", {"Vector": a("grain", "Vector"), "Scale": 1.15, "Detail": 7, "Roughness": .60}).outputs[0]
@@ -28,8 +32,8 @@ def mist(name, eye, P, size, thick, seed, wind, glow=.036, stretch=1.9):
 
 def rain(t, eye, n, wind, seed=1):
     """Rain and spray driven flat by the wind, each drop a thin thread."""
-    r = np.random.default_rng(seed); box = np.array([22.0, 22, 15]); v = np.array(wind, float); eye = np.array(eye); V = v * r.uniform(.8, 1.15, n)[:, None] + r.normal(0, 1.1, (n, 3)); P = (r.random((n, 3)) * box + v * t) % box + eye - box * (.5, .5, .36); far = np.linalg.norm(P - eye, axis=1); k = far > 1.1
-    return S.streaks("rain", P[k], V[k], (np.clip(r.lognormal(-7.7, .35, n), .0002, .0010) * np.clip(far / 4, .5, 2.2))[k], np.full(k.sum(), 1 / 45), r.uniform(.08, .42, n)[k])
+    r = np.random.default_rng(seed); box = np.array([22.0, 22, 15]); v = np.array(wind, float); eye = np.array(eye); V = v * r.uniform(.8, 1.15, n)[:, None] + r.normal(0, 1.1, (n, 3)); P = (r.random((n, 3)) * box + v * t) % box + eye - box * (.5, .5, .36); far = np.linalg.norm(P - eye, axis=1); k = far > 1.1; side = np.linalg.norm(np.cross((P - eye) / far[:, None], V / np.linalg.norm(V, axis=1)[:, None]), axis=1)      # seen end-on a drop is a speck, not a disc
+    return S.streaks("rain", P[k], V[k], (np.clip(side * 1.6, .28, 1) * np.clip(r.lognormal(-7.7, .35, n), .0002, .0010) * np.clip(far / 4, .5, 2.2))[k], np.full(k.sum(), 1 / 45), r.uniform(.08, .42, n)[k])
 
 
 def aboard(t, eye, M, seas):

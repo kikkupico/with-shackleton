@@ -1,5 +1,6 @@
 """The lee shore: off the west side of Annenkov Island, 9 May 1916, after dark. A hurricane from
-the south-west drives them on to the cliffs; one steers, one bails, and you are at the pump.
+the south-west drives them on to the cliffs; one steers, one bails, one works
+the plunger of the pump, and you hold its tube down.
 You stand in the cockpit: the island to port, down the wind; the sea it comes from to starboard.
 
   blender -b --python blender/shot_lee_shore.py -- [--pano] [--t 5] [--frames a:b:step --out dir]"""
@@ -10,7 +11,7 @@ import numpy as np
 from mathutils import Euler, Matrix, Vector
 import actors, film, land as L, mocap, ocean as ocean_, poses, sea as S, sky, spume
 from act import wobble
-from boat import Ride, aboard, bursts
+from boat import Ride, aboard, bursts, spot
 from caird import COCKPIT, HALF, beam, sheer
 from dem import Ground
 from rig import Rig
@@ -18,8 +19,8 @@ from common import *
 
 A = film.args(argparse.ArgumentParser(), "renders/lee_shore.exr").parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "../renders/assets.blend")); sc = bpy.context.scene
-SECONDS = 20; EYE = Vector((.27, -1.88, 1.46)); AIR = .021       # you, bent over the pump, behind the man who bails
-WIND = np.array([-.97, -.26]); _map = Ground("annenkov", -54.49708, -37.08142, 150); real = lambda x, y: _map(np.asarray(x) - 65, y)      # heading south-east, the gale on the starboard beam
+SECONDS = 20; EYE = Vector((.45, -2.03, 1.47)); AIR = .021       # you, leaning on the weather coaming, both hands on the tube of the pump
+WIND = np.array([-.97, -.26]); _map = Ground("annenkov", -54.49708, -37.08142, 150); real = lambda x, y: _map(np.asarray(x) + 80, np.asarray(y) - 540)      # heading south-east, the gale on the starboard beam
 
 
 # ---- how far the shore is ------------------------------------------------------
@@ -36,7 +37,7 @@ def offshore(x, y):
 
 def ground(x, y):
     """The survey is too coarse to show the foot of the cliffs: they stand straight out of the sea."""
-    h = real(x, y); d = offshore(x, y); near = (np.abs(x) < 860) & (np.abs(y) < 860); return np.where(near, h + 38 * smooth(-3, -24, d + 14 * (fbm(x * .03, y * .03, 3, 4) - .5)) - 9 * smooth(-3, 12, d), h)
+    h = real(x, y); d = offshore(x, y); near = (np.abs(x) < 860) & (np.abs(y) < 860); foot = (30 + 16 * (fbm(x * .02 + 5, y * .02 + 5, 6, 4) - .5)) * smooth(-3, -24, d + 14 * (fbm(x * .03, y * .03, 3, 4) - .5)); up = np.maximum(foot - h, 0) * (foot > 0); return np.where(near, h + up - 9 * smooth(-3, 12, d), h)      # above the foot it is all the survey
 
 
 def snowy(x, y, z):
@@ -45,7 +46,7 @@ def snowy(x, y, z):
 
 
 # ---- the sea --------------------------------------------------------------------
-PERIOD = 9.5; IN = lambda d: 5.0 + .05 * np.clip(d, 0, 160); TALL = lambda d: 8.0 * smooth(130, 55, d) * smooth(2, 32, d); WHITE = lambda d: smooth(105, 40, d)
+PERIOD = 9.5; IN = lambda d: 5.0 + .05 * np.clip(d, 0, 160); TALL = lambda d: 8.0 * smooth(76, 40, d) * smooth(2, 32, d); WHITE = lambda d: smooth(76, 34, d)
 
 
 class Lee(ocean_.Ocean):
@@ -57,12 +58,18 @@ class Lee(ocean_.Ocean):
         """0..1: where the great seas themselves are toppling, all along their crests."""
         return smooth(self.hard, self.gone, self.fold(x + self.off[0], y + self.off[1], t, np.broadcast_to(np.asarray(sp, float), np.shape(x)), range(4)) + .16 * (fbm(x * .11 + 40, y * .11 + 40, 71, 4) - .5))
 
-    def under(self, x, y, t):
+    def under(self, x, y, t, tries=14):
         """Which bits of still water are at (x, y) just now: the great seas carry them metres to and fro."""
         x, y = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(y, float)); a, b = x.copy(), y.copy(); one = np.ones(len(x))
         T = [self.tiles(i, t, ("x", "y")) for i in range(6)]; near = lambda a, b: self.shift(T, a + self.off[0], b + self.off[1])
-        for _ in range(14): u, v = near(a, b); a, b = .4 * a + .6 * (x - self.chop * u), .4 * b + .6 * (y - self.chop * v)
+        for _ in range(tries): u, v = near(a, b); a, b = .4 * a + .6 * (x - self.chop * u), .4 * b + .6 * (y - self.chop * v)
         return a, b
+
+    def level(self, x, y, t):
+        """How high the sea stands at (x, y), quickly."""
+        a, b = self.under(x, y, t, 6); z = 0
+        for i in range(6): L, turn, F = self.tiles(i, t, ("z",)); c, s = math.cos(turn), math.sin(turn); n = F[0].shape[0]; p, q = a + self.off[0], b + self.off[1]; z = z + self.look(F, (p * c + q * s) * n / L, (q * c - p * s) * n / L)[0]
+        return z
 
     def shift(self, T, x, y):
         u, v = 0, 0
@@ -82,11 +89,11 @@ class Lee(ocean_.Ocean):
         line = fbm(u * .05 + 40, v * 1.1 + 40, 61, 5) + .7 * (fbm(u * .35 + 40, v * 3.0 + 40, 62, 4) - .5); aged[k] = np.maximum(aged[k], .14 + .34 * smooth(.40, .85, line))
         k = (x > -860) & (x < 380) & (np.abs(y) < 860); a, b = x[k], y[k]; d = offshore(a, b); m = d < 150; k = np.flatnonzero(k.ravel())[m]; a, b, d = a[m], b[m], d[m]
         if len(k):
-            lift, push, fresh, old = ocean_.surf(b / 4, d / 4, t, PERIOD, lambda q: IN(q * 4) / 4, lambda q: TALL(q * 4), lambda q: WHITE(q * 4), 5, wide=1.9); z = Z.ravel(); z[k] = z[k] * smooth(-10, 90, d) + lift
+            lift, push, fresh, old = ocean_.surf(b / 4, d / 4, t, PERIOD, lambda q: IN(q * 4) / 4, lambda q: TALL(q * 4), lambda q: WHITE(q * 4), 5, wide=1.9, rough=.30); z = Z.ravel(); z[k] = z[k] * smooth(-10, 62, d) + lift
             boil = smooth(46, 6, d + 26 * (fbm(a * .05, b * .05 + t * .10, 63, 4) - .5)); w = foam.ravel(); w[k] = np.maximum(w[k], np.maximum(fresh, boil * (1.15 + .7 * fbm(a * .07, b * .07 + t * .12, 64, 5)))); g = aged.ravel(); g[k] = np.maximum(g[k], np.maximum(old, .8 * smooth(100, 20, d)))
             Z, foam, aged = z.reshape(Z.shape), w.reshape(Z.shape), g.reshape(Z.shape)
         m = self.hull; k = np.flatnonzero(np.hypot(X - self.boat[0], Y - self.boat[1]).ravel() < 9); z = Z.ravel(); p = [m[i][0] * X.ravel()[k] + m[i][1] * Y.ravel()[k] + m[i][2] * z[k] + m[i][3] for i in (0, 1, 2)]; v = np.clip(p[1] / HALF, -1, 1)      # beside her it never stands above the rail, or the hull would cut a hole in it
-        out = np.hypot(np.maximum(np.abs(p[0]) - beam(v), 0), np.maximum(np.abs(p[1]) - HALF, 0)); over = np.maximum(p[2] - (sheer(v) - .10 + .50 * np.maximum(out - .15, 0) ** 1.25), 0); z[k] -= over - .12 * (1 - np.exp(-over / .12)); Z = z.reshape(Z.shape)
+        out = np.hypot(np.maximum(np.abs(p[0]) - beam(v), 0), np.maximum(np.abs(p[1]) - HALF, 0)); over = np.maximum(p[2] - (sheer(v) - .10 + .50 * np.maximum(out - .15, 0) ** 1.25), 0); z[k] -= (over - .12 * (1 - np.exp(-over / .12))) * smooth(9, 5.5, np.hypot(X - self.boat[0], Y - self.boat[1]).ravel()[k]); Z = z.reshape(Z.shape)
         self.height = Z; return X, Y, Z, foam, f, slope, aged
 
 
@@ -106,7 +113,7 @@ actors.COAT = .17; actors.SMOCK = 1.5
 boat = bpy.data.objects["caird"]
 for n in ("mcnish", "crean", "shackleton"):
     for o in [bpy.data.objects[n], *bpy.data.objects[n].children_recursive]: o.hide_render = True
-helm, bailer = aboard("helm", boat), aboard("bail", boat)
+helm, bailer, pumper = aboard("helm", boat), aboard("bail", boat), aboard("pump", boat)
 rig = Rig(boat, ("reefed", "jib", "mizzen"), lee=-1, sheet=.75, blow=1.7)
 ride = Ride(ocean, lambda t: (-.55 * t, 1.5 * t), SECONDS + 1, fps=8)
 
@@ -141,13 +148,21 @@ def hold(t):
     return Matrix.Translation(Vector(mid)) @ Matrix(bailer.R.tolist()).to_4x4() @ Matrix.Rotation(math.atan2(a[1], a[0]), 4, "Z") @ Matrix.Rotation(-1.0 * d - 1.75 * o, 4, "X")
 
 
+# The pump: carpenter McNish made it from the brass case of the ship's compass bar. You hold the tube to the
+# bottom boards; the other man works the plunger. The canvas hose over the side is our guess.
+(_px, _py), _turn, _lift = spot("pump"); PX, PY = _px - math.sin(_turn) * poses.PUMP[0], _py + math.cos(_turn) * poses.PUMP[0]; TOP = .33; brass = material("pump brass", .10, .30, .32, 40, .4); iron = bpy.data.materials["rope"]
+tube("pump tube", [(PX, PY, -.10), (PX, PY, TOP)], .030, brass, boat, False); tube("pump collar", [(PX, PY, TOP - .03), (PX, PY, TOP + .012)], .037, brass, boat, False); tube("pump spout", [(PX, PY, TOP - .07), (PX + .07, PY + .03, TOP - .05)], .018, brass, boat, False)
+tube("pump hose", [(PX + .06, PY + .03, TOP - .05), (PX + .16, PY + .10, TOP + .02), (.47, PY + .40, .72), (.545, PY + .45, .965), (.62, PY + .45, .955), (.74, PY + .45, .80)], .024, bpy.data.materials["bilge"], boat)
+plunger = link(bpy.data.objects.new("plunger", None), boat); plunger.location = (PX, PY, 0); plunger.rotation_euler.z = _turn + math.pi / 2; tube("pump rod", [(0, 0, -.30), (0, 0, 0)], .009, brass, plunger, False); tube("pump handle", [(0, -.13, 0), (0, .13, 0)], .014, bpy.data.materials["wood"], plunger, False)
+
+
 def gouts(t, M):
     """What he throws goes over the lee side in one piece, and the wind takes it."""
     T = np.arange(0, SECONDS, 1 / 24); out = poses.bail_beat(T)[1]; ev = []
     for i in np.flatnonzero((out[1:-1] >= .6) & (out[:-2] < .6)):
         t0 = float(T[i]); at = M @ hold(t0).translation
-        def f(r, n, at=np.array(at)): return at + r.normal(0, .07, (n, 3)), np.stack([-3.6 - 2.4 * r.random(n), r.normal(-.6, .5, n), .3 + 1.8 * r.random(n)], -1), np.exp(r.uniform(math.log(.0010), math.log(.0050), n))
-        ev.append((t0, 900, 300 + int(i), f))
+        def f(r, n, at=np.array(at)): return at + r.normal(0, .07, (n, 3)), np.stack([-3.6 - 2.4 * r.random(n), r.normal(-.6, .5, n), .3 + 1.8 * r.random(n)], -1), np.exp(r.uniform(math.log(.0006), math.log(.0022), n))
+        ev.append((t0, 2600, 300 + int(i), f))
     return ev
 
 
@@ -201,13 +216,13 @@ def frame(t, tmp):
     for v in VEIL: v.default_value = -seen(t)
     for c in CLOCKS: c.default_value = t
     for w in WASHES: w.default_value = min(1, .12 + sum(1.1 * g * float(smooth(.1, .45, t - a)) * math.exp(-max(t - a - .4, 0) / 1.5) for a, g, _ in SEAS))
-    sky.blow(sc, WIND[0] * .10 * t, WIND[1] * .10 * t); rig.fill = .35 + .75 * up; helm.set(t); bailer.set(t); rig.set(t); pot.matrix_local = hold(t); wind = (WIND[0] * 30, WIND[1] * 30, -5.0)
+    sky.blow(sc, WIND[0] * .10 * t, WIND[1] * .10 * t); rig.fill = .35 + .75 * up; helm.set(t); bailer.set(t); pumper.set(t); plunger.location.z = _lift + poses.PUMP[1] + poses.PUMP[2] * float(poses.pump_beat(t % SECONDS)[0]); rig.set(t); pot.matrix_local = hold(t); wind = (WIND[0] * 30, WIND[1] * 30, -5.0)
     clear = lambda P: np.linalg.norm(P - eye, axis=1) > .8; drops, towers = plumes(t); crests = torn(t); puffs = [crests, *towers, *spume.smother(t, M, SEAS)]; P, size, thick, seed = (np.concatenate([p[k] for p in puffs]) for k in range(4))
-    LIVE.extend(o for o in (S.surface(ocean, t, within(M), [float(v[0]) for v in ocean.under(at.x, at.y, t)], 1, mat=BRINE, far=3), bilge(t, M, pitch, roll), spume.rain(t, eye, int(9000 + 15000 * up), wind), drops, spume.mist("spume", eye, P, size, thick, seed, WIND), spume.aboard(t, eye, M, SEAS), spume.grit(t, eye, *crests), bursts("thrown", t, gouts(t, M), 1.3, keep=clear, eye=eye)) if o)
+    LIVE.extend(o for o in (S.surface(ocean, t, within(M), [float(v[0]) for v in ocean.under(at.x, at.y, t)], 1, mat=BRINE, far=3), bilge(t, M, pitch, roll), spume.rain(t, eye, int(9000 + 15000 * up), wind), drops, spume.mist("spume", eye, P, size, thick, seed, WIND, water=lambda x, y: ocean.level(x, y, t)), spume.aboard(t, eye, M, SEAS), spume.grit(t, eye, *crests), bursts("thrown", t, gouts(t, M), 1.3, keep=clear, eye=eye)) if o)
     cam.location = at; w = lambda i, r=1.0: wobble(t, i, r); shore = float(smooth(4.6, 2.8, t) + smooth(12.2, 14.0, t)); jolt = sum(g * math.exp(-(t - a) / .35) * math.sin(23 * (t - a)) for a, g, _ in SEAS if t > a)      # the island; then out to windward as the sea stands up; and back to the island, closer
-    cam.rotation_euler = (math.radians(99 - 5 * shore) + .012 * w(6, 1.1) + .03 * jolt, 0, math.radians(-62 + 130 * shore) + .04 * w(8, .5)); cam.rotation_euler.rotate_axis("Z", .35 * roll + .03 * jolt)
+    cam.rotation_euler = (math.radians(99 - 1 * shore) + .012 * w(6, 1.1) + .03 * jolt, 0, math.radians(-62 + 158 * shore) + .04 * w(8, .5)); cam.rotation_euler.rotate_axis("Z", .35 * roll + .03 * jolt)
 
 
 sky.storm(sc, sun=(.80, -.45), level=.18, energy=.75, scud=.75)          # the light, what there is, comes from the open sea
-c = bpy.data.cameras.new("cam"); c.lens = 18; c.clip_end = 20000; c.clip_start = .02; cam = link(bpy.data.objects.new("cam", c)); sc.camera = cam
+c = bpy.data.cameras.new("cam"); c.lens = 18; c.clip_end = 20000; c.clip_start = .02; cam = link(bpy.data.objects.new("cam", c)); sc.camera = cam; cam["ahead"] = math.radians(30)      # the sphere faces the port bow, whichever frame is rendered first; its edges meet over open sea on the starboard quarter
 film.shoot(A, frame)

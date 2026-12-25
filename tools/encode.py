@@ -6,8 +6,10 @@ from grade import load, grade
 
 
 def one(job):
-    i, p, fov = job
-    return (grade(load(p), seed=i, fov=fov) * 255 + .5).astype("u1")
+    i, p, fov = job; a = load(p)
+    if fov == 360:                                               # the denoiser leaves a hairline where the sphere's two edges meet
+        n = 5; k = (np.arange(2 * n) + .5) / (2 * n); a = a.copy(); j = np.arange(-n, n); a[:, j] = a[:, [-n - 1]] * (1 - k) + a[:, [n]] * k
+    return (grade(a, seed=i, fov=fov) * 255 + .5).astype("u1")
 
 
 if __name__ == "__main__":

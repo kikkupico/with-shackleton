@@ -82,7 +82,7 @@ def phase(x, d, t, period, speed, seed):
     return (t + np.interp(d, far, travel) + bend) / period
 
 
-def surf(x, d, t, period, speed, height, broken, seed=0, wide=2.6):
+def surf(x, d, t, period, speed, height, broken, seed=0, wide=2.6, rough=1.0):
     """Breakers coming in along falling d. speed(d) m/s; height(d) m; broken(d): 0 green
     water .. 1 all white. Returns lift, push (towards the shore), fresh and old foam."""
     c = speed(d); ph = phase(x, d, t, period, speed, seed); n = np.floor(ph); since = (ph - n) * period; until = (1 - ph + n) * period; H = height(d); B = broken(d)
@@ -93,7 +93,7 @@ def surf(x, d, t, period, speed, height, broken, seed=0, wide=2.6):
     Zb = h * (1 / np.cosh(np.minimum(s / (wide * 1.25), 30))) ; Za = h2 * np.exp(-(a / (wide * (.60 - .12 * b2))) ** 2); lift = np.maximum(Zb, Za)
     side = np.where(Zb >= Za, s, -a); hh, bb = np.where(Zb >= Za, h, h2), np.where(Zb >= Za, b, b2)
     boil = fbm(x * 1.25 + 5, side * 1.5 + t * 1.3 + n * 3, seed + 6, 3); roll = fbm(x * .6 + 2, n * 5 + t * .5, seed + 11, 2); fine = fbm(x * 5 + 5, side * 5 - t * 2.2 + 9, seed + 7, 3); front = np.exp(-(np.maximum(-side - .3, 0) / (.42 * wide)) ** 2) * np.exp(-np.maximum(side, 0) / .30)      # the white water tumbles down the shoreward side: from the sea you see only its ragged top
-    lift = lift + hh * bb * front * (.60 * (boil - .5) + .34 * (fine - .5)); push = hh * (.55 * bb + .25 * smooth(.0, .5, B)) * np.exp(-((side + .10) / .55) ** 2) * (.75 + .8 * (roll - .5))
+    lift = lift + rough * hh * bb * front * (.60 * (boil - .5) + .34 * (fine - .5)); push = hh * (.55 * bb + .25 * smooth(.0, .5, B)) * np.exp(-((side + .10) / .55) ** 2) * (.75 + .8 * (roll - .5))
     toe = .9 + 1.6 * fbm(x * .8 + 1, n * 5 + t * .3, seed + 8, 3); fresh = bb * smooth(.42, .0, side + .5 * (fine - .5)) * smooth(-toe - .7, -toe * .5, side + 1.4 * (boil - .5))
     old = .72 * b * np.exp(-since / (.42 * period)) * smooth(.36, .68, fbm(x * .33 + 2, d * .42 + n * 4, seed + 9, 4) + .30 * np.exp(-since / 1.2))
     streak = .26 * smooth(.02, .3, B) * smooth(.50, .74, fbm(x * .22 + 9, d * .5 + 1, seed + 10, 4))

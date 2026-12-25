@@ -261,3 +261,21 @@ def bail(n=480):
     for s, k in (("Left", -1), ("Right", 1)):
         a, b = down[:, None], out[:, None]; w = np.maximum(a, b); q = vec(k * .135, .33, .93) * (1 - w) + (vec(k * .135, .37, .42) * a + vec(k * .135, .55, 1.30) * b) / np.maximum(a + b, 1e-6) * w; hands[s] = M.gauss(q + np.stack([.01 * wob(t, 2, 1.5), z, .012 * wob(t, 9, 1.4)], 1), 1.6)
     return P, M.reach(P, R, hands, {"Left": np.array([-.19, .05, .085]), "Right": np.array([.20, -.07, .085])}, {"Left": (-.9, -.3, -.4), "Right": (.9, -.3, -.4)}, {"Left": (-.2, 1, 0), "Right": (.25, 1, 0)}, np.zeros(n))
+
+
+def pump_beat(t):
+    """The plunger: 1 drawn right up, 0 pushed home. Short hard strokes, about one a second;
+    now and then he stops to get his breath."""
+    t = np.asarray(t, float); u = .98 * t + .10 * wob(t, 6, .5); k = .5 - .5 * np.cos(2 * math.pi * (u % 1) ** 1.15); rest = smooth(7.0, 7.4, t) * smooth(8.9, 8.4, t) + smooth(15.6, 16.0, t) * smooth(17.0, 16.6, t); return k * (1 - rest) + .12 * rest, rest
+
+
+PUMP = (.38, .54, .30)                                            # the plunger's handle in his own frame: how far ahead, how high when pushed home, length of the stroke
+
+
+def pump(n=480):
+    """On his knees in the bilge, working the plunger with both hands while another man (you)
+    holds the tube down; in the pauses he looks up at the sea."""
+    t = np.arange(n) / 24; z = 0 * t; k, rest = pump_beat(t); r = .06 * wob(t, 4, .9); drive = np.gradient(k, t) / 3.2; hips = np.stack([.02 * wob(t, 2, .8) + .2 * r, -.04 - .015 * k, .47 + .035 * k], 1)
+    P, R = base(n, hips, -.30 + .16 * k - .06 * drive + .05 * rest, -.42 + .24 * k - .08 * drive + .10 * rest, .10 - .08 * k + .34 * rest, 1.0); twist(R, "Spine", y=.05 * wob(t, 6, .8) - .5 * r); twist(R, "Spine1", z=.04 * wob(t, 3, 1.1)); twist(R, "Head", z=.06 * wob(t, 8, .7) - .35 * rest, y=-.3 * r)
+    hands = {s: M.gauss(np.stack([q * .075 + z, PUMP[0] + z, PUMP[1] + PUMP[2] * k], 1), .8) for s, q in (("Left", -1), ("Right", 1))}
+    return P, M.reach(P, R, hands, {"Left": np.array([-.16, -.18, .09]), "Right": np.array([.17, -.15, .09])}, {"Left": (-1, -.15, -.35), "Right": (1, -.15, -.35)}, {"Left": (-.16, .83, -.55), "Right": (.16, .83, -.55)}, np.full(n, -2.5))
