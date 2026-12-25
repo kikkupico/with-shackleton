@@ -18,7 +18,7 @@ Nine scenes. Narration is spoken over them; the facts behind it are in `referenc
 | 4 | Under the canvas | Vincent, lying in the bows | Crean, Worsley and the stove; McCarthy with the ice; Shackleton (McNish is steering) | New. Needs better figures first |
 | 5 | The great wave | The man nearest the opening, head out of the canvas | Shackleton at the helm | Approved |
 | 6 | The lee shore | Crean, at the pump | The others bailing and steering | New |
-| 7 | Landfall | McNish, in the cockpit, then holding the boat | Shackleton in the bows; the men at the oars | Built. Needs lower cliffs, boulders, less light |
+| 7 | Landfall | McNish, in the cockpit, then holding the boat | Shackleton in the bows; the men at the oars | Cove rebuilt from the plan. Needs a longer take, to the beach |
 | 8 | The slide | Worsley, in the middle | Shackleton in front, Crean behind | Built |
 | 9 | Stromness | Worsley, last of the three | Shackleton and Crean ahead | Built |
 

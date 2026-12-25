@@ -65,7 +65,8 @@ Not used: Worsley's *Endurance* (1931). No free, lawful copy was found online.
 
 - Shackleton "stood in the bows directing the steering as we ran through the kelp and made the passage of the reef. The entrance was so narrow that we had to take in the oars, and the swell was piling itself right over the reef into the cove". (*South*)
 - `south/058`: the cove is 70 yards wide at the mouth and 180 yards deep, with a beach of about 90 yards. Its cliffs are 90–100 ft at the mouth and 60 ft by the beach.
-- **Still differs:** our cliffs look much higher than 100 ft, and the light is brighter than dusk.
+- **Ours** is shaped from this plan. The beach is only 60 yards in from the gap, as Worsley has it, where the plan suggests more. A little more light than there can have been.
+- **Still differs:** the shot ends before the boat touches; no sail is set; the stream cannot be seen.
 **Worsley adds:**
 - They sailed in between rocks off both headlands, so close that the oars fouled the kelp on both sides. Then they lowered the sail and pulled about 60 yards to the beach.
 - The cliffs were about 80 ft. This agrees with Shackleton's plan.

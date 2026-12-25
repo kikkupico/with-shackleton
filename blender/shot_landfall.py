@@ -1,7 +1,8 @@
 """South Georgia, 10 May 1916, dusk: in through the gap in the reef to Cave Cove.
 Shackleton stands in the bows directing. The gap is so narrow the oars come in.
-You are Worsley, in the cockpit. Real coast; the reef, and the beach the 30 m map
-is too coarse to show, are shaped in.
+You have McNish's place, in the cockpit. The cove is shaped from Shackleton's own
+plan (references/south/058) and Worsley's account, set into the real hills: cliffs
+90 ft at the mouth and 60 ft by the beach, boulders, the cave on the left.
 
 blender -b --python blender/shot_landfall.py -- [--t 3] [--frames 0:288 --out renders/landfall_frames]"""
 import sys, os, argparse, math
@@ -25,22 +26,31 @@ BEACH, GAP, WAY = 52.0, 5.0, 2.7                                 # metres to the
 LAT, LON = -54.1853 + (740 - 733 + BEACH) / 111132, -37.4072 + 40 / (111320 * math.cos(math.radians(54.1853))); real = Ground("south-georgia", LAT, LON, 180)
 
 
-def shore(x): return BEACH + 2.5 * (fbm(x * .08 + 20, x * 0 + 4, 3, 3) - .5) - .012 * x ** 2
+def shore(x): return BEACH + 2.5 * (fbm(x * .08 + 20, x * 0 + 4, 3, 3) - .5) - .004 * x ** 2
 
 
-def cove(x, y): return smooth(30, 15, np.abs(x)) * smooth(44, 24, y - shore(x)) * smooth(-34, -16, y - shore(x))
+def inland(x, y):
+    """Metres in from the foot of the cliffs; negative on the water and the beach."""
+    n = 9 * (fbm(x * .045 + 30, y * .045 + 30, 6, 4) - .5) + 2.6 * (fbm(x * .22 + 9, y * .22 + 30, 16, 4) - .5)
+    gully = 7 * np.maximum(fbm(x * .02 + 60, y * .02 + 60, 21, 3) - .52, 0) / .2 + 2.2 * np.abs(2 * fbm(x * .07 + 60, y * .07 + 60, 22, 3) - 1)
+    a, b = np.abs(x) - np.interp(y, (0, BEACH, BEACH + 60), (25, 40, 34)), y + 5 + .10 * np.abs(x); k = 16.0; h = np.maximum(k - np.abs(a - b), 0) / k      # headlands worn round, not square
+    return np.minimum(a, b) - h * h * k / 4 + n - gully * smooth(-6, 10, np.minimum(a, b))
 
 
 def ground(x, y):
-    """The map with sea cliffs sharpened, and a pocket of shingle at the head of the cove."""
-    z = real(x, y); near = smooth(700, 300, np.hypot(x, y)); z = z + near * (11 + 10 * (fbm(x * .03 + 9, y * .03 + 9, 4, 3) - .5)) * smooth(.3, 4.5, z)
-    s = y - shore(x); b = np.where(s < 0, np.maximum(s * .14, -6), np.minimum(s * .12, 2.2) + smooth(14, 40, s) * 14); k = cove(x, y)
-    lane = smooth(26, 10, np.abs(x)) * smooth(-90, -50, y) * (s < 0); z = np.where(lane > 0, np.minimum(z, z * (1 - lane) - 3 * lane), z)
-    return z * (1 - k) + b * k
+    """Shackleton's plan of the cove near by, the map beyond it."""
+    s = y - shore(x); d = inland(x, y); far = smooth(170, 420, np.hypot(x, y - 30))
+    floor = np.where(s < 0, np.maximum(s * .14, -7), np.minimum(s * .13, 2.4) + 1.6 * smooth(16, 20, s) + 1.8 * smooth(30, 35, s) + 40 * smooth(38, 210, s) * (.75 + .5 * fbm(x * .02 + 7, y * .02 + 7, 12, 4))
+                     + smooth(20, 34, s) * (1.9 * fbm(x * .11 + 7, y * .11 + 7, 9, 4) + .8 * fbm(x * .55 + 7, y * .55 + 7, 10, 3) - 1.3))      # two small terraces, then steep tussock
+    top = np.interp(y, (-10, 0, BEACH, BEACH + 25, BEACH + 60), (29, 28, 15.5, 11, 3)) * (.82 + .36 * fbm(x * .035 + 3, y * .035 + 3, 8, 3))
+    ledge = .55 * smooth(0, 2.6, d) + .12 * smooth(3.4, 4.2, d) + .33 * smooth(4.6, 7.5, d)
+    cliff = np.maximum(floor, 0) * smooth(-2, 3, d) + top * ledge + 34 * smooth(8, 150, d)
+    z = np.where(d > 0, np.maximum(cliff, floor), floor)
+    return z * (1 - far) + real(x, y) * far
 
 
 rng = np.random.default_rng(31); n = 34; side = np.where(np.arange(n) % 2, 1, -1)
-rx = side * (GAP + 1.8 + 46 * np.linspace(0, 1, n) ** 1.25 + rng.uniform(0, 1.2, n)); ry = rng.normal(0, 2.6, n) - .05 * np.abs(rx); rs = rng.uniform(1.3, 3.4, n) * np.where(np.abs(rx) < 11, .8, 1.1)
+rx = side * (GAP + 1.8 + 25 * np.linspace(0, 1, n) ** 1.25 + rng.uniform(0, 1.2, n)); ry = rng.normal(0, 2.6, n) - .05 * np.abs(rx); rs = rng.uniform(1.3, 3.4, n) * np.where(np.abs(rx) < 11, .8, 1.1)
 PERIOD = 5.6; SPEED = lambda q: 3.4 + .05 * np.maximum(q, 0)       # seconds between breakers; metres a second
 
 
@@ -49,23 +59,49 @@ class Reef(ocean_.Ocean):
     def __call__(self, x, y, t, spacing=None, lip=True):
         X, Y, Z, foam, f, slope, aged = super().__call__(x, y, t, spacing, lip); k = (np.hypot(x, y) < 130) & (y > -95)
         if k.any():
-            a, b = x[k], y[k]; ax = np.abs(a); off = smooth(GAP - .5, GAP + 4, ax) * smooth(80, 50, ax); d = -b - .05 * ax; calm = 1 - .5 * smooth(-4, 14, b); X[k] = a + (X[k] - a) * calm; Y[k] = b + (Y[k] - b) * calm; Z[k] *= calm      # the gap itself stays green
-            tall = lambda q: .34 * smooth(95, 35, q) * smooth(-45, -20, q) + 1.55 * off * np.where(q > 1, np.exp(-((q - 1) / 9) ** 2), np.exp(-((q - 1) / 13) ** 2)); white = lambda q: off * smooth(6.5, 0, q) * smooth(-32, -14, q)
+            a, b = x[k], y[k]; ax = np.abs(a); off = smooth(GAP, GAP + 9, ax) * smooth(80, 50, ax); d = -b - .05 * ax; calm = 1 - .5 * smooth(-4, 14, b); X[k] = a + (X[k] - a) * calm; Y[k] = b + (Y[k] - b) * calm; Z[k] *= calm      # the gap itself stays green
+            tall = lambda q: .34 * smooth(95, 35, q) * smooth(-45, -20, q) + 1.2 * off * np.where(q > 1, np.exp(-((q - 1) / 9) ** 2), np.exp(-((q - 1) / 13) ** 2)); white = lambda q: off * smooth(6.5, 0, q) * smooth(-32, -14, q)
             lift, push, fresh, old = ocean_.surf(a, d, t, PERIOD, SPEED, tall, white, 14, 3.6); Z[k] += lift; Y[k] += push
-            e = b - shore(a); wash = smooth(-3.5, .3, e + 2.5 * (fbm(a * .4 + 9, b * .2 + t * .2, 15, 4) - .5) + 1.6 * math.sin(2 * math.pi * t / PERIOD)) * smooth(30, 20, ax)
+            e = b - shore(a); wash = smooth(-3.5, .3, e + 2.5 * (fbm(a * .4 + 9, b * .2 + t * .2, 15, 4) - .5) + 1.6 * math.sin(2 * math.pi * t / PERIOD)) * smooth(46, 38, ax)
             foam[k] = np.maximum(foam[k], np.maximum(fresh, .7 * wash)); aged[k] = np.maximum(aged[k], np.maximum(old, .8 * wash))
         return X, Y, Z, foam, f, slope, aged
 
 
-AIR = .42; ocean = Reef(seed=9, height=1.05, peak=32, wind=math.pi / 2 + .25, white=.006, swell=(.35, 80, -.3)); BRINE = L.haze(ocean_.material_(), 2400, AIR)
+AIR = .18; ocean = Reef(seed=9, height=1.05, peak=32, wind=math.pi / 2 + .25, white=.006, swell=(.35, 80, -.3)); BRINE = L.haze(ocean_.material_(), 2400, AIR)
 at0 = -17.0; LENGTH = 12; where = lambda t: (.35 * math.sin(t * .35), at0 + WAY * t)
 ride = Ride(ocean, where, LENGTH)
 rock = L.haze(L.ground_material("cliff", snow=.30, rock=(.012, .085)), 3000, AIR)
-on_beach = lambda x, y: cove(x, y) * (y - shore(x) < 17)
-def snowy(x, y, z): return np.where(z < 4, -3, .10 + .45 * smooth(12, 110, z)) * (1 - on_beach(x, y)) - 2 * on_beach(x, y)
-L.terrain(ground, (0, at0 + 14), rock, snowy, on_beach, near=2, far=22000, rows=1000, cols=1800, rough=1.9, relief=lambda x, y: smooth(8, 20, np.abs(x) + np.maximum(-(y - shore(x)), 0) * 0) * (1 - on_beach(x, y)))
+on_beach = lambda x, y: smooth(1, -1, inland(x, y)) * smooth(-30, -20, y - shore(x)) * smooth(20, 15, y - shore(x))
+def snowy(x, y, z): return np.where(z < 5, -3, .02 + .62 * smooth(9, 26, z) - .55 * smooth(3, -3, inland(x, y)) * smooth(60, 25, z)) * (1 - on_beach(x, y)) - 2 * on_beach(x, y)       # black faces, snow lying along the tops
+L.terrain(ground, (0, at0 + 14), rock, snowy, on_beach, near=2, far=22000, rows=1500, cols=2000, rough=1.9, relief=lambda x, y: (.16 + .84 * smooth(170, 500, np.hypot(x, y))) * (1 - on_beach(x, y)) * smooth(-3, 1, inland(x, y)))
 L.stones("reef", np.column_stack([rx, ry, .30 - .38 * rs]), rs, L.ground_material("reef", snow=-2, rock=(.010, .06)), 5, 5, .85, .6)
-r = np.random.default_rng(8); m = 5200; x = r.uniform(-20, 20, m); s = r.uniform(-1, 16, m); size = np.exp(r.uniform(math.log(.05), math.log(.32), m)); L.stones("shingle", np.stack([x, shore(x) + s, ground(x, shore(x) + s)], -1), size, material("stone", .012, .09, .45, 5, .6, .01), 1, 1)
+r = np.random.default_rng(8); STONE = material("stone", .025, .15, .34, 5, .6, .01)
+
+
+def strew(name, m, lo, hi, s0, s1, detail):
+    x = r.uniform(-44, 44, m); s = r.uniform(s0, s1, m); size = np.exp(r.uniform(math.log(lo), math.log(hi), m)); y = shore(x) + s; k = inland(x, y) < .5
+    L.stones(name, np.stack([x, y, ground(x, y) - .15 * size], -1)[k], size[k], STONE, 1 + detail, detail, .8, .12)
+
+
+r2 = np.random.default_rng(12); m = 5200; x = r2.uniform(-46, 46, m); s = 17 + 120 * r2.random(m) ** 1.3; y = shore(x) + s; k = (fbm(x * .09, y * .09, 14, 3) > .44) & (inland(x, y) < -2)      # clumps of tussock grass
+L.stones("tussock", np.stack([x, y, ground(x, y) - .3], -1)[k], np.exp(r2.uniform(math.log(.22), math.log(.62), m))[k], material("tussock", .018, .07, .9, 14, .9, .02), 3, 2, 1.15, .1)
+strew("cobbles", 9000, .08, .30, -1, 15, 1); strew("boulders", 1500, .28, .95, -3, 14, 3)
+
+
+def cave():
+    """The hollow under the cliff on the left, behind its row of icicles."""
+    g = np.random.default_rng(15); y = BEACH + np.linspace(-9, 5, 15); x = np.linspace(-46, -30, 161); x = np.array([x[np.argmax(inland(x, x * 0 + b) < .3)] for b in y])
+    L.stones("brow", np.stack([x - .6, y, 5.0 + g.normal(0, .25, 15)], -1), g.uniform(1.5, 2.3, 15), rock, 6, 4, .75, .4)
+    m = 46; b = np.sort(g.uniform(y[0], y[-1], m)); a = np.interp(b, y, x) + g.uniform(.5, 1.3, m); h = np.clip(g.lognormal(.75, .45, m), .7, 4.4); w = .05 + .035 * h; V, F = [], []
+    u = np.linspace(0, 1, 9); c = np.linspace(0, 2 * math.pi, 7, endpoint=False)
+    for i in range(m):
+        q = w[i] * (1 - u) ** .8 * (1 + .25 * np.sin(u * 17 + i)) + .004; n = len(V) * 63
+        V.append(np.stack([a[i] + np.outer(q, np.cos(c)), b[i] + np.outer(q, np.sin(c)), 5.3 - np.repeat(u[:, None] * h[i], 7, 1)], -1).reshape(-1, 3))
+        F += [(n + j * 7 + k, n + j * 7 + (k + 1) % 7, n + (j + 1) * 7 + (k + 1) % 7, n + (j + 1) * 7 + k) for j in range(8) for k in range(7)]
+    mesh("icicles", np.concatenate(V), F, L.ice_material(), True)
+
+
+cave()
 
 boat = bpy.data.objects["caird"]; wood = bpy.data.materials["wood"]
 for n_ in ("shackleton", "crean", "mcnish"):
@@ -100,7 +136,7 @@ def kelp(t):
     F = [(b + q[0], b + q[1], b + q[2], b + q[3]) for b in range(0, K * 48, 48) for q in grid_faces(16, 3)]; return mesh("kelp", P.reshape(-1, 3), F, kelp_mat)
 
 
-L.pale_sky(sc, .24, AIR + .06, .09, sun=(.75, -.45, .35), energy=2.0)      # last light, low over the open sea to the west
+L.pale_sky(sc, .11, AIR + .06, .045, sun=(.35, -.9, .35), energy=1.4, angle=1.2)      # the last of the dusk, from the open bay astern
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); link(cam); sc.camera = cam; cam.data.lens = 18; cam.data.clip_start = .02; cam.data.clip_end = 40000; LIVE = []
 
 
