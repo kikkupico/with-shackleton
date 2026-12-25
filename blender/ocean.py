@@ -97,7 +97,19 @@ def surf(x, d, t, period, speed, height, broken, seed=0, wide=2.6):
     return lift, push, fresh, np.maximum(old, streak)
 
 
-def material_(name="brine"):
+def swash(x, X, Y, Z, foam, aged, t, land, e, lim, seed=0):
+    """Where the sea ends. The last of each swell runs up as a film that follows the ground,
+    thins to nothing and drains back. land(x, y): the ground; e: metres inland of the still
+    waterline; lim: how far up the water reaches just now. Returns Z, foam, aged and how thin
+    the water is (1 at its very edge), which material_(shore=True) turns into transparency."""
+    g = land(X, Y); lim = lim + 1.5 * (fbm(x * .45 + 3, x * 0 + t * .10, seed + 41, 3) - .5) + .55 * (fbm(x * 2.4 + 8, x * 0 + t * .22, seed + 42, 3) - .5); u = lim - e
+    depth = np.maximum(Z - g, .055 * smooth(0, 1.1, u)); on = depth > 0; Z = np.where(on, g + depth, Z); thin = np.where(on, smooth(.13, 0, depth), 0)
+    ragged = fbm(x * 1.7 + 5, e * 1.7 + t * .15, seed + 43, 4); near = smooth(2.6, .4, np.abs(u)) * (u > -.3); hold = smooth(-7, -1.5, e)
+    front = np.exp(-(np.maximum(u - .10, 0) / .16) ** 2 - (np.minimum(u - .10, 0) / .07) ** 2) * smooth(.30, .52, ragged)      # a broken thread of foam along the leading edge
+    foam = np.maximum(foam * (1 - .85 * hold), .85 * front * on); aged = np.maximum(aged * (1 - .55 * hold), on * np.maximum(.62 * near * smooth(.38, .62, ragged), .30 * smooth(5, 1, u) * smooth(.45, .7, ragged))); return Z, foam, aged, thin
+
+
+def material_(name="brine", shore=False):
     if name in bpy.data.materials: return bpy.data.materials[name]
     m = bpy.data.materials.new(name); m.use_nodes = True; N = Nodes(m.node_tree); b = m.node_tree.nodes["Principled BSDF"]
     att = lambda n, o="Fac": N.n("Attribute", attribute_name=n).outputs[o]; rest, foam, aged = att("rest", "Vector"), att("foam"), att("aged"); clock = N.n("Value"); clock.label = clock.name = "clock"; T = clock.outputs[0]
@@ -115,7 +127,10 @@ def material_(name="brine"):
     milk = N.math("ADD", .010, N.math("MULTIPLY", N.math("MAXIMUM", foam, aged), .05)); N.put(b.inputs["Base Color"], N.n("CombineColor", {i: milk for i in range(3)})); b.inputs["Roughness"].default_value = .09; b.inputs["IOR"].default_value = 1.34
     N.put(b.inputs["Normal"], N.n("Bump", {"Height": ripple, "Strength": N.math("MULTIPLY", gust, .62), "Distance": .17}))
     white = N.n("BsdfDiffuse", {"Color": (.80, .80, .80, 1)}); N.put(white.inputs["Normal"], N.n("Bump", {"Height": N.math("ADD", N.math("MULTIPLY", mask, .8), N.math("ADD", grain, noise(rest, 34, 4, .8))), "Strength": .9, "Distance": .05}))
-    N.put(m.node_tree.nodes["Material Output"].inputs["Surface"], N.n("MixShader", {0: mask, 1: b.outputs[0], 2: white.outputs[0]})); return m
+    out = N.n("MixShader", {0: mask, 1: b.outputs[0], 2: white.outputs[0]})
+    if shore:                                                    # the film at the water's edge: only its foam and its shine are left
+        body = N.remap(N.math("ADD", att("thin"), N.math("MULTIPLY", N.math("SUBTRACT", noise(rest, 11, 6, .35), .5), .45)), .42, .97, 1, 0); out = N.n("MixShader", {0: N.math("MAXIMUM", body, mask), 1: N.n("BsdfTransparent").outputs[0], 2: out.outputs[0]})
+    N.put(m.node_tree.nodes["Material Output"].inputs["Surface"], out.outputs[0]); return m
 
 
 def tick(t):

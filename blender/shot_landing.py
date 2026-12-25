@@ -59,21 +59,21 @@ def clear(x, y, size, near_you=False):
     r = np.minimum(r, np.hypot(x[:, None] - walk[None, :, 0], y[:, None] - walk[None, :, 1]).min(1) - .10 - .6 * (size > .3)); d, w, _ = stream(x, y); return (r > size * .9) & ((size < .22) | near_you | (np.hypot(x - 1.5, y - SEA - 3) > 10)) & ((d > w + size * .8) | (size < .14) & (d > w * .6))
 
 
-AIR = .11; ocean = cove.Reef(seed=9, height=.85, peak=32, wind=math.pi / 2 + .25, white=.004, swell=(.35, 80, -.3)); BRINE = L.haze(ocean_.material_(), 2400, AIR)
+AIR = .11; ocean = cove.Reef(seed=9, height=.85, peak=32, wind=math.pi / 2 + .25, white=.004, swell=(.35, 80, -.3)); BRINE = L.haze(ocean_.material_(shore=True), 2400, AIR); cove.Reef.land = staticmethod(ground)
 cove.build(AIR, (3.4, SEA + 3.0), clear, .5, ground)
-HARD = material("wet stone", .018, .13, .42, 3.2, 1, .022, stretch=(1, 1, 1.8), coat=.25); r = np.random.default_rng(57); n = 230; x = r.uniform(-9, 12, n); y = SEA + r.uniform(-3.5, 13, n); s = np.exp(r.normal(math.log(.27), .38, n)).clip(.15, .72); k = clear(x, y, s, True); x, y, s = x[k], y[k], s[k]
-L.stones("near boulders", np.column_stack([x, y, ground(x, y) - .22 * s]), s, HARD, 12, 5, .78, .20)      # those close to you, worn but broken-faced
+HARD = bpy.data.materials["stone"]; r = np.random.default_rng(57); n = 230; x = r.uniform(-9, 12, n); y = SEA + r.uniform(-3.5, 13, n); s = np.exp(r.normal(math.log(.27), .38, n)).clip(.15, .72); k = clear(x, y, s, True); x, y, s = x[k], y[k], s[k]
+L.stones("near boulders", np.column_stack([x, y, ground(x, y) - .22 * s]), s, HARD, 12, 5, .78, .20, True)      # those close to you, worn but broken-faced
 r = np.random.default_rng(41); i = r.integers(40, 225, 420); a = r.uniform(0, 2 * math.pi, 420); k = WIDE[i] + r.uniform(-.02, .22, 420); P = PATH[i] + np.stack([np.cos(a), np.sin(a)], -1) * k[:, None]; s = np.exp(r.uniform(math.log(.035), math.log(.13), 420)); ok = np.min([np.hypot(*(P - p).T) for p in (KNEEL, *place.values())], 0) > .50
-L.stones("bank", np.column_stack([P, ground(P[:, 0], P[:, 1]) - .2 * s])[ok], s[ok], bpy.data.materials["stone"], 9, 2, .8, .12)
-n = 15000; a = r.uniform(0, 2 * math.pi, n); d = 9 * r.random(n) ** .75; x, y = 3.2 + d * np.sin(a), SEA + 2.5 + d * np.cos(a); s = np.exp(r.uniform(math.log(.022), math.log(.085), n)); L.stones("pebbles", np.column_stack([x, y, ground(x, y) - .25 * s]), s, HARD, 10, 2, .62, .10)
-for q_ in bpy.data.materials["cliff"].node_tree.nodes:
-    if q_.type == "TEX_VORONOI": q_.inputs["Scale"].default_value = 30      # finer shingle: you are standing on it
+L.stones("bank", np.column_stack([P, ground(P[:, 0], P[:, 1]) - .2 * s])[ok], s[ok], bpy.data.materials["stone"], 9, 3, .8, .12, True)
+i = r.integers(0, 80, 420); k = r.choice([-1, 1], 420) * (WIDE[i] + r.exponential(.45, 420)); P = PATH[i] + np.stack([k, r.uniform(-.3, .3, 420)], -1); s = np.exp(r.uniform(math.log(.08), math.log(.42), 420)); L.stones("upper bank", np.column_stack([P, ground(P[:, 0], P[:, 1]) - .25 * s]), s, HARD, 14, 4, .78, .15, True)      # it comes down between stones, not over bare slope
+n = 15000; a = r.uniform(0, 2 * math.pi, n); d = 9 * r.random(n) ** .75; x, y = 3.2 + d * np.sin(a), SEA + 2.5 + d * np.cos(a); s = np.exp(r.uniform(math.log(.022), math.log(.085), n)); L.stones("pebbles", np.column_stack([x, y, ground(x, y) - .25 * s]), s, HARD, 10, 3, .62, .10, True)
 
 
 def water():
     """The stream's surface: a clear dark skin, ruffled as it runs, white where it drops."""
     m = bpy.data.materials.new("stream"); m.use_nodes = True; N = Nodes(m.node_tree); b = m.node_tree.nodes["Principled BSDF"]; att = lambda k, o="Fac": N.n("Attribute", attribute_name=k).outputs[o]; clock = N.n("Value"); clock.name = "clock"; flow = N.n("VectorMath", {0: att("run", "Vector"), 1: N.n("CombineXYZ", {0: N.math("MULTIPLY", clock.outputs[0], -1.0)})}, operation="ADD").outputs[0]
-    ruffle = N.math("ADD", N.noise(flow, 7, 4), N.math("MULTIPLY", N.noise(flow, 24, 3), .4)); white = N.remap(N.math("ADD", N.noise(flow, 34, 9, .5), N.math("MULTIPLY", att("steep"), .34)), .68, .92, 0, 1); v = N.n("Mix", {0: white, 2: .010, 3: .45}).outputs[0]
+    ruffle = N.math("ADD", N.noise(flow, 7, 4), N.math("MULTIPLY", N.noise(flow, 24, 3), .4)); long = N.n("Mapping", {"Vector": flow, "Scale": (.35, 1.6, 1)}).outputs[0]; froth = N.math("ADD", N.math("MULTIPLY", N.noise(long, 5, 8, .5), .65), N.math("MULTIPLY", N.noise(long, 21, 6), .35)); white = N.remap(N.math("ADD", froth, N.math("MULTIPLY", att("steep"), .13)), .57, .78, 0, .8)      # threads drawn out along the current, thicker where it falls
+    white = N.math("MULTIPLY", white, N.remap(att("steep"), .05, .5, .25, 1)); v = N.n("Mix", {0: white, 2: .010, 3: .45}).outputs[0]
     N.put(b.inputs["Base Color"], N.n("CombineColor", {0: v, 1: v, 2: v})); N.put(b.inputs["Roughness"], N.n("Mix", {0: white, 2: .05, 3: .7}).outputs[0]); b.inputs["IOR"].default_value = 1.33; N.put(b.inputs["Normal"], N.n("Bump", {"Height": ruffle, "Strength": .55, "Distance": .02}))
     m2 = 13; T = np.gradient(PATH, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; side = np.stack([-T[:, 1], T[:, 0]], -1); u = np.linspace(-1, 1, m2); W = (WIDE + .10)[:, None] * u[None]; run = np.r_[0, np.cumsum(np.linalg.norm(np.diff(PATH, axis=0), axis=1))]; z = np.maximum(BED - .055, -.35); fall = np.clip(-np.gradient(z) / np.maximum(np.gradient(run), 1e-3) * 4, 0, 1)
     V = np.concatenate([PATH[:, None] + side[:, None] * W[..., None], np.repeat(z[:, None, None], m2, 1)], -1).reshape(-1, 3); o = mesh("stream", V, grid_faces(len(PATH), m2), m, True)
@@ -122,7 +122,7 @@ def you(t):
     return Vector((p[0] + side[0] + .015 * wobble(t, 1, .7), p[1] + side[1], z + h)), u, kneel, sip
 
 
-L.pale_sky(sc, .10, AIR + .06, .04, sun=(.35, -.9, .35), energy=1.25, angle=1.2)      # half an hour later than the landfall
+L.pale_sky(sc, .17, AIR + .10, .07, sun=(.35, -.9, .35), energy=2.1, angle=1.2)      # half an hour later than the landfall
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); link(cam); sc.camera = cam; cam.data.lens = 18; cam.data.clip_start = .02; cam.data.clip_end = 40000; LIVE = []; SURF = cove.surf(26)
 HEAD = 0.0                                                       # the 360 picture faces straight up the beach
 

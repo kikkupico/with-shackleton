@@ -64,24 +64,24 @@ class Shore(ocean_.Ocean):
             Z[k] += lift; Y[k] -= push
             c = ocean_.phase(a, 0 * b, t, 5.6, IN, 5) % 1
             run = smooth(0, .20, c) * smooth(1, .22, c) * (.6 + .8 * vnoise(a * .12, a * 0 + np.floor(ocean_.phase(a, 0 * b, t, 5.6, IN, 5)), 16)); Z[k] += .21 * run * smooth(5, .5, b)      # each wave runs up the shingle, then drains back
-            wash = smooth(1.5, .1, b + 2.3 * run + 1.6 * (fbm(a * .5 + 9, b * .25 + t * .12, 15, 4) - .5))
-            foam[k] = np.maximum(foam[k], np.maximum(fresh, .75 * wash * smooth(.9, .15, c))); aged[k] = np.maximum(aged[k], np.maximum(old, .8 * wash))
+            foam[k] = np.maximum(foam[k], fresh); aged[k] = np.maximum(aged[k], old); self.thin = np.zeros_like(Z); Z[k], foam[k], aged[k], self.thin[k] = ocean_.swash(a, X[k], Y[k], Z[k], foam[k], aged[k], t, lambda u, v: ground(u, v) - .03, -b, -.5 + 2.3 * run, 5)
+        else: self.thin = None
         return X, Y, Z, foam, f, slope, aged
 
 
 AIR = .50
 eye = Vector((-.8, -16.0, 0))                                   # middle of the beach: where the ground is finest
-ocean = Shore(seed=4, height=.85, peak=26, wind=-math.pi / 2 - .5, white=.0008, swell=(.35, 70, .4)); BRINE = L.haze(ocean_.material_(), 2600, AIR)
-gm = L.haze(L.ground_material(snow=.42), 3200, AIR)
+ocean = Shore(seed=4, height=.85, peak=26, wind=-math.pi / 2 - .5, white=.0008, swell=(.35, 70, .4)); BRINE = L.haze(ocean_.material_(shore=True), 2600, AIR)
+gm = L.haze(L.soak(L.ground_material(snow=.42), .26), 3200, AIR)
 L.terrain(ground, (eye.x, eye.y), gm, snowy, on_beach, rows=2000, cols=2600, rough=1.7)
 
 r = np.random.default_rng(8)
 def scatter(n, x0, x1, s0, s1, lo, hi, sink=0.0):
     x = r.uniform(x0, x1, n); s = r.uniform(s0, s1, n); y = shore(x) - s; z = ground(x, y)
     size = np.exp(r.uniform(math.log(lo), math.log(hi), n)); return np.stack([x, y, z - sink * size], -1), size
-stone = material("stone", .015, .10, .45, 5, .6, .01); ice = L.ice_material()
-L.stones("shingle", *scatter(16000, -16, 16, -1, 12, .012, .06), stone, 1, 1)
-L.stones("cobbles", *scatter(500, -20, 20, -2, 14, .06, .16), stone, 2, 2)
+stone = L.stone_material("stone", .012, .13, .26); ice = L.ice_material()
+L.stones("shingle", *scatter(22000, -16, 16, -1.5, 12, .012, .06), stone, 1, 2, worn=True)
+L.stones("cobbles", *scatter(1400, -20, 20, -2, 14, .05, .20), stone, 2, 3, worn=True)
 L.stones("brash", *scatter(260, -18, 18, 1.5, 15, .05, .24), ice, 3, 2, .7)
 L.stones("ice blocks", *scatter(90, -18, 18, 10, 17, .18, .55, .15), ice, 4, 4, .6, .45)
 R = np.array([(17, 9, .2, 3.4), (22, 13, .3, 4.2), (14.5, 5.5, -.2, 1.5), (19, 3, -.1, 2.0), (6, 17, -.35, 1.3), (-3.5, 9, -.5, 1.1), (-15, 26, -.3, 1.9), (12, 30, -.4, 1.6), (30, 24, .2, 5.0)])

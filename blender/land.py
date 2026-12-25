@@ -59,16 +59,37 @@ def ground_material(name="ground", snow=.5, beach=0.0, rock=(.025, .13)):
     n1, n2, n3 = N.noise(pos, .018, 9, .4), N.noise(pos, .16, 9, .3), N.noise(pos, 2.2, 8)
     strata = N.noise(N.n("Mapping", {"Vector": pos, "Rotation": (.35, .2, 0), "Scale": (.02, .02, .5)}), 1.0, 7, .6)
     r = N.remap(N.math("ADD", N.math("MULTIPLY", strata, .5), N.math("MULTIPLY", N.math("ADD", n2, n3), .25)), .36, .62, rock[0], rock[1])
-    peb = N.n("TexVoronoi", {"Vector": pos, "Scale": 11}); ps = N.n("SeparateColor", {0: peb.outputs["Color"]}).outputs[0]
-    r = N.n("Mix", {0: shingle, 2: r, 3: N.remap(ps, 0, 1, .02, .14)}).outputs[0]
+    # Shingle in two sizes, the small lying in the gaps of the large; rounded, grained, dark between.
+    warp = N.n("VectorMath", {0: pos, 1: N.n("VectorMath", {0: N.n("TexNoise", {"Vector": pos, "Scale": 14, "Detail": 4}).outputs["Color"], 3: .05}, operation="SCALE").outputs[0]}, operation="ADD").outputs[0]
+    def pebbles(scale):
+        c = N.n("TexVoronoi", {"Vector": warp, "Scale": scale}); return N.n("SeparateColor", {0: c.outputs["Color"]}).outputs[0], N.remap(c.outputs["Distance"], .12, .62, 1, 0)
+    (t1, d1), (t2, d2) = pebbles(13), pebbles(41); big = N.remap(N.math("ADD", d1, N.math("MULTIPLY", N.math("SUBTRACT", t1, .5), .7)), .38, .50); dome = N.n("Mix", {0: big, 2: N.math("MULTIPLY", d2, .35), 3: N.math("ADD", .35, d1)}).outputs[0]; ps = N.n("Mix", {0: big, 2: t2, 3: t1}).outputs[0]
+    grit = N.remap(N.noise(pos, 60, 6), .3, .7, .65, 1.2); r = N.n("Mix", {0: shingle, 2: r, 3: N.math("MULTIPLY", N.math("MULTIPLY", N.remap(ps, 0, 1, .025, .13), grit), N.remap(dome, .02, .30, .25, 1))}).outputs[0]
     s = N.math("ADD", N.math("MULTIPLY", up, 1.5), N.math("ADD", N.math("MULTIPLY", N.math("SUBTRACT", n1, .5), 1.6), N.math("ADD", N.math("MULTIPLY", N.math("SUBTRACT", n2, .5), 1.5), N.math("MULTIPLY", N.math("SUBTRACT", n3, .5), .7))))
     s = N.remap(N.math("ADD", s, bias), 1.55 - snow, 1.72 - snow)
     v = N.n("Mix", {0: s, 2: r, 3: N.remap(n3, .3, .7, .66, .84)}).outputs[0]
     N.put(b.inputs["Base Color"], N.n("CombineColor", {0: v, 1: v, 2: v})); N.put(b.inputs["Roughness"], N.n("Mix", {0: s, 2: .6, 3: .9}).outputs[0])
-    h = N.math("ADD", N.math("MULTIPLY", n3, .5), N.math("MULTIPLY", N.math("SUBTRACT", 1.0, peb.outputs["Distance"]), N.math("MULTIPLY", shingle, .35)))
+    h = N.math("ADD", N.math("MULTIPLY", n3, .5), N.math("MULTIPLY", dome, N.math("MULTIPLY", shingle, .45)))
     h = N.math("ADD", h, N.math("MULTIPLY", s, .35))
     N.put(b.inputs["Normal"], N.n("Bump", {"Height": h, "Strength": .8, "Distance": .07}))
     return m
+
+
+def stone_material(name, lo, hi, wet=None):
+    """Beach stones: every one its own grey (the `tone` attribute from stones()), grain, veins and
+    pits. wet: height above the sea, in metres, up to which they are dark and shining."""
+    m, N, b = new(name); pos = N.n("NewGeometry").outputs["Position"]; tone = N.n("Attribute", attribute_name="tone").outputs["Fac"]; mid, fine, speck = N.noise(pos, 5, 10, .3), N.noise(pos, 38, 8), N.noise(pos, 170, 3)
+    vein = N.math("ABSOLUTE", N.math("SUBTRACT", N.noise(pos, 3.1, 6, .8), .5)); vein = N.math("MULTIPLY", N.remap(vein, .002, .012, 1, 0), N.remap(tone, .90, .96))
+    u = N.math("ADD", N.math("MULTIPLY", tone, .55), N.math("ADD", N.math("MULTIPLY", N.remap(mid, .3, .7), .22), N.math("ADD", N.math("MULTIPLY", N.remap(fine, .3, .7), .15), N.math("MULTIPLY", N.remap(speck, .35, .65), .10))))
+    v = N.math("ADD", N.remap(u, .12, .88, lo, hi), N.math("MULTIPLY", vein, hi * .35)); N.put(b.inputs["Base Color"], N.n("CombineColor", {0: v, 1: v, 2: v})); N.put(b.inputs["Roughness"], N.remap(fine, .3, .7, .55, .85))
+    N.put(b.inputs["Normal"], N.n("Bump", {"Height": N.math("ADD", mid, N.math("ADD", N.math("MULTIPLY", fine, .30), N.math("MULTIPLY", speck, .06))), "Strength": .85, "Distance": .03}))
+    return soak(m, wet) if wet else m
+
+
+def soak(m, height):
+    """Darken and polish whatever lies lower than `height`: stones the last wave has wetted."""
+    N = Nodes(m.node_tree); b = m.node_tree.nodes["Principled BSDF"]; pos = N.n("NewGeometry").outputs["Position"]; z = N.math("ADD", N.n("SeparateXYZ", {0: pos}).outputs[2], N.math("MULTIPLY", N.math("SUBTRACT", N.noise(pos, 1.3, 5), .5), height * .9)); w = N.remap(z, height * .8, height * 1.15, 1, 0)
+    base, rough = b.inputs["Base Color"].links[0].from_socket, b.inputs["Roughness"].links[0].from_socket; N.put(b.inputs["Base Color"], N.n("VectorMath", {0: base, 3: N.math("SUBTRACT", 1.0, N.math("MULTIPLY", w, .52))}, operation="SCALE").outputs[0]); N.put(b.inputs["Roughness"], N.n("Mix", {0: w, 2: rough, 3: .16}).outputs[0]); return m
 
 
 def ice_material():
@@ -107,7 +128,7 @@ def terrain(height, centre, material, snow=None, beach=None, near=.4, far=14000,
     return link(bpy.data.objects.new("land", me))
 
 
-def stones(name, P, size, mat, seed=0, detail=2, flat=.65, jag=.35):
+def stones(name, P, size, mat, seed=0, detail=2, flat=.65, jag=.35, worn=False):
     """Many lumps merged into one mesh. P: (n, 3) resting points; size: (n,)."""
     import bmesh
     r = np.random.default_rng(seed); shapes = []
@@ -126,7 +147,8 @@ def stones(name, P, size, mat, seed=0, detail=2, flat=.65, jag=.35):
     faces = (F[None] + np.arange(n)[:, None, None] * len(V)).reshape(-1, 3)
     me = bpy.data.meshes.new(name); me.vertices.add(n * len(V)); me.vertices.foreach_set("co", B.astype("f").ravel())
     me.loops.add(faces.size); me.loops.foreach_set("vertex_index", faces.astype("i").ravel())
-    me.polygons.add(len(faces)); me.polygons.foreach_set("loop_start", np.arange(0, faces.size, 3, dtype="i")); me.update()
+    me.polygons.add(len(faces)); me.polygons.foreach_set("loop_start", np.arange(0, faces.size, 3, dtype="i")); me.polygons.foreach_set("use_smooth", np.full(len(faces), worn)); me.update()
+    me.attributes.new("tone", "FLOAT", "POINT").data.foreach_set("value", np.repeat(np.random.default_rng(seed + 900).random(n), len(V)).astype("f"))
     me.materials.append(mat)
     return link(bpy.data.objects.new(name, me))
 

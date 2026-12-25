@@ -109,6 +109,7 @@ def surface(sea, t, inside=None, centre=(0, 0), detail=1.0, ahead=None, mat=None
     me.update()
     me.attributes.new("foam", "FLOAT", "POINT").data.foreach_set("value", foam.astype("f").ravel())
     me.attributes.new("rest", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.stack([x, slope, 0 * x], -1).astype("f").ravel())
+    if getattr(sea, "thin", None) is not None and np.size(sea.thin) == n: me.attributes.new("thin", "FLOAT", "POINT").data.foreach_set("value", np.ravel(sea.thin).astype("f"))
     if aged: me.attributes.new("aged", "FLOAT", "POINT").data.foreach_set("value", aged[0].astype("f").ravel())
     me.materials.append(mat or water_material())
     if me.polygons[na * 5].normal.z < 0:

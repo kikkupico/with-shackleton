@@ -43,14 +43,17 @@ PERIOD = 5.6; SPEED = lambda q: 3.4 + .05 * np.maximum(q, 0)       # seconds bet
 
 class Reef(ocean_.Ocean):
     """Swell from astern that rears and breaks on the reef and washes the beach."""
+    land = staticmethod(lambda x, y: ground(x, y))               # a scene that reshapes the beach puts its own here
+
     def __call__(self, x, y, t, spacing=None, lip=True):
         X, Y, Z, foam, f, slope, aged = super().__call__(x, y, t, spacing, lip); k = (np.hypot(x, y) < 130) & (y > -95)
         if k.any():
             a, b = x[k], y[k]; ax = np.abs(a); off = smooth(GAP, GAP + 9, ax) * smooth(80, 50, ax); d = -b - .05 * ax; calm = 1 - .5 * smooth(-4, 14, b); X[k] = a + (X[k] - a) * calm; Y[k] = b + (Y[k] - b) * calm; Z[k] *= calm      # the gap itself stays green
             tall = lambda q: .34 * smooth(95, 35, q) * smooth(-45, -20, q) + 1.2 * off * np.where(q > 1, np.exp(-((q - 1) / 9) ** 2), np.exp(-((q - 1) / 13) ** 2)); white = lambda q: off * smooth(6.5, 0, q) * smooth(-32, -14, q)
             lift, push, fresh, old = ocean_.surf(a, d, t, PERIOD, SPEED, tall, white, 14, 3.6); Z[k] += lift; Y[k] += push
-            e = b - shore(a); wash = smooth(-3.5, .3, e + 2.5 * (fbm(a * .4 + 9, b * .2 + t * .2, 15, 4) - .5) + 1.6 * math.sin(2 * math.pi * t / PERIOD)) * smooth(46, 38, ax)
-            foam[k] = np.maximum(foam[k], np.maximum(fresh, .7 * wash)); aged[k] = np.maximum(aged[k], np.maximum(old, .8 * wash))
+            foam[k] = np.maximum(foam[k], fresh); aged[k] = np.maximum(aged[k], old)
+        self.thin = np.zeros_like(Z); k = (np.abs(x) < 46) & (np.abs(y - shore(x)) < 9)
+        if k.any(): a = x[k]; Z[k], foam[k], aged[k], self.thin[k] = ocean_.swash(a, X[k], Y[k], Z[k], foam[k], aged[k], t, self.land, y[k] - shore(a), -.35 + 1.25 * math.sin(2 * math.pi * t / PERIOD), 5)
         return X, Y, Z, foam, f, slope, aged
 
 
@@ -74,19 +77,19 @@ def cave(rock):
 def build(air, centre, clear=None, near=2, lie=ground):
     """Terrain, reef, stones, tussock and cave. centre: where detail is finest. clear(x, y,
     size): False where a stone would be in the way. lie: the ground, if a scene reshapes it."""
-    rock = L.haze(L.ground_material("cliff", snow=.30, rock=(.012, .085)), 3000, air)
+    rock = L.haze(L.soak(L.ground_material("cliff", snow=.30, rock=(.012, .085)), .30), 3000, air)
     L.terrain(lie, centre, rock, snowy, on_beach, near=near, far=22000, rows=1500, cols=2000, rough=1.9, relief=lambda x, y: (.16 + .84 * smooth(170, 500, np.hypot(x, y))) * (1 - on_beach(x, y)) * smooth(-3, 1, inland(x, y)))
     L.stones("reef", np.column_stack([rx, ry, .30 - .38 * rs]), rs, L.ground_material("reef", snow=-2, rock=(.010, .06)), 5, 5, .85, .6)
-    r = np.random.default_rng(8); STONE = material("stone", .025, .15, .34, 5, .6, .01)
+    r = np.random.default_rng(8); STONE = L.stone_material("stone", .018, .17, .30)
 
     def strew(name, m, lo, hi, s0, s1, detail):
         x = r.uniform(-44, 44, m); s = r.uniform(s0, s1, m); size = np.exp(r.uniform(math.log(lo), math.log(hi), m)); y = shore(x) + s; k = inland(x, y) < .5
         if clear: k &= clear(x, y, size)
-        L.stones(name, np.stack([x, y, lie(x, y) - .15 * size], -1)[k], size[k], STONE, 1 + detail, detail, .8, .12)
+        L.stones(name, np.stack([x, y, lie(x, y) - .15 * size], -1)[k], size[k], STONE, 1 + detail, detail, .8, .12, True)
 
     r2 = np.random.default_rng(12); m = 5200; x = r2.uniform(-46, 46, m); s = 17 + 120 * r2.random(m) ** 1.3; y = shore(x) + s; k = (fbm(x * .09, y * .09, 14, 3) > .44) & (inland(x, y) < -2)      # clumps of tussock grass
     L.stones("tussock", np.stack([x, y, lie(x, y) - .3], -1)[k], np.exp(r2.uniform(math.log(.22), math.log(.62), m))[k], material("tussock", .018, .07, .9, 14, .9, .02), 3, 2, 1.15, .1)
-    strew("cobbles", 9000, .08, .30, -1, 15, 1); strew("boulders", 1500, .28, .95, -3, 14, 3)
+    strew("cobbles", 9000, .08, .30, -1, 15, 2); strew("boulders", 1500, .28, .95, -3, 14, 4)
     cave(rock)
 
 

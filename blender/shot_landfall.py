@@ -21,7 +21,7 @@ from common import *
 A = film.args(argparse.ArgumentParser(), "renders/landfall.exr").parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "../renders/assets.blend")); sc = bpy.context.scene
 WAY = 2.7                                                         # her speed, metres a second
-AIR = .18; ocean = cove.Reef(seed=9, height=1.05, peak=32, wind=math.pi / 2 + .25, white=.006, swell=(.35, 80, -.3)); BRINE = L.haze(ocean_.material_(), 2400, AIR)
+AIR = .18; ocean = cove.Reef(seed=9, height=1.05, peak=32, wind=math.pi / 2 + .25, white=.006, swell=(.35, 80, -.3)); BRINE = L.haze(ocean_.material_(shore=True), 2400, AIR)
 at0 = -17.0; LENGTH = 12; where = lambda t: (.35 * math.sin(t * .35), at0 + WAY * t)
 ride = Ride(ocean, where, LENGTH)
 cove.build(AIR, (0, at0 + 14))
