@@ -1,6 +1,6 @@
 """Point Wild, 24 April 1916, from the James Caird: rowed out through the surf,
 looking back at the men left behind (references/photos/2-farewell.jpg from the
-other side), then round to the open sea. You are Worsley, steering. Real coast.
+other side), then round to the others in the boat, under sail. You are Worsley, steering. Real coast.
 
 blender -b --python blender/shot_farewell.py -- [--width 960] [--samples 48] [--t 0] [--out renders/farewell.exr]"""
 import sys, os, argparse, math, time
@@ -106,12 +106,12 @@ ride = Ride(ocean, lambda t: (-.8 + .02 * t, 11.0 + 1.25 * t), 13); LIVE = []
 
 
 def frame(t, tmp):
-    film.clear(LIVE); M, pitch, roll = ride(t); boat.matrix_world = M; turn = float(smooth(8.9, 11.3, t)); at = M @ (EYE + Vector((-.26 * (1 - turn), .10, .10)))   # leaning out past the mizzen to see them
+    film.clear(LIVE); M, pitch, roll = ride(t); boat.matrix_world = M; turn = float(smooth(4.9, 7.5, t)); at = M @ (EYE + Vector((-.26 * (1 - turn), .10, .10)))   # leaning out past the mizzen to see them
     LIVE.append(S.surface(ocean, t, inside(M), (at.x, at.y), .8, mat=BRINE)); ocean_.tick(t); LIVE.extend(o for o in [ocean_.spatter(ocean, t, crest, 5.6, -26, 26, at)] if o); [m.set(t) for m in crew]
     for m in men: m.set(t)
     boss.set(t); rig.set(t); w = lambda i, r=1.0: wobble(t, i, r)
     cam.location = at
-    cam.rotation_euler = (math.radians(87.5 - 3.5 * turn) + (.25 * pitch) * (1.6 * turn - 1) + .008 * w(6, 1.1), .30 * roll * (1.6 * turn - 1), math.pi - 2.25 * turn + .035 * w(8, .5))
+    cam.rotation_euler = (math.radians(87.5 - 3.5 * turn) + (.25 * pitch) * (1.6 * turn - 1) + .008 * w(6, 1.1), .30 * roll * (1.6 * turn - 1), math.pi - 3.22 * turn + .035 * w(8, .5))
 
 
 L.pale_sky(sc, .40, AIR + .02, .07, sun=(-.5, .55, .5), energy=1.3)
