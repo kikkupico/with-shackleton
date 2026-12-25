@@ -49,7 +49,7 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 - `tools/encode.py`: grades a folder of flat frames into a video
 - `tools/grade.py`: film response, halation and grain; writes 360 metadata into JPEGs
 - `docs/script.md`: the nine scenes, whose place you take in each, and the narration
-- `data/`: real terrain heightmaps, built by `tools/build-dem.py`
+- `data/`: real terrain heightmaps, built by `tools/build-dem.py` (South Georgia) and `tools/build-point-wild.py` (Elephant Island)
 - `references/`: Hurley's photographs, plates and plans from *South*, photographs of giant waves, and two flat AI-generated clips used only as look references
 - `docs/references.md`: what the sources say about each scene, and where the film still differs
 
@@ -61,7 +61,9 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 
 ## Terrain
 
-`data/` holds int16 heightmaps (decimetres, rows north to south) with bounds in JSON, cropped from the Copernicus GLO-30 elevation model (about 30 m) to the South Georgia crossing and Point Wild. To rebuild, download the tiles listed in `tools/build-dem.py` and run it with `tifffile`, `imagecodecs` and `numpy`. The model is from 2011-2015, and South Georgia's glaciers have retreated a long way since 1916.
+`data/` holds int16 heightmaps (decimetres, rows north to south) with bounds in JSON, cropped from the Copernicus GLO-30 elevation model (about 30 m) to the South Georgia crossing. Elephant Island comes from REMA instead, at 2 m around Point Wild, with the low shore outlined from Landsat 8: Copernicus is badly wrong there. To rebuild, download the tiles listed in `tools/build-dem.py` and run it with `tifffile`, `imagecodecs` and `numpy`. The model is from 2011-2015, and South Georgia's glaciers have retreated a long way since 1916.
+
+Point Wild: Reference Elevation Model of Antarctica (REMA) v2.0, Polar Geospatial Center, University of Minnesota, CC BY 4.0, changed by us as described in `tools/build-point-wild.py`.
 
 Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Place positions © OpenStreetMap contributors (ODbL).
 

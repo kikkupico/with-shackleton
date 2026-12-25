@@ -50,14 +50,14 @@ def new(name):
     return m, Nodes(m.node_tree), m.node_tree.nodes["Principled BSDF"]
 
 
-def ground_material(name="ground", snow=.5, beach=0.0, rock=(.025, .13)):
+def ground_material(name="ground", snow=.5, beach=0.0, rock=(.025, .13), dip=(.35, .2, 0)):
     """Rock and scree with snow lying on gentle slopes. The `snow` vertex
-    attribute adds or removes snow; `beach` ground becomes wet shingle."""
+    attribute adds or removes snow; `beach` ground becomes wet shingle. dip: the tilt of the rock's layers."""
     m, N, b = new(name)
     P = N.n("NewGeometry"); pos = P.outputs["Position"]; up = N.n("SeparateXYZ", {0: P.outputs["Normal"]}).outputs[2]
     bias = N.n("Attribute", attribute_name="snow").outputs["Fac"]; shingle = N.n("Attribute", attribute_name="beach").outputs["Fac"]
     n1, n2, n3 = N.noise(pos, .018, 9, .4), N.noise(pos, .16, 9, .3), N.noise(pos, 2.2, 8)
-    strata = N.noise(N.n("Mapping", {"Vector": pos, "Rotation": (.35, .2, 0), "Scale": (.02, .02, .5)}), 1.0, 7, .6)
+    strata = N.noise(N.n("Mapping", {"Vector": pos, "Rotation": dip, "Scale": (.02, .02, .5)}), 1.0, 7, .6)
     r = N.remap(N.math("ADD", N.math("MULTIPLY", strata, .5), N.math("MULTIPLY", N.math("ADD", n2, n3), .25)), .36, .62, rock[0], rock[1])
     # Shingle in two sizes, the small lying in the gaps of the large; rounded, grained, dark between.
     warp = N.n("VectorMath", {0: pos, 1: N.n("VectorMath", {0: N.n("TexNoise", {"Vector": pos, "Scale": 14, "Detail": 4}).outputs["Color"], 3: .05}, operation="SCALE").outputs[0]}, operation="ADD").outputs[0]

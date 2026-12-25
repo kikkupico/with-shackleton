@@ -6,7 +6,7 @@ Usage (Python with tifffile + imagecodecs + numpy):
 Tiles (public, no key):
     https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_<TILE>_DEM/Copernicus_DSM_COG_10_<TILE>_DEM.tif
     South Georgia: S55_00_W038_00, S55_00_W037_00
-    Elephant Island: S62_00_W055_00
+Elephant Island is built by build-point-wild.py: this survey is badly wrong there.
 
 Each region becomes <name>.bin (little-endian int16, decimetres, rows north to
 south) and <name>.json (bounds and size). The sea in GLO-30 is flat at about
@@ -23,8 +23,6 @@ import tifffile
 REGIONS = {
     # The crossing, from King Haakon Bay (west) to Stromness Bay (east).
     "south-georgia": {"tiles": ["S55_00_W038_00", "S55_00_W037_00"], "lat": (-54.27, -54.04), "lon": (-37.55, -36.62)},
-    # Point Wild and the north coast of Elephant Island.
-    "elephant-island": {"tiles": ["S62_00_W055_00"], "lat": (-61.20, -61.03), "lon": (-55.00, -54.62)},
 }
 
 

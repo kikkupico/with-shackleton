@@ -19,7 +19,7 @@ from common import *
 
 A = film.args(argparse.ArgumentParser(), "renders/farewell.exr").parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "../renders/assets.blend")); sc = bpy.context.scene
-real = Ground("elephant-island", -61.0978, -54.8654, 20)
+real = Ground("elephant-island", -61.10036, -54.85913, 87, "point-wild")     # the east side of the spit, looking out as Hurley did
 
 
 def shore(x): return -4 + 2.5 * np.sin(x * .07 + 1) + 3 * (fbm(x * .06 + 20, x * 0 + 4, 3, 3) - .5)
@@ -36,10 +36,23 @@ def ground(x, y):
 on_beach = lambda x, y: smooth(60, 40, np.abs(x)) * smooth(40, 25, shore(x) - y)
 
 
+def steep(x, y, e=5.0): return np.hypot(real(x + e, y) - real(x - e, y), real(x, y + e) - real(x, y - e)) / (2 * e)
+
+
+def glacier(x, y):
+    """The ice west of the headland, down to its cliffs in the bay."""
+    b = math.radians(87); e, n = 338 + x * math.cos(b) + y * math.sin(b), -285 - x * math.sin(b) + y * math.cos(b)      # metres east and north, as in tools/build-point-wild.py
+    return smooth(285, 235, e + (n + 700) * .12) * smooth(-520, -440, e) * smooth(-560, -610, n)
+
+
 def snowy(x, y, z):
-    s = shore(x) - y; b = on_beach(x, y)
+    """Snow cannot lie on the cliffs, only on their ledges and in their gullies:
+    Hurley's picture of this peak (south/053) is black rock, streaked."""
+    s = shore(x) - y; b = on_beach(x, y); ice = glacier(x, y); n = lambda f, k: fbm(x * f, y * f, k, 4) - .5
+    hold = np.clip(smooth(1.35, .60, steep(x, y) + .5 * n(.03, 9)) + np.clip((real(x, y) - z) * .10, -.35, .45), 0, 1)
     lying = -1.5 + 1.45 * smooth(6, 12.5, s + 5 * (fbm(x * .35 + 7, y * .35 + 7, 8, 4) - .5))
-    return np.where(z < 2.5, -3, .48 + .25 * smooth(10, 60, z)) * (1 - b) + b * lying
+    k = (.48 + .25 * smooth(10, 60, z) - 1.15 * (1 - hold)) * (1 - ice) + 1.9 * ice
+    return np.where(z < 2.4 + 2.2 * n(.09, 4), np.where(ice > .5, .2, -3), k - .5 * smooth(9, 5, z) * smooth(-.05, .2, n(.12, 6))) * (1 - b) + b * lying
 
 
 IN = lambda q: 1.5 + .13 * np.maximum(q, 0)                      # how fast the breakers come in, by distance out
@@ -72,20 +85,23 @@ class Shore(ocean_.Ocean):
 AIR = .50
 eye = Vector((-.8, -16.0, 0))                                   # middle of the beach: where the ground is finest
 ocean = Shore(seed=4, height=.85, peak=26, wind=-math.pi / 2 - .5, white=.0008, swell=(.35, 70, .4)); BRINE = L.haze(ocean_.material_(shore=True), 2600, AIR)
-gm = L.haze(L.soak(L.ground_material(snow=.42), .26), 3200, AIR)
-L.terrain(ground, (eye.x, eye.y), gm, snowy, on_beach, rows=2000, cols=2600, rough=1.7)
+gm = L.haze(L.soak(L.ground_material(snow=.42, rock=(.012, .115), dip=(.95, .45, 0)), .26), 6500, AIR)
+L.terrain(ground, (eye.x, eye.y), gm, snowy, on_beach, rows=2000, cols=2600, rough=1.25)
 
 r = np.random.default_rng(8)
-def scatter(n, x0, x1, s0, s1, lo, hi, sink=0.0):
-    x = r.uniform(x0, x1, n); s = r.uniform(s0, s1, n); y = shore(x) - s; z = ground(x, y)
+def scatter(n, x0, x1, s0, s1, lo, hi, sink=0.0, clear=0):
+    """clear: leave the middle of the beach, this far each way, to the men"""
+    x = r.uniform(x0, x1, n); x = np.where(np.abs(x) < clear, np.sign(x) * (clear + np.abs(x) / clear * (x1 - clear)), x); s = r.uniform(s0, s1, n); y = shore(x) - s; z = ground(x, y)
     size = np.exp(r.uniform(math.log(lo), math.log(hi), n)); return np.stack([x, y, z - sink * size], -1), size
 stone = L.stone_material("stone", .012, .13, .26); ice = L.ice_material()
 L.stones("shingle", *scatter(22000, -16, 16, -1.5, 12, .012, .06), stone, 1, 2, worn=True)
 L.stones("cobbles", *scatter(1400, -20, 20, -2, 14, .05, .20), stone, 2, 3, worn=True)
+L.stones("boulders", *scatter(420, -120, 120, 14, 85, .18, 1.1, .25, 17), stone, 9, 4, .7, .5)
+L.stones("strand", *scatter(9000, -75, 75, -1.5, 14, .06, .22, 0, 19), stone, 10, 2, worn=True)
 L.stones("brash", *scatter(260, -18, 18, 1.5, 15, .05, .24), ice, 3, 2, .7)
 L.stones("ice blocks", *scatter(90, -18, 18, 10, 17, .18, .55, .15), ice, 4, 4, .6, .45)
-R = np.array([(17, 9, .2, 3.4), (22, 13, .3, 4.2), (14.5, 5.5, -.2, 1.5), (19, 3, -.1, 2.0), (6, 17, -.35, 1.3), (-3.5, 9, -.5, 1.1), (-15, 26, -.3, 1.9), (12, 30, -.4, 1.6), (30, 24, .2, 5.0)])
-L.stones("reef", np.column_stack([R[:, 0], shore(R[:, 0]) + R[:, 1], R[:, 2]]), R[:, 3], L.ground_material("reef", snow=.12), 5, 5, .5, .5)
+R = np.array([(12.5, 18, .1, 3.2), (17.5, 17, .25, 4.6), (14.5, 5.5, -.2, 1.5), (19, 3, -.1, 2.0), (6, 17, -.35, 1.3), (-3.5, 9, -.5, 1.1), (-15, 26, -.3, 1.9), (12, 30, -.4, 1.6), (30, 24, .2, 5.0)])
+L.stones("reef", np.column_stack([R[:, 0], shore(R[:, 0]) + R[:, 1], R[:, 2]]), R[:, 3], L.ground_material("reef", snow=.12), 5, 5, .75, .5)
 B = np.array([(-95, 420, 16), (-230, 900, 34), (40, 1500, 42), (-20, 700, 9)], float)
 L.stones("bergs", np.column_stack([B[:, 0], B[:, 1], B[:, 2] * -.1]), B[:, 2], L.haze(L.ice_material(), 2600, AIR), 6, 4, .45, .5)
 

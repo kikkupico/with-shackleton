@@ -10,9 +10,23 @@ The film is grounded in these. Each scene lists what the record says, and where 
 | Worsley, *Shackleton's Boat Journey* (Birlinn ebook, 2012, ISBN 9780857905468) | The viewer's own account of every scene. Written years later, and it disagrees with *South* in places | Bought copy, kept out of this repository. Facts only, in our words. Worsley died in 1943, so his text should be free in the EU and UK; it may be protected in the USA. Check before quoting him in the film |
 | Hurley's photographs, `references/photos/` | Faces, clothes, boat, beach | Listed as public domain by Wikimedia Commons (see README) |
 | Large waves photographed from ships, `references/waves/` | How a wave of this size is shaped | NOAA photographs (US government) and one State Library Victoria print, all listed as public domain by Wikimedia Commons |
+| [REMA](https://www.pgc.umn.edu/data/rema/) v2.0, Polar Geospatial Center | The ground at Point Wild | CC BY 4.0: must be credited in the film |
+| [Landsat 8 picture of Elephant Island](https://commons.wikimedia.org/wiki/File:Elephant_Island_by_Landsat_8.jpeg) | The outline of the spit and rocks | Public domain |
 | Modern photographs of [Point Wild](https://commons.wikimedia.org/wiki/Category:Point_Wild) | The shape of the rocks and the ridge | Creative Commons, so linked and not copied here |
 
 Hurley died in 1962. His photographs are public domain in Australia and, where published before 1931, in the USA. Much of the EU protects them until the end of 2032. We use them to look at, not in the film; showing one on screen in the EU would need checking first.
+
+## Photographs matched to our ground
+
+The skyline of each photograph was traced, and our ground searched for the camera that best reproduces it. Pictures are 1280 wide; the miss is the typical distance between the two skylines. The modern photographs are Creative Commons, so linked and not copied here.
+
+| Photograph | Camera (lat, lon, looking) | Miss |
+|---|---|---|
+| [Stromness beach, SeMo-151](https://commons.wikimedia.org/wiki/File:SeMo-151_(49435333301).jpg) | -54.1569, -36.7100, 212° | 5 px |
+| [Stromness valley, 9SC9245](https://commons.wikimedia.org/wiki/File:2024_Stromness_-_by_2eight_-_9SC9245.jpg) | -54.1529, -36.7212, 127° | 3 px |
+| [First Glimpse](https://commons.wikimedia.org/wiki/File:First_Glimpse_(199561135).jpeg) | -54.1516, -36.7429, 112° | 11 px, camera held near its GPS tag |
+| [Point Wild, 6019044525](https://commons.wikimedia.org/wiki/File:Point_Wild,_Elephant_Island_(6019044525).jpg) | -61.0993, -54.8668, 135° | 12 px, upper mountain only |
+| `photos/2`, the farewell | -61.1003, -54.8596, 87° | placed by eye from the outlines |
 
 Not used: Worsley's *Endurance* (1931). No free, lawful copy was found online.
 
@@ -24,7 +38,9 @@ Not used: Worsley's *Endurance* (1931). No free, lawful copy was found online.
 - `photos/2`: breakers seen from the land curl towards the beach. From the boat we see their backs.
 - **Ours:** all three sails, the yoke lines and the pennant, shaped after `south/056`.
 - **Ours:** the men wear loose belted smocks, knitted helmets, caps and hoods, after the group photograph on Elephant Island (`south/073`) and the launch and farewell pictures.
-- **Still differs:** there are fewer low rocks around the spit than in the photographs.
+- **The place** is now the real one. The Copernicus height map is badly wrong on this coast, so the ground comes from REMA (2 m), with the spit, the headland's foot and the rock tower outlined from Landsat 8. Their heights are judged from photographs.
+- `photos/2` was taken from the east side of the spit, looking about east. `photos/1` fits the same beach, looking north past the tip.
+- **Still differs:** Hurley's far coast looks lower than the survey says, perhaps because haze or cloud hides the tops. The cliffs show level bands where the real rock slants. In `photos/2` the men stand closer together and throw their arms higher.
 **Worsley adds:**
 - They left at 12.30 p.m. in sunshine, with a fresh west wind and a sparkling sea. The surf had dropped to a moderate surge after a week of heavy breakers, then rose a little.
 - They set sail, then let go the mooring line. She heeled a little and made nearly three knots. No rowing until they met the ice two hours later.
@@ -92,6 +108,7 @@ Not used: Worsley's *Endurance* (1931). No free, lawful copy was found online.
 - At the waterfall, 25 or 30 ft, Crean was lowered first, then Shackleton went, and Worsley came last. (*South*)
 - No public-domain photograph of the station in 1916 has been found yet.
 **Worsley adds:**
+- **Ours, checked against modern photographs:** the mountains and bay line up. The real slopes have level bands of rock above smooth fans of loose stone, where ours are speckled. Two of our sheds look too big and too near the beach.
 - At 1.15 p.m. they stood on a summit he puts at 3,000 ft. Cloudy, moderate southerly wind. Two whalers were steaming across the bay, tiny as insects, and part of the station was in view. He yelled and waved; nobody saw.
 - The waterfall: he says about 50 ft, and the order Shackleton, Crean, Worsley last. *South* has Crean first. Both put Worsley last. The script now only mentions the fall.
 - The rope was not tied to a boulder. It was laid over a bulge in the rock with the end stamped into a hollow, and it jammed.

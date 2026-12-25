@@ -1,0 +1,10 @@
+{
+ "source": "REMA v2.0 2 m mosaic (Polar Geospatial Center, CC BY 4.0); low shore from Landsat 8, tools/build-point-wild.py",
+ "width": 1100,
+ "height": 950,
+ "scale": 0.1,
+ "west": -54.87837875041802,
+ "east": -54.83758839196139,
+ "north": -61.09331207252491,
+ "south": -61.11036619693026
+}
