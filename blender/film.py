@@ -22,7 +22,7 @@ def shoot(A, frame):
         cam.data.type = "PANO"; cam.data.panorama_type = "EQUIRECTANGULAR"; cam.rotation_mode = "XYZ"; cam.rotation_euler = (math.pi / 2, 0, cam["ahead"])
     sc.render.image_settings.file_format = "OPEN_EXR"; sc.render.image_settings.color_depth = "16"
     if A.frames: os.makedirs(A.out, exist_ok=True)
-    jobs = [(i / FPS, os.path.join(A.out, f"{i:04d}.exr")) for i in (map(int, A.frames.split(",")) if "," in A.frames else range(*map(int, A.frames.split(":"))))] if A.frames else [(A.t, A.out)]
+    jobs = [(i / FPS, os.path.join(A.out, f"{i:04d}.exr")) for i in ((int(f) for f in A.frames.split(",") if f) if "," in A.frames else range(*map(int, A.frames.split(":"))))] if A.frames else [(A.t, A.out)]
     mode = cam.rotation_mode
     for t, out in jobs:
         out = os.path.abspath(out)

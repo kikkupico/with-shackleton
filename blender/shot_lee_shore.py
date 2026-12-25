@@ -198,10 +198,13 @@ def plumes(t):
     return (S.points("plumes", np.concatenate(P), np.concatenate(R)) if P and sum(map(len, P)) else None), C
 
 
+SLOP = ocean_.material_()
+
+
 def bilge(t, M, pitch, roll):
     """The water he is bailing: it stays level while she tips."""
     hw, y0, y1 = COCKPIT; X, Y = np.meshgrid(np.linspace(-hw, hw, 60), np.linspace(y0, y1, 80), indexing="ij"); Z = .16 - math.tan(pitch * .7) * (Y - (y0 + y1) / 2) + math.tan(roll * .7) * X + .025 * np.sin(5.5 * t + 3 * Y) + .02 * np.sin(7.3 * t + 5 * X) + .03 * (fbm(X * 4 + t * 1.5 + 9, Y * 4 + 9, 3, 4) - .5)
-    ob = S.mesh("bilge", np.stack([X, Y, np.clip(Z, -.12, .7)], -1).reshape(-1, 3), S.grid_faces(60, 80), ocean_.material_(), True); ob.matrix_world = M; f = np.clip(.8 * (fbm(X * 2.2 + 20 + .5 * t, Y * 2.2 + 20 - .8 * t, 4, 4) - .42), 0, 1)
+    ob = S.mesh("bilge", np.stack([X, Y, np.clip(Z, -.12, .7)], -1).reshape(-1, 3), S.grid_faces(60, 80), SLOP, True); ob.matrix_world = M; f = np.clip(.8 * (fbm(X * 2.2 + 20 + .5 * t, Y * 2.2 + 20 - .8 * t, 4, 4) - .42), 0, 1)
     ob.data.attributes.new("foam", "FLOAT", "POINT").data.foreach_set("value", f.astype("f").ravel()); ob.data.attributes.new("rest", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", np.stack([X * 4 + .6 * t, Y * 4 - .9 * t, 0 * X], -1).astype("f").ravel()); return ob
 
 

@@ -1,5 +1,6 @@
 """Join a 360 video with its ambisonic sound, marked so players and YouTube know what they are:
 python3 tools/pack360.py silent.mp4 ambix.wav out.mov [out.html]
+("-" instead of ambix.wav: no sound)
 
 The picture is tagged as a full sphere (both the older XML tag and the newer sv3d box), the
 four sound channels as first-order AmbiX (SA3D). Sound stays uncompressed: AAC would treat
@@ -40,7 +41,8 @@ def edit(b, video=None):
 
 if __name__ == "__main__":
     src, wav, dst, *page = sys.argv[1:]; tmp = dst + ".tmp.mov"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-i", wav, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "pcm_s16le", "-shortest", tmp], check=True)
+    sound = [] if wav == "-" else ["-i", wav, "-map", "0:v", "-map", "1:a", "-c:a", "pcm_s16le", "-shortest"]
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, *sound, "-c:v", "copy", tmp], check=True)
     with open(tmp, "rb") as f, open(dst, "wb") as g:
         while head := f.read(8):
             n, kind = struct.unpack(">I4s", head); wide = f.read(8) if n == 1 else b""; left = (struct.unpack(">Q", wide)[0] - 16) if wide else n - 8
