@@ -125,7 +125,7 @@ From Worsley, *Shackleton's Boat Journey*, in our own words:
 - Crean cooked, first lighting the Primus at daylight. He and Worsley sat back to side and jammed it between their feet; a third man helped steady the pot. Reindeer hair from the moulting bags choked the burner and got into the food.
 - Everything inside was wet; ice formed on the inside too. Faces and hands were black with soot and blubber.
 - **Our choices:** your place is the third man's (McCarthy). The stowed sail, kit bags and hanging socks are guesses. Box lids and sledge runners under the canvas are recorded.
-- **Still differs:** our cooks wear mittens; the hands were bare.
+- **Still differs:** the hoosh is stirred with a plain spoon and ladled off screen; nobody is seen filling the mugs.
 
 ## The replica at sea
 

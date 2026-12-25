@@ -210,3 +210,34 @@ def hail(cuts, high=.95):
         hands[s] = M.gauss(a + v * (1 - up) + aim * long * (high - .16 * (1 - np.clip(full, .5, 1))) * up, .8)
         poles[s] = M.gauss(e - a - v * ((e - a) * v).sum(1, keepdims=True) / (v * v).sum(1, keepdims=True), 1.5) + [k * .06, .03, 0]
     return P, M.reach(P, R, hands, None, poles)
+
+
+# ---- under the canvas ----------------------------------------------------------
+TURN_ = 1.40; MESS = .60                                                       # from each man's hips to the stove between them
+POT = (.225, .425, .130)                                         # the pot: bottom and rim above the boxes they sit on, radius
+mess_at = lambda place: ((-MESS if place == 0 else MESS, -.15), (-math.pi / 2 if place == 0 else math.pi / 2))     # in the boat: Crean to port, Worsley to starboard
+
+
+def mess(place, n=600):
+    """Cooking hoosh: backs against the boat's sides, the Primus jammed between their feet.
+    0: Crean stirs, stops, stares, fishes out a fistful of reindeer hair, squeezes it, throws
+    it away, stirs again; then drinks. 1: Worsley steadies the pot, watches that, and drinks."""
+    t = np.arange(n) / 24; z = 0 * t; on = lambda a, b, c, d: smooth(a, b, t) * smooth(d, c, t); vec = lambda x, y, q: np.stack([x + z, y + z, q + z], 1); s0 = 4.2 * place + 1; roll = .05 * wob(t, 2, .8)      # both give to the same roll of the boat, one forward as the other goes back
+    lean = roll * (1 if place == 0 else -1); hips = np.stack([.012 * wob(t, s0, .6), .010 * wob(t, s0 + 2, .7), .195 + z], 1); drink_ = on(18.2, 19.6, 30, 31) if place == 0 else on(16.4, 17.8, 30, 31); sip = drink_ * (.5 + .5 * np.sin((t - 17) * 1.5 + 2 * place)) ** .7
+    stare = on(7.0, 7.4, 9.3, 9.9) * (place == 0); near = on(8.0, 8.5, 12.6, 13.6) * (.45 if place else .2)
+    P, R = base(n, hips, -.06 + .4 * lean, -.80 - .5 * lean - .10 * stare - .10 * near + .10 * drink_ + .02 * np.sin(2 * math.pi * t / 3.3 + s0), .22 - .12 * stare + .18 * sip + .04 * wob(t, s0 + 3, .6), 1.0); up = on(10.6, 11.2, 12.6, 13.4) if place else on(13.6, 14.3, 15.8, 16.6)
+    twist(R, "Spine1", z=.06 * wob(t, s0 + 5, .5)); twist(R, "Head", x=.34 * up, z=.06 * wob(t, s0 + 6, .5) + (.35 if place == 0 else -.35) * on(14.6, 15.3, 16.2, 17.0)); lips = mouth(P, R); side = 1 if place == 0 else -1
+    if place == 0:
+        a = 2 * math.pi * (t * .62 + .05 * wob(t, 8, .8)); go = 1 - on(6.6, 7.0, 13.4, 14.0); go = go * smooth(17.6, 17.0, t); stir = np.stack([.035 + .050 * np.cos(a) * go, MESS - .055 + .040 * np.sin(a) * go, .625 + .010 * np.sin(a + 1) * go], 1)
+        rim = vec(-.140, MESS - .195, .430); dip = vec(-.03, MESS - .10, .47); fist = np.stack([-.10 + .010 * np.sin(t * 9), MESS - .15 + z, .61 + .012 * np.sin(t * 13)], 1); fling = vec(-.44, .42, .56); left = rim.copy()
+        for q, (b0, b1) in ((dip, (7.95, 8.35)), (fist, (8.7, 9.2)), (fling, (11.9, 12.25)), (rim, (12.9, 13.7))): w = smooth(b0, b1, t)[:, None]; left = left * (1 - w) + q * w
+        rest = vec(.30, .26, .17); w = smooth(17.0, 17.8, t)[:, None]; right = stir * (1 - w) + rest * w + [.10, -.16, .10] * (4 * w * (1 - w))
+    else:
+        hold = lambda k: np.stack([k * .158 + .006 * wob(t, 4, 1.1), MESS - .085 + .006 * wob(t, 7, 1.0), .335 + z], 1); left = hold(-1); rest = vec(.30, .26, .17); w = smooth(15.2, 16.0, t)[:, None]; right = hold(1) * (1 - w) + rest * w + [.09, -.06, .03] * (4 * w * (1 - w))
+    cup = lips + np.stack([.075 + z, .015 - .01 * sip, -.085 - .055 * (1 - sip)], 1); w = drink_[:, None]; right = right * (1 - w) + cup * w + [.05, -.03, .06] * (4 * w * (1 - w)); w = smooth(19.0, 20.2, t)[:, None]; left = left * (1 - w) + (cup + [-.15, .005, .0]) * w + [-.10, -.10, .06] * (4 * w * (1 - w))
+    feet = {q: vec(k * .105, MESS - .245, .095) for q, k in (("Left", -1), ("Right", 1))}
+    R = M.reach(P, R, {"Left": M.gauss(left, 1.6), "Right": M.gauss(right, 1.6)}, feet, {"Left": (-.8, -.3, -.5), "Right": (.8, -.3, -.5)}, {"Left": (-.85, .1, 1), "Right": (.85, .1, 1)}, np.full(n, .55))
+    if place == 1:                                               # palms along the sides of the pot, not into it
+        _, G = M.BONES.fk(P, R)
+        for s, k, off in (("Left", -1, smooth(19.5, 20.2, t)), ("Right", 1, smooth(15.6, 16.2, t))): g = G[:, J[s + "ForeArm"]]; R[:, J[s + "Hand"]] = np.swapaxes(g, -1, -2) @ M.rot("Z", -k * TURN_ * (1 - off)) @ g @ R[:, J[s + "Hand"]]
+    return P, R

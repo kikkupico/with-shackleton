@@ -14,11 +14,11 @@ FONT = "/System/Library/Fonts/Supplemental/Georgia.ttf"
 # For each line of the scene: (frame) of a flat picture, or (frame, yaw, pitch) looking that way out of a full circle.
 SHOTS = {                                                        # several pictures for a line: the first with the words, the rest in silence
     1: ("farewell", [[40], [(60, 180, -8), (60, 150, -20)], [(60, -4, 0), 130, 236]]),
-    2: ("canvas", [[(72, 0, -12), (72, 180, -8)], [72, 215, 352], [492, (492, 0, 6)]]),
+    2: ("canvas", [[(72, 0, -12), (72, 180, -8)], [72, 212, 352], [492, (492, 0, 6)]]),
     3: ("wave", [[(112, 0, 0), (150, 0, 0)], [(200, 0, 5), (250, 0, 12)], [(275, 0, 10), (300, 0, 0), (330, 0, -10), (369, 0, 0)]]),
     5: ("landfall", [[40, 170, 280], [("landing", 220), ("landing", 400), ("landing", 500, 180, 5)], [("landing", 500, 90, 0)]]),
     6: ("slide", [[(60, 180, 0), 8], [(60, 90, 0), (60, 0, 10)], [8, 110, 240]]),
-    7: ("stromness", [[40, (100, 90, 0)], [(100, 0, 0)], [180], [180, 40]]),
+    7: ("stromness", [[40, (100, 90, 0)], [(100, 0, 0), 180]]),
 }
 SILENT = 4.0                                                     # seconds for a picture without words
 
@@ -65,8 +65,8 @@ def main():
         L = block.split("\n"); n, title = L[0].split(". ", 1); n = int(n); when = next((l.strip("*") for l in L if l.startswith("*") and not l.startswith("**")), ""); lines = [re.sub(r"\*", "", l[2:]) for l in L if l.startswith("- ")]
         slides.append((card(f"{n}. {title}", when), 2.5)); shots = SHOTS.get(n); start = len(slides)
         for k, l in enumerate(lines):
-            for q, shot in enumerate(shots[1][k]):
-                im = picture(A.pictures, shots[0], shot); sheet.append((n, title, im.copy())); slides.append((caption(im, l if q == 0 else "", f"{n}. {title}"), max(3.5, len(l.split()) / PACE + PAUSE) if q == 0 else SILENT))
+            for q, shot in enumerate(shots[1][k] if shots else [None]):
+                im = picture(A.pictures, shots[0], shot) if shots else card("[ not built yet ]", title); sheet.append((n, title, im.copy())); slides.append((caption(im, l if q == 0 else "", f"{n}. {title}"), max(3.5, len(l.split()) / PACE + PAUSE) if q == 0 else SILENT))
         print(f"{n}. {title}: {sum(s for _, s in slides[start:]):.0f} s", flush=True)
     end = [l.strip("*") for l in open(os.path.join(HERE, "../docs/script.md")).read().split("## Closing note")[1].split("\n") if l.startswith("*")]
     for l in end: slides.append((card("", l), len(l.split()) / PACE + 2.5))

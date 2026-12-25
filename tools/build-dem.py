@@ -5,7 +5,7 @@ Usage (Python with tifffile + imagecodecs + numpy):
 
 Tiles (public, no key):
     https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_<TILE>_DEM/Copernicus_DSM_COG_10_<TILE>_DEM.tif
-    South Georgia: S55_00_W038_00, S55_00_W037_00
+    South Georgia: S55_00_W038_00, S55_00_W037_00; Annenkov Island: S55_00_W038_00
 Elephant Island is built by build-point-wild.py: this survey is badly wrong there.
 
 Each region becomes <name>.bin (little-endian int16, decimetres, rows north to
@@ -23,6 +23,8 @@ import tifffile
 REGIONS = {
     # The crossing, from King Haakon Bay (west) to Stromness Bay (east).
     "south-georgia": {"tiles": ["S55_00_W038_00", "S55_00_W037_00"], "lat": (-54.27, -54.04), "lon": (-37.55, -36.62)},
+    # The island they nearly struck on the night of 9 May.
+    "annenkov": {"tiles": ["S55_00_W038_00"], "lat": (-54.53, -54.44), "lon": (-37.12, -36.90)},
 }
 
 
@@ -65,6 +67,8 @@ def main(src, out):
     src, out = Path(src), Path(out)
     out.mkdir(parents=True, exist_ok=True)
     for name, r in REGIONS.items():
+        if not all((src / f"Copernicus_DSM_COG_10_{t}_DEM.tif").exists() for t in r["tiles"]):
+            print(name, "skipped: tiles missing"); continue
         dem, lon0, lat0, sx, sy = mosaic(src, r["tiles"])
         c0 = int(round((r["lon"][0] - lon0) / sx)); c1 = int(round((r["lon"][1] - lon0) / sx))
         r0 = int(round((lat0 - r["lat"][1]) / sy)); r1 = int(round((lat0 - r["lat"][0]) / sy))
