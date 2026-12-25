@@ -5,10 +5,10 @@ import numpy as np
 from common import *
 
 
-def haze(m, length, value):
-    """Fade a material into the air with distance (cheap stand-in for real fog)."""
+def haze(m, length, value, clear=0):
+    """Fade a material into the air with distance (cheap stand-in for real fog), beyond `clear` metres."""
     t = m.node_tree; out = next(n for n in t.nodes if n.type == "OUTPUT_MATERIAL"); src = out.inputs["Surface"].links[0].from_socket
-    N = Nodes(t); d = N.n("CameraData").outputs["View Distance"]
+    N = Nodes(t); d = N.n("CameraData").outputs["View Distance"]; d = N.math("MAXIMUM", N.math("SUBTRACT", d, clear), 0) if clear else d
     k = N.math("SUBTRACT", 1.0, N.math("EXPONENT", N.math("DIVIDE", d, -float(length))))
     e = N.n("Emission", {"Color": (value,) * 3 + (1,)})
     N.put(out.inputs["Surface"], N.n("MixShader", {0: k, 1: src, 2: e.outputs[0]}))
@@ -50,9 +50,11 @@ def new(name):
     return m, Nodes(m.node_tree), m.node_tree.nodes["Principled BSDF"]
 
 
-def ground_material(name="ground", snow=.5, beach=0.0, rock=(.025, .13), dip=(.35, .2, 0)):
+def ground_material(name="ground", snow=.5, beach=0.0, rock=(.025, .13), dip=(.35, .2, 0), crag=0.0):
     """Rock and scree with snow lying on gentle slopes. The `snow` vertex
-    attribute adds or removes snow; `beach` ground becomes wet shingle. dip: the tilt of the rock's layers."""
+    attribute adds or removes snow; `beach` ground becomes wet shingle. dip: the tilt of the rock's layers.
+    crag: broken, bedded rock in relief, for cliffs seen from afar; it also reads the `scree`
+    attribute, where loose stone lies smooth, streaked downhill."""
     m, N, b = new(name)
     P = N.n("NewGeometry"); pos = P.outputs["Position"]; up = N.n("SeparateXYZ", {0: P.outputs["Normal"]}).outputs[2]
     bias = N.n("Attribute", attribute_name="snow").outputs["Fac"]; shingle = N.n("Attribute", attribute_name="beach").outputs["Fac"]
@@ -65,13 +67,24 @@ def ground_material(name="ground", snow=.5, beach=0.0, rock=(.025, .13), dip=(.3
         c = N.n("TexVoronoi", {"Vector": warp, "Scale": scale}); return N.n("SeparateColor", {0: c.outputs["Color"]}).outputs[0], N.remap(c.outputs["Distance"], .12, .62, 1, 0)
     (t1, d1), (t2, d2) = pebbles(13), pebbles(41); big = N.remap(N.math("ADD", d1, N.math("MULTIPLY", N.math("SUBTRACT", t1, .5), .7)), .38, .50); dome = N.n("Mix", {0: big, 2: N.math("MULTIPLY", d2, .35), 3: N.math("ADD", .35, d1)}).outputs[0]; ps = N.n("Mix", {0: big, 2: t2, 3: t1}).outputs[0]
     grit = N.remap(N.noise(pos, 60, 6), .3, .7, .65, 1.2); r = N.n("Mix", {0: shingle, 2: r, 3: N.math("MULTIPLY", N.math("MULTIPLY", N.remap(ps, 0, 1, .025, .13), grit), N.remap(dome, .02, .30, .25, 1))}).outputs[0]
+    if crag:
+        bed = N.n("Mapping", {"Vector": pos, "Rotation": dip}).outputs[0]; flat = lambda a, c: N.n("Mapping", {"Vector": bed, "Scale": (a, a, c)}).outputs[0]
+        mid = lambda v: N.math("SUBTRACT", v, .5); mul = lambda a, c: N.math("MULTIPLY", a, c); add = lambda a, c: N.math("ADD", a, c)
+        slab, beds, thin, mass = N.noise(flat(.005, .012), 1.0, 5, .8, .5), N.noise(flat(.012, .11), 1.0, 9, .5, .62), N.noise(flat(.07, .75), 1.0, 7, .4, .6), N.noise(bed, .022, 12, .7, .62)
+        block = N.n("TexVoronoi", {"Vector": N.n("VectorMath", {0: flat(.035, .10), 1: N.n("VectorMath", {0: N.n("TexNoise", {"Vector": bed, "Scale": .05, "Detail": 5}).outputs["Color"], 3: .8}, operation="SCALE").outputs[0]}, operation="ADD").outputs[0], "Scale": 1.0}, feature="DISTANCE_TO_EDGE").outputs[0]
+        joint = N.remap(block, 0, .10); loose = N.n("Attribute", attribute_name="scree").outputs["Fac"]; hard = N.math("SUBTRACT", 1.0, loose)
+        cut = add(add(add(mul(mid(slab), 85), mul(mid(beds), 17)), mul(mid(thin), 3.2)), add(mul(mid(mass), 26), mul(joint, 2.2)))      # metres in and out of the face
+        run = N.noise(N.n("Mapping", {"Vector": pos, "Scale": (.10, .10, .008)}).outputs[0], 1.0, 8, .3)      # what has rolled down
+        shade = mul(N.remap(add(mul(slab, .35), add(mul(beds, .25), add(mul(mass, .25), mul(thin, .15)))), .40, .60, .12, 1.45), N.remap(joint, 0, 1, .45, 1))
+        r = N.n("Mix", {0: loose, 2: mul(r, shade), 3: mul(N.remap(run, .3, .7, .62, 1.0), rock[1])}).outputs[0]
+        ledge = N.math("ADD", mul(hard, add(mul(mid(beds), -2.2), mul(mid(thin), -1.1))), mul(loose, mul(mid(run), 1.6))); bias = N.math("ADD", bias, mul(ledge, crag)); n2 = add(mul(n2, .35), .325)
     s = N.math("ADD", N.math("MULTIPLY", up, 1.5), N.math("ADD", N.math("MULTIPLY", N.math("SUBTRACT", n1, .5), 1.6), N.math("ADD", N.math("MULTIPLY", N.math("SUBTRACT", n2, .5), 1.5), N.math("MULTIPLY", N.math("SUBTRACT", n3, .5), .7))))
     s = N.remap(N.math("ADD", s, bias), 1.55 - snow, 1.72 - snow)
     v = N.n("Mix", {0: s, 2: r, 3: N.remap(n3, .3, .7, .66, .84)}).outputs[0]
     N.put(b.inputs["Base Color"], N.n("CombineColor", {0: v, 1: v, 2: v})); N.put(b.inputs["Roughness"], N.n("Mix", {0: s, 2: .6, 3: .9}).outputs[0])
     h = N.math("ADD", N.math("MULTIPLY", n3, .5), N.math("MULTIPLY", dome, N.math("MULTIPLY", shingle, .45)))
     h = N.math("ADD", h, N.math("MULTIPLY", s, .35))
-    N.put(b.inputs["Normal"], N.n("Bump", {"Height": h, "Strength": .8, "Distance": .07}))
+    N.put(b.inputs["Normal"], N.n("Bump", {"Height": h, "Strength": .8, "Distance": .07, **({"Normal": N.n("Bump", {"Height": mul(cut, mul(mul(hard, crag), N.remap(s, 0, 1, 1, .10))), "Strength": 1.0, "Distance": 1.0}).outputs[0]} if crag else {})}))
     return m
 
 
@@ -100,10 +113,11 @@ def ice_material():
     return m
 
 
-def terrain(height, centre, material, snow=None, beach=None, near=.4, far=14000, rows=620, cols=1100, rough=1.0, relief=None):
+def terrain(height, centre, material, snow=None, beach=None, near=.4, far=14000, rows=620, cols=1100, rough=1.0, relief=None, face=None, scree=None):
     """Polar mesh round the camera, so detail follows the eye. Adds craggy
-    relief finer than the 30 m map, stronger on steep ground."""
-    r = np.geomspace(near, far, rows); a = np.linspace(0, 2 * math.pi, cols, endpoint=False)
+    relief finer than the 30 m map, stronger on steep ground. face: (from, to, rows)
+    adds evenly spaced rings across cliffs at that distance, or they show as bands."""
+    r = np.geomspace(near, far, rows); r = np.r_[r[r < face[0]], np.linspace(*face, endpoint=False), r[r >= face[1]]] if face else r; rows = len(r); a = np.linspace(0, 2 * math.pi, cols, endpoint=False)
     R, A = np.meshgrid(r, a, indexing="ij"); x, y = centre[0] + R * np.sin(A), centre[1] + R * np.cos(A)
     z = height(x, y); e = 12.0
     slope = np.clip(np.hypot(height(x + e, y) - height(x - e, y), height(x, y + e) - height(x, y - e)) / (2 * e), 0, 1.5)
@@ -122,7 +136,7 @@ def terrain(height, centre, material, snow=None, beach=None, near=.4, far=14000,
     me.polygons.add(len(q)); me.polygons.foreach_set("loop_start", np.arange(0, q.size, 4, dtype="i")); me.polygons.foreach_set("use_smooth", np.ones(len(q), bool)); me.update()
     if me.polygons[cols * 3].normal.z < 0:
         me.flip_normals()
-    for name, v in (("snow", snow(x, y, z) if snow else 0 * x), ("beach", bz)):
+    for name, v in (("snow", snow(x, y, z) if snow else 0 * x), ("beach", bz), *([("scree", scree(x, y, z))] if scree else [])):
         me.attributes.new(name, "FLOAT", "POINT").data.foreach_set("value", v.astype("f").ravel())
     me.materials.append(material)
     return link(bpy.data.objects.new("land", me))

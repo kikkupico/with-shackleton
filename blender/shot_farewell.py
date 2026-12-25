@@ -85,8 +85,8 @@ class Shore(ocean_.Ocean):
 AIR = .50
 eye = Vector((-.8, -16.0, 0))                                   # middle of the beach: where the ground is finest
 ocean = Shore(seed=4, height=.85, peak=26, wind=-math.pi / 2 - .5, white=.0008, swell=(.35, 70, .4)); BRINE = L.haze(ocean_.material_(shore=True), 2600, AIR)
-gm = L.haze(L.soak(L.ground_material(snow=.42, rock=(.012, .115), dip=(.95, .45, 0)), .26), 6500, AIR)
-L.terrain(ground, (eye.x, eye.y), gm, snowy, on_beach, rows=2000, cols=2600, rough=1.25)
+gm = L.haze(L.soak(L.ground_material(snow=.42, rock=(.014, .12), dip=(.45, .62, .3), crag=1.0), .26), 4500, AIR, 700)
+L.terrain(ground, (eye.x, eye.y), gm, snowy, on_beach, rows=2000, cols=2600, rough=1.25, face=(230, 1500, 1200))
 
 r = np.random.default_rng(8)
 def scatter(n, x0, x1, s0, s1, lo, hi, sink=0.0, clear=0):
@@ -107,9 +107,9 @@ L.stones("bergs", np.column_stack([B[:, 0], B[:, 1], B[:, 2] * -.1]), B[:, 2], L
 
 # The men, strung along the tide line as in the photograph, facing the boat.
 def lie(x, y): return ground(x, y) + (1 - smooth(14, 60, np.hypot(x - eye.x, y - eye.y)) * (1 - on_beach(x, y))) * (fbm(x * .5, y * .5, 7, 4) - .5) * .10 - .015
-men = [Actor(who, (x, float(shore(x)) - s), turn, lie, size, start, rate) for x, s, who, turn, size, start, rate in (
-    (-8.6, 6.4, "wave_b", -.25, 1.00, 0, .95), (-7.3, 8.6, "still", -.2, .97, 1.0, 1), (-6.1, 6.0, "wave_a", -.18, 1.03, 1.2, 1), (-4.2, 7.4, "wave_d", -.1, .99, .3, .92), (-3.1, 5.6, "wave_c", -.05, 1.0, 0, 1), (-1.5, 5.2, "still", 0, 1.04, 4.0, .9),
-    (-.3, 7.2, "wave_b", .02, .98, 2.6, 1.04), (.9, 10.4, "step_down", .05, 1.02, 0, 1.05), (2.1, 5.6, "wave_d", .1, 1.02, 5.0, 1), (3.1, 6.3, "wave_a", .1, .96, 6.4, .93), (5.2, 5.9, "wave_c", .2, 1.03, 3.1, .95), (6.9, 7.8, "step_down", .2, .97, 1.5, .9), (8.3, 6.2, "wave_b", .25, 1.01, 5.2, .9))]
+men = [Actor(who, (x, float(shore(x)) - s), turn, lie, size, start, rate) for x, s, who, turn, size, start, rate in (      # x along the beach, metres up from the water, turn; in knots, as Hurley caught them
+    (-6.7, 6.6, "hail_a", -.22, 1.00, 0, .95), (-5.9, 8.4, "wave_d", -.20, .97, 5.0, 1), (-5.2, 6.3, "hail_b", -.16, 1.03, 1.2, 1), (-3.7, 6.2, "wave_a", -.12, .98, 6.4, .93), (-3.0, 8.0, "hail_a", -.10, 1.02, 6.3, 1.05), (-1.9, 5.9, "hail_b", -.06, .99, 5.4, .94),
+    (-.6, 6.1, "still", 0, 1.04, 4.0, .9), (.5, 6.5, "hail_a", .02, 1.05, 3.2, .97), (1.2, 5.6, "wave_b", .04, .96, 2.6, 1.04), (1.9, 6.2, "hail_b", .07, 1.0, 8.3, 1.03), (3.7, 7.6, "hail_c", .12, 1.02, 0, .95), (5.1, 6.0, "wave_c", .18, 1.01, 3.1, .95), (6.0, 6.9, "hail_a", .20, .98, 9.4, 1))]
 
 boat = bpy.data.objects["caird"]
 for n in ("mcnish", "crean", "shackleton"):

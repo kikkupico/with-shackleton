@@ -24,6 +24,11 @@ CAST = {  # name: (cuts, walking?, hat, coat greys, voxel)
     "step_down": ([("142_15", 1.4, 6.0), ("91_13", 0, 2.2), ("141_16", 0, 1.8), ("141_16", .55, 1.8), ("141_16", .5, 2.4), ("91_13", 0, 2.4)], "facing", None, (.010, .035), .024),
     "still": ([("91_13", 0, 2.6), ("142_05", 0, 1.9), ("91_13", 11.6, 14.0), ("142_15", 0, 1.9), ("91_13", 0, 2.5, True), ("142_05", 0, 1.9, True)], False, "hood", (.035, .10), .024),
 }
+CAST.update({  # the farewell, arms high
+    "hail_a": (lambda: poses.hail([("14_24", 11.6, 15.2, False, "Left"), ("13_27", 19.9, 22.3, False, "Left"), ("14_24", 11.8, 15.1, False, "Left"), ("143_25", 1.0, 4.4, True, "Left"), ("13_27", 19.9, 22.2, False, "Left"), ("14_24", 11.6, 15.0, False, "Left")]), False, "cap", (.010, .035), .024),
+    "hail_b": (lambda: poses.hail([("143_25", 1.0, 4.5, False, "Right"), ("143_25", 1.4, 4.4, False, "Right"), ("13_27", 19.9, 22.3, True, "Right"), ("91_13", 0, 1.3), ("143_25", 1.0, 4.5, False, "Right"), ("14_24", 11.7, 15.0, True, "Right")]), False, "hood", (.016, .05), .024),
+    "hail_c": (lambda: poses.hail([("13_27", 19.9, 22.3), ("14_24", 13.2, 15.2), ("13_27", 19.9, 22.2, True), ("14_24", 13.2, 15.2, True), ("13_27", 20.0, 22.3), ("91_13", 0, 1.4), ("13_27", 19.9, 22.3, True), ("14_24", 13.2, 15.0)]), False, "helmet", (.012, .04), .024),
+})
 HOLD = .15                                                       # how firmly clothes cling (acts as its 4th power): loose on men sitting, firmer on men walking or flinging their arms about
 CAST.update({
     "slide_front": (lambda: poses.slide(0), False, "cap", (.022, .075), .013), "slide_own": (lambda: poses.slide(1), False, None, (.02, .06), .020), "slide_rear": (lambda: poses.slide(2), False, "hood", (.016, .055), .017),
@@ -211,7 +216,7 @@ def rehead(name):
 
 
 def build(name):
-    cuts, walk, hat, grey, voxel = CAST[name]; HOLD_ = float(os.environ.get("HOLD", .45 if name.endswith("_walk") else .35 if name in ("wave_a", "wave_b", "wave_c", "wave_d", "still", "step_down") else HOLD)); t0 = time.time(); top_ = .085 + .75 * grey[1]; grey = (.36 * top_, top_); out = os.path.abspath(os.environ.get("OUT", os.path.join(HERE, "../renders/actors"))); os.makedirs(out, exist_ok=True)
+    cuts, walk, hat, grey, voxel = CAST[name]; HOLD_ = float(os.environ.get("HOLD", .45 if name.endswith("_walk") else .35 if name in ("wave_a", "wave_b", "wave_c", "wave_d", "still", "step_down", "hail_a", "hail_b", "hail_c") else HOLD)); t0 = time.time(); top_ = .085 + .75 * grey[1]; grey = (.36 * top_, top_); out = os.path.abspath(os.environ.get("OUT", os.path.join(HERE, "../renders/actors"))); os.makedirs(out, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.fps = 24
     mats = {"wool": material("knit", .02, .06, .95, 30, 1, .006, weave=90), "boot": material("boot", .015, .05, .85, 9, .7, .006), 
             "oilskin": material("smock " + name, *grey, .85, 7, .5, .004, frost=.55 * (name in ICED)), "trousers": material("trousers", .025, .085, .93, 8, .6, .004, frost=.45 * (name in ICED))}

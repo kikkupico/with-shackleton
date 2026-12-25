@@ -194,3 +194,19 @@ def slump(n=600):
     t = np.arange(n) / 24; up = smooth(6.8, 8.6, t) * smooth(13.2, 11.0, t); br = .035 * np.sin(2 * math.pi * t / 3.1); hips = np.stack([.015 * wob(t, 6, .4), 0 * t, SEAT + .195 + 0 * t], 1)
     P, R = base(n, hips, -.16 + .06 * up, -.72 + .24 * up + br, -.42 + .62 * up + .03 * wob(t, 2, .5), 1.0); twist(R, "Spine1", y=.07 + .03 * wob(t, 3, .4), z=-.10 * up); twist(R, "Head", z=.08 - .45 * up)
     return P, M.reach(P, R, {"Left": np.stack([-.07 + 0 * t, .50 + .01 * wob(t, 1, .4), .50 + .03 * up], 1), "Right": np.stack([.09 + 0 * t, .47 + .01 * wob(t, 4, .4), .47 + .03 * up], 1)}, {"Left": np.array([-.20, .46, .085]), "Right": np.array([.23, .38, .085])}, {"Left": (-1, -.1, -.2), "Right": (1, -.1, -.2)}, {"Left": (-.30, .5, 1), "Right": (.35, .5, 1)}, np.zeros(n))
+
+
+def hail(cuts, high=.95):
+    """Recorded waving carried up to a full stretch overhead, as in Hurley's farewell
+    (references/photos/2-farewell.jpg): the timing and sway are the real man's."""
+    P, R = M.settle(*M.splice(cuts), False); X, _ = M.BONES.fk(P, R); J = M.J; hands, poles, ups = {}, {}, {}
+    for s, k in (("Left", -1), ("Right", 1)):                    # the shoulder goes up with the arm
+        ups[s] = M.gauss(smooth(-.30, .02, X[:, J[s + "Hand"], 2] - X[:, J["Neck1"], 2]), 2.5); j = J[s + "Shoulder"]; R[:, j] = R[:, j] @ M.rot("Y", -k * .32 * ups[s])
+    X, _ = M.BONES.fk(P, R)
+    for s, k in (("Left", -1), ("Right", 1)):
+        a, e, h = X[:, J[s + "Arm"]], X[:, J[s + "ForeArm"]], X[:, J[s + "Hand"]]; v = h - a; long = sum(np.linalg.norm(M.BONES.offset[J[s + n]]) for n in ("ForeArm", "Hand"))
+        up = ups[s][:, None]; full = np.linalg.norm(v, axis=1)[:, None] / long
+        aim = np.stack([v[:, 0] * .95 - k * .10, v[:, 1] * .5 + .03, np.maximum(v[:, 2], 0) * .8 + .50], 1); aim /= np.linalg.norm(aim, axis=1)[:, None]
+        hands[s] = M.gauss(a + v * (1 - up) + aim * long * (high - .16 * (1 - np.clip(full, .5, 1))) * up, .8)
+        poles[s] = M.gauss(e - a - v * ((e - a) * v).sum(1, keepdims=True) / (v * v).sum(1, keepdims=True), 1.5) + [k * .06, .03, 0]
+    return P, M.reach(P, R, hands, None, poles)

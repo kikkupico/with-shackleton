@@ -40,9 +40,14 @@ def shore(x):
 print("shore", {x: shore(x) for x in range(-300, 101, 50)}, "eye ground", float(ground(*EYE)), flush=True)
 
 def snowy(x, y, z): return -.45 + .5 * smooth(6, 60, z) - 2.5 * smooth(1.6, .4, z)
+def scree(x, y, z):
+    """Bands of bare rock stand out near level across the mountains; below and between them loose stone lies smooth."""
+    e = 14.0; s = np.hypot(real(x + e, y) - real(x - e, y), real(x, y + e) - real(x, y - e)) / (2 * e)
+    band = fbm(z / 34 + .004 * x, z * 0 + .004 * y, 12, 3) - .5 + .5 * (fbm(x * .02, y * .02, 13, 4) - .5)
+    return smooth(.80, .66, s + 1.0 * band)
 def strand(x, y): return smooth(3.0, .8, real(x, y))
 ez = float(ground(*EYE)); eye = Vector((EYE[0], EYE[1], ez + 1.72))
-L.terrain(ground, EYE, L.haze(L.ground_material(snow=.62), *AIR), snowy, strand, rows=900, cols=1600, rough=1.1)
+L.terrain(ground, EYE, L.haze(L.ground_material(snow=.62, rock=(.02, .12), dip=(.10, .05, 0), crag=1.0), *AIR), snowy, strand, rows=900, cols=1600, rough=1.1, face=(250, 2200, 1100), scree=scree)
 ocean = S.Sea(seed=9, height=.22, wind=2.4); L.haze(S.water_material(), *AIR)
 
 K = station.Kit(AIR)

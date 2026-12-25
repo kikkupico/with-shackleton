@@ -40,7 +40,8 @@ Not used: Worsley's *Endurance* (1931). No free, lawful copy was found online.
 - **Ours:** the men wear loose belted smocks, knitted helmets, caps and hoods, after the group photograph on Elephant Island (`south/073`) and the launch and farewell pictures.
 - **The place** is now the real one. The Copernicus height map is badly wrong on this coast, so the ground comes from REMA (2 m), with the spit, the headland's foot and the rock tower outlined from Landsat 8. Their heights are judged from photographs.
 - `photos/2` was taken from the east side of the spit, looking about east. `photos/1` fits the same beach, looking north past the tip.
-- **Still differs:** Hurley's far coast looks lower than the survey says, perhaps because haze or cloud hides the tops. The cliffs show level bands where the real rock slants. In `photos/2` the men stand closer together and throw their arms higher.
+- **Ours:** the men wave with their arms at full stretch and stand in knots, after `photos/2`. The movement is recorded from real people, then carried higher. The peak is dark rock with snow on its ledges, after `south/053`.
+- **Still differs:** Hurley's far coast looks lower than the survey says, perhaps because haze or cloud hides the tops. The rock tower is a little too large. In `photos/2` the snow comes lower down the beach.
 **Worsley adds:**
 - They left at 12.30 p.m. in sunshine, with a fresh west wind and a sparkling sea. The surf had dropped to a moderate surge after a week of heavy breakers, then rose a little.
 - They set sail, then let go the mooring line. She heeled a little and made nearly three knots. No rowing until they met the ice two hours later.
@@ -108,7 +109,7 @@ Not used: Worsley's *Endurance* (1931). No free, lawful copy was found online.
 - At the waterfall, 25 or 30 ft, Crean was lowered first, then Shackleton went, and Worsley came last. (*South*)
 - No public-domain photograph of the station in 1916 has been found yet.
 **Worsley adds:**
-- **Ours, checked against modern photographs:** the mountains and bay line up. The real slopes have level bands of rock above smooth fans of loose stone, where ours are speckled. Two of our sheds look too big and too near the beach.
+- **Ours, checked against modern photographs:** the mountains and bay line up. The slopes have near-level bands of rock with loose stone below, as in the photographs, under May snow. Two of our sheds look too big and too near the beach.
 - At 1.15 p.m. they stood on a summit he puts at 3,000 ft. Cloudy, moderate southerly wind. Two whalers were steaming across the bay, tiny as insects, and part of the station was in view. He yelled and waved; nobody saw.
 - The waterfall: he says about 50 ft, and the order Shackleton, Crean, Worsley last. *South* has Crean first. Both put Worsley last. The script now only mentions the fall.
 - The rope was not tied to a boulder. It was laid over a bulge in the rock with the end stamped into a hollow, and it jammed.
