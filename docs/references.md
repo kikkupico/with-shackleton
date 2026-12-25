@@ -115,3 +115,30 @@ Not used: Worsley's *Endurance* (1931). No free, lawful copy was found online.
 - The rope was not tied to a boulder. It was laid over a bulge in the rock with the end stamped into a hollow, and it jammed.
 - They reached the station at 3 p.m. The first man they met was wheeling a barrow. The two who ran were lads of 17 or 18. *South* says small boys of ten or twelve, met first.
 - The manager did not know them. Neither book has "Who the hell are you?" or anyone weeping, so both are out of the script. *South* gives: "My name is Shackleton," then "Tell me, when was the war over?" and "The war is not over".
+
+## Under the canvas
+
+From Worsley, *Shackleton's Boat Journey*, in our own words:
+
+- Two spaces. The bows, seven feet long and five feet wide narrowing to a point, for sleeping, reached by squirming between the ballast and a thwart, past the mast. And the "saloon" amidships, the widest part, where everyone ate.
+- Bags lay on food boxes with sharp corners; the ballast was stones and shingle. There was not enough headroom to sit upright.
+- Crean cooked, first lighting the Primus at daylight. He and Worsley sat back to side and jammed it between their feet; a third man helped steady the pot. Reindeer hair from the moulting bags choked the burner and got into the food.
+- Everything inside was wet; ice formed on the inside too. Faces and hands were black with soot and blubber.
+- **Our choices:** your place is the third man's (McCarthy). The stowed sail, kit bags and hanging socks are guesses. Box lids and sledge runners under the canvas are recorded.
+- **Still differs:** our cooks wear mittens; the hands were bare.
+
+## The replica at sea
+
+*Shackleton: Death or Glory* (2013, episode 1): a replica *Caird* sailed the same route, with period clothes and gear. Watched, not copied. It is the only modern film we use as reference; dramas and docudramas are not.
+
+- Cooking inside (about 0:30:00): daylight from the hatch, thick steam off a big pot, pale smocks against the dark, bags heaped along the side.
+
+## The lee shore, 9 May 1916
+
+From Worsley, and Shackleton's *South*, chapter 9; in our own words:
+
+- By noon the gale was at hurricane force from the south-west, driving them at the coast. Shackleton called it one of the worst any of them had known. They fought it at its height for nine hours; it eased soon after the danger passed.
+- After dark, a pale snow peak over black cliffs and rocks, with a line of breakers along the foot. The boat heeled over on each crest and was nearly becalmed in each trough.
+- One steered, three pumped, one bailed with the two-gallon pot, one stood by, changing every hour. Water squirted in through the bow planks.
+- The pin of the mast clamp was found almost out afterwards. A 500-ton steamer was lost with all hands in the same storm.
+- No lightning or thunder is mentioned in either account, so there is none in the scene.

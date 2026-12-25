@@ -42,7 +42,7 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 - `blender/collisions.py`: lists what goes through what in each scene, how deep and when. Run it after changing a pose or rebuilding a man
 - `blender/collisions_ashore.py`: the same for the landing: men, stones, the ground, and what comes near your eyes
 - `blender/collisions_crowd.py`: the same for the men on the beach at the farewell
-- `tools/slideshow.py`: the whole script as a captioned slideshow, to judge the flow; scenes not built yet are dark cards
+- `tools/slideshow.py`: the whole script as a captioned slideshow, to judge the flow
 - `blender/boat.py`: where each man aboard sits, the oars and their stroke, and how the *Caird* rides an ordinary sea
 - `blender/shot_ice.py`: the Scotia Sea, the boat cased in ice; `blender/shot_landfall.py`: in through the reef to Cave Cove
 - `blender/dem.py`, `land.py`, `station.py`, `build_cast.py`: map heights; snow, rock, ice, haze and smoke; the station's buildings and ships; posed men in wool
@@ -50,7 +50,7 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 - `tools/sound.py`: makes a scene's sound from what happens in it, as 360 ambisonics (AmbiX, 4 channels) and headphone stereo. `python3 tools/sound.py wave --video in.mp4 out.mp4` (run after `shot_wave.py`, which saves the boat's ride)
 - `tools/encode.py`: grades a folder of flat frames into a video
 - `tools/grade.py`: film response, halation and grain; writes 360 metadata into JPEGs
-- `docs/script.md`: the nine scenes, whose place you take in each, and the narration
+- `docs/script.md`: the seven scenes, whose place you take in each, and the narration
 - `data/`: real terrain heightmaps, built by `tools/build-dem.py` (South Georgia) and `tools/build-point-wild.py` (Elephant Island)
 - `references/`: Hurley's photographs, plates and plans from *South*, photographs of giant waves, and two flat AI-generated clips used only as look references
 - `docs/references.md`: what the sources say about each scene, and where the film still differs

@@ -2,7 +2,7 @@
 as it takes to say. python tools/slideshow.py PICTURES out.mp4 [--sheet sheet.png]
 
 PICTURES holds <scene>_flat/NNNN.exr and <scene>_pano/NNNN.exr (single frames from the shot
-scripts); the wave comes from renders/wave360_frames. Scenes not built yet are dark cards."""
+scripts); the wave comes from renders/wave360_frames."""
 import argparse, os, re, subprocess, sys, textwrap
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -12,17 +12,18 @@ import grade
 W, H, PACE, PAUSE, FPS = 1280, 720, 2.3, .8, 12                  # words a second, seconds between lines
 FONT = "/System/Library/Fonts/Supplemental/Georgia.ttf"
 # For each line of the scene: (frame) of a flat picture, or (frame, yaw, pitch) looking that way out of a full circle.
-SHOTS = {
-    1: ("farewell", [40, 40, (60, -4, 0), (60, 180, -8), (60, 150, -20), 40, 130, 236]),
-    3: ("ice", [20, (120, 90, 0), 20, 130, 130, (120, -60, -12), 240]),
-    5: ("wave", [(112, 0, 0), (150, 0, 0), (200, 0, 5), (250, 0, 12), (275, 0, 10), (300, 0, 0), (330, 0, -10), (369, 0, 0)]),
-    7: ("landfall", [40, 170, 280, ("landing", 220), ("landing", 400), ("landing", 500, 180, 5), ("landing", 500, 90, 0)]),
-    8: ("slide", [(60, 180, 0), 8, 8, (60, 90, 0), 8, (60, 0, 10), 110, 110, 240, 240]),
-    9: ("stromness", [40, 40, (100, 90, 0), (100, 0, 0), 40, (100, 180, -5), 180, (100, 30, -4), 180, 180, 180, 180, (100, 180, -5), 40]),
+SHOTS = {                                                        # several pictures for a line: the first with the words, the rest in silence
+    1: ("farewell", [[40], [(60, 180, -8), (60, 150, -20)], [(60, -4, 0), 130, 236]]),
+    2: ("canvas", [[(72, 0, -12), (72, 180, -8)], [72, 215, 352], [492, (492, 0, 6)]]),
+    3: ("wave", [[(112, 0, 0), (150, 0, 0)], [(200, 0, 5), (250, 0, 12)], [(275, 0, 10), (300, 0, 0), (330, 0, -10), (369, 0, 0)]]),
+    5: ("landfall", [[40, 170, 280], [("landing", 220), ("landing", 400), ("landing", 500, 180, 5)], [("landing", 500, 90, 0)]]),
+    6: ("slide", [[(60, 180, 0), 8], [(60, 90, 0), (60, 0, 10)], [8, 110, 240]]),
+    7: ("stromness", [[40, (100, 90, 0)], [(100, 0, 0)], [180], [180, 40]]),
 }
+SILENT = 4.0                                                     # seconds for a picture without words
 
 
-HOUR = {"farewell": 1.0, "ice": .72, "wave": .42, "landfall": .62, "landing": .50, "slide": .66, "stromness": .92}      # how light it is, so the day passes
+HOUR = {"farewell": 1.0, "ice": .72, "canvas": .70, "wave": .42, "landfall": .62, "landing": .50, "slide": .66, "stromness": .92}      # how light it is, so the day passes
 
 
 def tone(a, light): return (np.clip(a / max(np.percentile(a, 97), 1e-6), 0, 1) ** .55 * 240 * light).astype("uint8")
@@ -51,6 +52,7 @@ def card(text, small=""):
 
 
 def caption(im, line, corner):
+    if not line: return im
     d = ImageDraw.Draw(im); f = ImageFont.truetype(FONT, 27); L = textwrap.wrap(line, 82); top = H - 30 - 36 * len(L); a = np.asarray(im, float).copy(); y = np.arange(H)[:, None]; a *= 1 - .78 * np.clip((y - top + 50) / 60, 0, 1); im = Image.fromarray(a.astype("uint8")); d = ImageDraw.Draw(im)
     for k, l in enumerate(L): d.text((W / 2, top + 36 * k + 16), l, font=f, fill=242, anchor="mm")
     d.text((22, 18), corner, font=ImageFont.truetype(FONT, 18), fill=235, stroke_width=2, stroke_fill=20); return im
@@ -59,14 +61,15 @@ def caption(im, line, corner):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("pictures"); ap.add_argument("out"); ap.add_argument("--sheet"); A = ap.parse_args()
     slides, sheet = [], []
-    for block in re.split(r"\n## (?=\d)", open(os.path.join(HERE, "../docs/script.md")).read())[1:]:
+    for block in re.split(r"\n## (?=\d)", open(os.path.join(HERE, "../docs/script.md")).read().split("## Closing note")[0])[1:]:
         L = block.split("\n"); n, title = L[0].split(". ", 1); n = int(n); when = next((l.strip("*") for l in L if l.startswith("*") and not l.startswith("**")), ""); lines = [re.sub(r"\*", "", l[2:]) for l in L if l.startswith("- ")]
         slides.append((card(f"{n}. {title}", when), 2.5)); shots = SHOTS.get(n); start = len(slides)
         for k, l in enumerate(lines):
-            im = picture(A.pictures, shots[0], shots[1][k]) if shots else card("[ not built yet ]", title); clean = im.copy(); slides.append((caption(im, l, f"{n}. {title}"), len(l.split()) / PACE + PAUSE))
-            if shots and shots[1][k] not in shots[1][:k]: sheet.append((n, title, clean))
-        if not shots: sheet.append((n, title, card("[ not built yet ]", title)))
-        print(f"{n}. {title}: {sum(s for _, s in slides[start:]):.0f} s of narration", flush=True)
+            for q, shot in enumerate(shots[1][k]):
+                im = picture(A.pictures, shots[0], shot); sheet.append((n, title, im.copy())); slides.append((caption(im, l if q == 0 else "", f"{n}. {title}"), max(3.5, len(l.split()) / PACE + PAUSE) if q == 0 else SILENT))
+        print(f"{n}. {title}: {sum(s for _, s in slides[start:]):.0f} s", flush=True)
+    end = [l.strip("*") for l in open(os.path.join(HERE, "../docs/script.md")).read().split("## Closing note")[1].split("\n") if l.startswith("*")]
+    for l in end: slides.append((card("", l), len(l.split()) / PACE + 2.5))
     ff = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart", A.out], stdin=subprocess.PIPE); total = 0
     for i, (im, s) in enumerate(slides):
         a = np.asarray(im, float); b = np.asarray(slides[i - 1][0], float) if i else a * 0; N = round(s * FPS); total += N; still = im.tobytes()
