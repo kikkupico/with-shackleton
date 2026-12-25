@@ -22,7 +22,8 @@ Not used: Worsley's *Endurance* (1931). No free, lawful copy was found online.
 - Those left behind were "a pathetic little group on the beach, with the grim heights of the island behind them and the sea seething at their feet, but they waved to us and gave three hearty cheers." (*South*)
 - `south/054`, `photos/1`: two bare masts, canvas deck, long oars; low rocks capped with snow just off the beach; short, broken, foam-streaked water close in.
 - `photos/2`: breakers seen from the land curl towards the beach. From the boat we see their backs.
-- **Still differs:** we row and set no sail; there are fewer low rocks around the spit than in the photographs.
+- **Ours:** all three sails, the yoke lines and the pennant, shaped after `south/056`.
+- **Still differs:** two men are still rowing under sail; there are fewer low rocks around the spit than in the photographs.
 **Worsley adds:**
 - They left at 12.30 p.m. in sunshine, with a fresh west wind and a sparkling sea. The surf had dropped to a moderate surge after a week of heavy breakers, then rose a little.
 - They set sail, then let go the mooring line. She heeled a little and made nearly three knots. No rowing until they met the ice two hours later.
@@ -52,7 +53,7 @@ Not used: Worsley's *Endurance* (1931). No free, lawful copy was found online.
 - The moon was about four days old and had set, so apart from the crest it was close to black.
 - Our staging follows this: midnight, Shackleton alone at the tiller facing us, the wave from astern and a little off the quarter. He takes the crest for clear sky, calls out, looks again, shouts.
 - **Our choices:** a little more light than there can have been, so the crest and the man can be seen; you are at the opening of the canvas, looking aft at him.
-- **Still differs:** no sail is set.
+- **Ours:** reefed main and jib, as he describes for a gale, and no mizzen.
 **Worsley adds:**
 - **He was not on deck.** Shackleton had just relieved him at midnight. He crawled into his bag, fell asleep, woke, heard both shouts, and was crawling out when the sea struck. Only Shackleton saw it come.
 - Snow squalls and a heavy cross sea; both men were drenched at the change of watch.
@@ -66,7 +67,7 @@ Not used: Worsley's *Endurance* (1931). No free, lawful copy was found online.
 - Shackleton "stood in the bows directing the steering as we ran through the kelp and made the passage of the reef. The entrance was so narrow that we had to take in the oars, and the swell was piling itself right over the reef into the cove". (*South*)
 - `south/058`: the cove is 70 yards wide at the mouth and 180 yards deep, with a beach of about 90 yards. Its cliffs are 90–100 ft at the mouth and 60 ft by the beach.
 - **Ours** is shaped from this plan. The beach is only 60 yards in from the gap, as Worsley has it, where the plan suggests more. A little more light than there can have been.
-- **Still differs:** the shot ends before the boat touches; no sail is set; the stream cannot be seen.
+- **Still differs:** the shot ends before the boat touches; the sail is already down when they pass the gap, where Worsley lowers it just after; the stream cannot be seen.
 **Worsley adds:**
 - They sailed in between rocks off both headlands, so close that the oars fouled the kelp on both sides. Then they lowered the sail and pulled about 60 yards to the beach.
 - The cliffs were about 80 ft. This agrees with Shackleton's plan.

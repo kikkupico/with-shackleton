@@ -12,6 +12,7 @@ from act import wobble
 from actors import Actor
 from boat import EYE, Oars, Ride, inside
 from dem import Ground
+from rig import Rig
 import ocean as ocean_
 from common import *
 
@@ -71,7 +72,7 @@ AIR = .50
 eye = Vector((-.8, -16.0, 0))                                   # middle of the beach: where the ground is finest
 ocean = Shore(seed=4, height=.85, peak=26, wind=-math.pi / 2 - .5, white=.0008, swell=(.35, 70, .4)); BRINE = L.haze(ocean_.material_(), 2600, AIR)
 gm = L.haze(L.ground_material(snow=.42), 3200, AIR)
-L.terrain(ground, (eye.x, eye.y), gm, snowy, on_beach, rows=900, cols=1500, rough=1.7)
+L.terrain(ground, (eye.x, eye.y), gm, snowy, on_beach, rows=2000, cols=2600, rough=1.7)
 
 r = np.random.default_rng(8)
 def scatter(n, x0, x1, s0, s1, lo, hi, sink=0.0):
@@ -97,6 +98,7 @@ boat = bpy.data.objects["caird"]
 for n in ("mcnish", "crean", "shackleton"):
     for o in [bpy.data.objects[n], *bpy.data.objects[n].children_recursive]: o.hide_render = True
 rowers = Oars(boat, None, ("row_port_on", "row_star_on")); boss = Actor("boss_off", (.33, -1.2), 0, lift=-.10, parent=boat)
+rig = Rig(boat, ("main", "jib", "mizzen"), lee=1, sheet=.62, blow=.45, held=False)      # a fresh west wind on the port beam
 ride = Ride(ocean, lambda t: (-.8 + .02 * t, 11.0 + 1.25 * t + rowers.surge(t)), 13); LIVE = []
 
 
@@ -104,7 +106,7 @@ def frame(t, tmp):
     film.clear(LIVE); M, pitch, roll = ride(t); boat.matrix_world = M; turn = float(smooth(8.9, 11.3, t)); at = M @ (EYE + Vector((-.26 * (1 - turn), .10, .10)))   # leaning out past the mizzen to see them
     LIVE.append(S.surface(ocean, t, inside(M), (at.x, at.y), .8, mat=BRINE)); ocean_.tick(t); LIVE.extend(o for o in [ocean_.spatter(ocean, t, crest, 5.6, -26, 26, at)] if o); rowers.set(t)
     for m in men: m.set(t)
-    boss.set(t); w = lambda i, r=1.0: wobble(t, i, r)
+    boss.set(t); rig.set(t); w = lambda i, r=1.0: wobble(t, i, r)
     cam.location = at
     cam.rotation_euler = (math.radians(87.5 - 3.5 * turn) + (.25 * pitch) * (1.6 * turn - 1) + .008 * w(6, 1.1), .30 * roll * (1.6 * turn - 1), math.pi - 2.25 * turn + .035 * w(8, .5))
 

@@ -94,6 +94,11 @@ def helm(n=300):
     return P, M.reach(P, R, {"Left": np.stack([-.10 + push, .40 + 0 * t, .30 + 0 * t], 1), "Right": np.stack([.16 + push, .36 + 0 * t, .33 + 0 * t], 1)}, {"Left": np.array([-.15, .46, -.42]), "Right": np.array([.13, .48, -.42])}, soles=np.full(n, .1))
 
 
+def wave_helm(t, hit=12.0):
+    """How far Shackleton hauls the steering lines across, as the wave comes and hits."""
+    s = np.maximum(t - (hit - .30), 0); duck = smooth(10.7, 11.4, t) * smooth(hit + 2.4, hit + .9, t); slam = (s > 0) * np.exp(-s / .7) * (1 - np.exp(-s / .06)); return .055 * wob(t, 9, .9) * (1 - .6 * duck) + .10 * slam * np.sin(5 * s)
+
+
 def helm_wave(n=408, hit=12.0):
     """Shackleton at the tiller, midnight, 5 May: a line of clear sky astern, he calls it
     out to the others; looks again; "For God's sake, hold on!"; and the sea falls on him."""

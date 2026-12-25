@@ -15,6 +15,7 @@ from caird import COCKPIT, HALF, beam, deck_z, hull_x, sheer
 import ocean as ocean_, poses
 import actors
 from actors import Actor
+from rig import Rig
 from common import *
 
 A = film.args(argparse.ArgumentParser(), "renders/ice.exr").parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
@@ -80,6 +81,9 @@ for s in (1, -1):                                                # along the gun
     for y in rng.uniform(-3.1, 3.1, 150):
         t = y / HALF; R.append((s * (float(beam(t)) + .075), y, float(sheer(t)) - .02, abs(rng.normal(0, .13)) + .03))
     for y in rng.uniform(y0, y1, 24): R.append((s * (hw - .03), y, .76, abs(rng.normal(0, .06)) + .02))
+for s in (1, -1):                                                # two spare oars lashed as rails, main shrouds to mizzen, 18 inches above the deck
+    a, b = (s * (float(beam(.70 / HALF)) - .10), .95, float(sheer(.70 / HALF)) + .46), (s * .43, -2.86, 1.24); tube("rail", [a, b], .024, bpy.data.materials["wood"], boat, False)
+    _, p = sleeve("ice rail", a, b, .026, .058, .015); R += [(*p[i], abs(rng.normal(0, .12)) + .03) for i in rng.integers(2, 68, 34)]
 icicles(R)
 for i in range(4):                                               # rime on the coaming
     a, b = [((hw, y0, .95), (hw, y1, .95)), ((-hw, y0, .95), (-hw, y1, .95)), ((-hw, y0, .96), (hw, y0, .96)), ((-hw, y1, .96), (hw, y1, .96))][i]; sleeve("ice coaming", a, b, .018, .050, n=40)
@@ -90,6 +94,7 @@ for n in ("shackleton", "crean", "mcnish"):
     for o in [bpy.data.objects[n], *bpy.data.objects[n].children_recursive]: o.hide_render = True
 AT = Vector((-.24, 2.00, float(deck_z(-.24, 2.00)) + .08)); TURN = .90; hand = link(bpy.data.objects.new("hand", None), boat); hand.matrix_local = Matrix.Translation(AT) @ Euler((0, 0, TURN)).to_matrix().to_4x4()
 crew = [Actor("axe", (AT.x, AT.y), TURN, lift=AT.z, parent=boat), Actor("boss_ice", (.33, -1.2), 0, lift=-.10, parent=boat), Actor("helm", (-.2, -2.78), 0, lift=.80, parent=boat)]
+rig = Rig(boat, (), stowed=True, blow=1.0)
 axe = link(bpy.data.objects.new("hatchet", None), hand); wood = bpy.data.materials["wood"]; steel = material("steel", .10, .35, .3, 8, .4, .002)
 tube("haft", [(0, -.24, 0), (0, .08, .008), (0, .47, 0)], [.017, .015, .018], wood, axe, False); box("axe head", (0, .43, -.03), (.030, .055, .17), steel, axe, bevel=.006); box("axe edge", (0, .43, -.125), (.014, .10, .05), steel, axe, bevel=.005)
 
@@ -130,6 +135,7 @@ def frame(t, tmp):
     film.clear(LIVE); M, pitch, roll = ride(t); boat.matrix_world = M; eye = M @ EYE; e = np.array(eye); clear = lambda P: np.linalg.norm(P - e, axis=1) > .8
     LIVE.append(S.surface(ocean, t, inside(M), (eye.x, eye.y), .7, None if A.pano else 58, ocean_.material_())); ocean_.tick(t); chop(t)
     for m in crew: m.set(t)
+    rig.set(t)
     LIVE.append(spindrift(t, eye, 1100, (1.2, -14, -1.2)))
     LIVE.extend(o for o in (bursts("chips", t, chips(M), life=1.0, puff=1, drag=.5, keep=clear), bursts("spray", t, shipped(M), puff=44, keep=clear, eye=e)) if o)
     cam.location = eye; cam.rotation_euler = (math.radians(82) + .25 * pitch + .012 * wobble(t, 4, 1.3), .30 * roll, math.radians(3) + .05 * wobble(t, 8, .4))

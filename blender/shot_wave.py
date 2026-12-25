@@ -9,10 +9,11 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector, Euler
-import great, ocean as ocean_, render, sea as S, sky
+import great, ocean as ocean_, poses, render, sea as S, sky
 from actors import Actor
 from caird import HALF, COCKPIT, beam
 from common import smooth
+from rig import Rig
 
 FPS = 24
 ap = argparse.ArgumentParser()
@@ -126,6 +127,8 @@ for n in ("shackleton", "crean", "mcnish"):                      # the others li
     for o in [bpy.data.objects[n], *bpy.data.objects[n].children_recursive]: o.hide_render = True
 boss = Actor("helm_wave", (-.2, -2.78), 0, lift=.80, parent=bpy.data.objects["caird"])
 
+rig = Rig(bpy.data.objects["caird"], ("reefed", "jib"), lee=-1, sheet=1.0, blow=1.0, helm=lambda t: float(poses.wave_helm(t)))
+
 
 LIVE = []
 
@@ -136,7 +139,7 @@ def frame(t, vdb):
         {"MESH": bpy.data.meshes, "VOLUME": bpy.data.volumes}.get(d.rna_type.identifier.upper(), bpy.data.pointclouds).remove(d)
     M, pitch, roll = pose(t); inv = np.array(M.inverted()); z = M.translation.z
     bpy.data.objects["caird"].matrix_world = M
-    boss.set(t); ocean_.tick(t)
+    boss.set(t); rig.set(t); ocean_.tick(t)
     eye = M @ EYE
 
     def inside(X, Y):

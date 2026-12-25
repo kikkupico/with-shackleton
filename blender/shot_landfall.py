@@ -16,6 +16,7 @@ from actors import Actor
 from boat import EYE, Oars, Ride, bursts, inside
 from caird import deck_z
 from dem import Ground
+from rig import Rig
 import ocean as ocean_
 from common import *
 
@@ -107,6 +108,7 @@ boat = bpy.data.objects["caird"]; wood = bpy.data.materials["wood"]
 for n_ in ("shackleton", "crean", "mcnish"):
     for o in [bpy.data.objects[n_], *bpy.data.objects[n_].children_recursive]: o.hide_render = True
 STOP = 4.0; rowers = Oars(boat, STOP); helm = Actor("helm", (-.2, -2.78), 0, lift=.80, parent=boat)      # "In oars!"
+rig = Rig(boat, (), blow=.35)                                    # sail lowered and lashed on deck: they pull the last of it
 boss = Actor("bow", (.36, 2.30), 0, lift=float(deck_z(.36, 2.30)) + .01, parent=boat)
 
 
@@ -142,7 +144,7 @@ cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); link(cam); sc.ca
 
 def frame(t, tmp):
     film.clear(LIVE); M, pitch, roll = ride(t); boat.matrix_world = M; eye = M @ (EYE + Vector((0, 0, .16))); e = np.array(eye)
-    LIVE.append(S.surface(ocean, t, inside(M), (eye.x, eye.y), .7, None if A.pano else 58, BRINE)); ocean_.tick(t); LIVE.append(kelp(t)); rowers.set(t); boss.set(t); helm.set(t)
+    LIVE.append(S.surface(ocean, t, inside(M), (eye.x, eye.y), .7, None if A.pano else 58, BRINE)); ocean_.tick(t); LIVE.append(kelp(t)); rowers.set(t); boss.set(t); helm.set(t); rig.set(t)
     b = bursts("spray", t, SURF, life=2.3, puff=60, drag=.7, eye=e, keep=lambda P: (np.linalg.norm(P - e, axis=1) > 1.5) & (P[:, 2] > -.4))
     if b: LIVE.append(b)
     cam.location = eye; cam.rotation_euler = (math.radians(82) + .25 * pitch + .008 * wobble(t, 4, 1.1), .30 * roll, .05 * wobble(t, 8, .5) + .30 * float(smooth(4.8, 5.8, t) * smooth(8.0, 7.0, t)))  # a glance at the surf close to port
