@@ -40,6 +40,7 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 - `blender/cove.py`: Cave Cove, shared by `shot_landfall.py` and `shot_landing.py`
 - `tools/pack360.py`, `viewer.html`: join a 360 video with its ambisonic sound, as a tagged file and as one page that plays in a browser
 - `blender/collisions.py`: lists what goes through what in each scene, how deep and when. Run it after changing a pose or rebuilding a man
+- `blender/collisions_ashore.py`: the same for the landing: men, stones, the ground, and what comes near your eyes
 - `blender/boat.py`: where each man aboard sits, the oars and their stroke, and how the *Caird* rides an ordinary sea
 - `blender/shot_ice.py`: the Scotia Sea, the boat cased in ice; `blender/shot_landfall.py`: in through the reef to Cave Cove
 - `blender/dem.py`, `land.py`, `station.py`, `build_cast.py`: map heights; snow, rock, ice, haze and smoke; the station's buildings and ships; posed men in wool

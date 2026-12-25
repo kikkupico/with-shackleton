@@ -48,14 +48,15 @@ lie = lambda x, y: ground(x, y) + (fbm(np.asarray(x, float) * .5, np.asarray(y, 
 face = lambda at, to: math.atan2(-(to[0] - at[0]), to[1] - at[1])
 
 # ---- where everybody is -------------------------------------------------------
-STAND = np.array([1.12, SEA - 2.35]); KNEEL = POOL + [-.42, -1.02]; TURN = np.array([2.9, SEA + 1.6])
-place = {"drink_boss": POOL + [.98, .62], "drink_crean": POOL + [-.98, .72], "haul": np.array([-.62, SEA + 1.55]), "slump": np.array([-3.3, SEA + 4.4]), "still": np.array([-5.6, SEA + 9.6])}
+STAND = np.array([1.12, SEA - 2.35]); KNEEL = POOL + [-.98, -.66]; TURN = np.array([2.9, SEA + 1.6])
+place = {"drink_boss": POOL + [.98, .62], "drink_crean": POOL + [-.82, .60], "haul": np.array([-.62, SEA + 1.55]), "slump": np.array([-3.3, SEA + 4.4]), "still": np.array([-5.6, SEA + 9.6])}
 
 
 def clear(x, y, size, near_you=False):
     """No stone where a man stands, kneels or walks, nor in the running water."""
     r = np.full(len(x), 9.); walk = np.concatenate([np.linspace(STAND, TURN, 20), np.linspace(TURN, KNEEL, 20)])
-    for p in place.values(): r = np.minimum(r, np.hypot(x - p[0], y - p[1]) - .42)
+    ahead = [place[k] + .5 * (to - place[k]) / np.linalg.norm(to - place[k]) for k, to in (("drink_boss", POOL), ("drink_crean", POOL), ("slump", POOL + [1, 1.5]))]      # their hands, his boots
+    for p in [*place.values(), *ahead]: r = np.minimum(r, np.hypot(x - p[0], y - p[1]) - .42)
     r = np.minimum(r, np.hypot(x[:, None] - walk[None, :, 0], y[:, None] - walk[None, :, 1]).min(1) - .10 - .6 * (size > .3)); d, w, _ = stream(x, y); return (r > size * .9) & ((size < .22) | near_you | (np.hypot(x - 1.5, y - SEA - 3) > 10)) & ((d > w + size * .8) | (size < .14) & (d > w * .6))
 
 
@@ -73,7 +74,7 @@ def water():
     """The stream's surface: a clear dark skin, ruffled as it runs, white where it drops."""
     m = bpy.data.materials.new("stream"); m.use_nodes = True; N = Nodes(m.node_tree); b = m.node_tree.nodes["Principled BSDF"]; att = lambda k, o="Fac": N.n("Attribute", attribute_name=k).outputs[o]; clock = N.n("Value"); clock.name = "clock"; flow = N.n("VectorMath", {0: att("run", "Vector"), 1: N.n("CombineXYZ", {0: N.math("MULTIPLY", clock.outputs[0], -1.0)})}, operation="ADD").outputs[0]
     ruffle = N.math("ADD", N.noise(flow, 7, 4), N.math("MULTIPLY", N.noise(flow, 24, 3), .4)); long = N.n("Mapping", {"Vector": flow, "Scale": (.35, 1.6, 1)}).outputs[0]; froth = N.math("ADD", N.math("MULTIPLY", N.noise(long, 5, 8, .5), .65), N.math("MULTIPLY", N.noise(long, 21, 6), .35)); white = N.remap(N.math("ADD", froth, N.math("MULTIPLY", att("steep"), .13)), .57, .78, 0, .8)      # threads drawn out along the current, thicker where it falls
-    white = N.math("MULTIPLY", white, N.remap(att("steep"), .05, .5, .25, 1)); v = N.n("Mix", {0: white, 2: .010, 3: .45}).outputs[0]
+    white = N.math("MULTIPLY", white, N.remap(att("steep"), .10, .5, .03, 1)); v = N.n("Mix", {0: white, 2: .010, 3: .45}).outputs[0]
     N.put(b.inputs["Base Color"], N.n("CombineColor", {0: v, 1: v, 2: v})); N.put(b.inputs["Roughness"], N.n("Mix", {0: white, 2: .05, 3: .7}).outputs[0]); b.inputs["IOR"].default_value = 1.33; N.put(b.inputs["Normal"], N.n("Bump", {"Height": ruffle, "Strength": .55, "Distance": .02}))
     m2 = 13; T = np.gradient(PATH, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; side = np.stack([-T[:, 1], T[:, 0]], -1); u = np.linspace(-1, 1, m2); W = (WIDE + .10)[:, None] * u[None]; run = np.r_[0, np.cumsum(np.linalg.norm(np.diff(PATH, axis=0), axis=1))]; z = np.maximum(BED - .055, -.35); fall = np.clip(-np.gradient(z) / np.maximum(np.gradient(run), 1e-3) * 4, 0, 1)
     V = np.concatenate([PATH[:, None] + side[:, None] * W[..., None], np.repeat(z[:, None, None], m2, 1)], -1).reshape(-1, 3); o = mesh("stream", V, grid_faces(len(PATH), m2), m, True)
@@ -85,6 +86,7 @@ CLOCK = water()
 # ---- the men -------------------------------------------------------------------
 from build_actors import boulder
 sat = lie(*place["slump"][:, None])[0]; look = {"drink_boss": POOL, "drink_crean": POOL, "haul": (-.05, SEA - 3), "slump": POOL + [1, 1.5], "still": (-36, SEA + 2)}
+import actors; actors.COAT, actors.SMOCK = .16, 2.6      # salt-bleached cloth, paler than the wet stones
 men = {k: Actor(k, tuple(p), face(p, look[k]), lie) for k, p in place.items()}
 men["slump"] = Actor("slump", tuple(place["slump"]), face(place["slump"], look["slump"]), lambda x, y: 0 * x + sat)
 V, F = boulder(); a = face(place["slump"], look["slump"]); c, s = math.cos(a), math.sin(a); mesh("seat", V @ np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]]) + [*place["slump"], sat], F, bpy.data.materials["stone"])
