@@ -5,11 +5,13 @@ Deterministic in time like sea.Sea, and called the same way. The spectrum is cut
 into bands of about an octave and a half, each on its own tile (sizes that never line
 up) and dropped where the mesh is too coarse to carry it."""
 import math
+from concurrent.futures import ThreadPoolExecutor
 import bpy
 import numpy as np
 from common import *
 
 G = 9.81
+POOL = ThreadPoolExecutor(5)                                      # numpy lets go of the interpreter, so separate moments can be worked out side by side
 CUTS = [900, 210, 88, 36, 15, 6.2, 2.6, 1.05]                    # wavelengths (m) between bands
 
 
@@ -67,8 +69,9 @@ class Ocean:
         F = self.sample(x, y, t, sp, ("z", "x", "y")); X, Y, Z = x + self.chop * F["x"], y + self.chop * F["y"], F["z"].astype(float); foam, aged = np.zeros(len(x)), np.zeros(len(x))
         if len(x) > 5000 and self.foamy:                                       # foam only where someone will see it
             k = np.flatnonzero(np.hypot(x - x.mean(), y - y.mean()) < 1400); c, s = math.cos(self.wind), math.sin(self.wind); u, v = x[k] * c + y[k] * s, y[k] * c - x[k] * s; torn = self.soft * (3.4 * (fbm(u * .22 + 5, v * .55 + 5, 51, 4) - .5) + 2.4 * (fbm(u * 1.1 + 5, v * 2.0 + 5, 52, 4) - .5)); thin = lambda J: smooth(self.at + self.soft, self.at - .5 * self.soft, J)
-            for back in (0, .35, .8, 1.5, 2.6, 4.2, 6.5):       # what broke here a moment ago is still white
-                f = thin(self.fold(x[k], y[k], t - back, np.maximum(sp[k], .35), range(2, len(self.bands))) + torn); foam[k] = np.maximum(foam[k], f * math.exp(-(back / .7) ** 2)); aged[k] = np.maximum(aged[k], .85 * f * math.exp(-back / 3.0))
+            backs = (0, .35, .8, 1.5, 2.6, 4.2, 6.5)            # what broke here a moment ago is still white
+            for back, J in zip(backs, POOL.map(lambda b: self.fold(x[k], y[k], t - b, np.maximum(sp[k], .35), range(2, len(self.bands))), backs)):
+                f = thin(J + torn); foam[k] = np.maximum(foam[k], f * math.exp(-(back / .7) ** 2)); aged[k] = np.maximum(aged[k], .85 * f * math.exp(-back / 3.0))
         return [v.reshape(shape) for v in (X, Y, Z, foam, 0 * x, y, aged)]
 
 
@@ -109,7 +112,8 @@ def swash(x, X, Y, Z, foam, aged, t, land, e, lim, seed=0):
     foam = np.maximum(foam * (1 - .85 * hold), .85 * front * on); aged = np.maximum(aged * (1 - .55 * hold), on * np.maximum(.62 * near * smooth(.38, .62, ragged), .30 * smooth(5, 1, u) * smooth(.45, .7, ragged))); return Z, foam, aged, thin
 
 
-def material_(name="brine", shore=False):
+def material_(name="brine", shore=False, wind=None):
+    """wind: (x, y) of a storm that draws the old foam out into long threads."""
     if name in bpy.data.materials: return bpy.data.materials[name]
     m = bpy.data.materials.new(name); m.use_nodes = True; N = Nodes(m.node_tree); b = m.node_tree.nodes["Principled BSDF"]
     att = lambda n, o="Fac": N.n("Attribute", attribute_name=n).outputs[o]; rest, foam, aged = att("rest", "Vector"), att("foam"), att("aged"); clock = N.n("Value"); clock.label = clock.name = "clock"; T = clock.outputs[0]
@@ -122,6 +126,12 @@ def material_(name="brine", shore=False):
         e = N.n("TexVoronoi", {"Vector": vec, "Scale": scale, "Randomness": 1.0}, feature="DISTANCE_TO_EDGE").outputs["Distance"]; wall = N.math("MAXIMUM", N.math("MULTIPLY", age, width), .001); w = N.math("MAXIMUM", N.math("SUBTRACT", 1.0, N.math("DIVIDE", e, wall)), 0.0); lace = w if lace is None else N.math("MAXIMUM", lace, w)
     lace = N.math("MULTIPLY", N.remap(lace, .05, .85), N.math("MULTIPLY", N.remap(age, .05, .62), N.remap(noise(rest, .9, 5, .1), .34, .60, .12, 1))); grain = noise(rest, 9, 8, .5); rag = N.math("ADD", N.math("MULTIPLY", N.math("SUBTRACT", noise(rest, 2.2, 9, .6, .62), .5), 1.7), N.math("MULTIPLY", N.math("SUBTRACT", grain, .5), .9))
     solid = N.remap(N.math("ADD", foam, rag), .38, .92); solid = N.math("MULTIPLY", solid, N.remap(foam, .05, .25)); mask = N.math("MAXIMUM", solid, N.math("MULTIPLY", lace, .72))
+    if wind:
+        q = N.n("SeparateXYZ", {0: N.n("VectorMath", {0: rest, 1: N.n("VectorMath", {0: swirl, 3: .30}, operation="SCALE").outputs[0]}, operation="ADD").outputs[0]}); c, s = wind; along = N.math("ADD", N.math("MULTIPLY", q.outputs[0], c), N.math("MULTIPLY", q.outputs[1], s)); across = N.math("SUBTRACT", N.math("MULTIPLY", q.outputs[1], c), N.math("MULTIPLY", q.outputs[0], s)); thread = None
+        for k, w, g in ((.16, .55, .9), (.45, 1.9, .85), (1.3, 6.0, .7)):
+            n = N.n("TexNoise", {"Vector": N.n("CombineXYZ", {0: N.math("MULTIPLY", along, k), 1: N.math("MULTIPLY", across, w)}), "Scale": 1.0, "Detail": 7, "Roughness": .62}).outputs[0]
+            n = N.math("MULTIPLY", N.remap(N.math("SUBTRACT", 1.0, N.math("MULTIPLY", N.math("ABSOLUTE", N.math("SUBTRACT", n, .5)), 2.0)), .90, 1.0), g); thread = n if thread is None else N.math("MAXIMUM", thread, n)
+        mask = N.math("MAXIMUM", mask, N.math("MULTIPLY", N.math("MULTIPLY", thread, N.remap(aged, .04, .62)), N.remap(noise(rest, .35, 6, .1), .36, .62, .12, .72)))
     # Wind ripples that travel, in gusts: rough patches and slicks.
     gust = N.remap(noise(drift(.9, .5), .045, 4, .05), .36, .62, .35, 1.0); ripple = N.math("ADD", N.math("ADD", noise(drift(-.7, .5), 1.7, 6, .55), N.math("MULTIPLY", noise(drift(.45, .75), 4.6, 5, .9), .42)), N.math("MULTIPLY", noise(drift(-.2, -.35), 13, 3, 1.6), .13))
     milk = N.math("ADD", .010, N.math("MULTIPLY", N.math("MAXIMUM", foam, aged), .05)); N.put(b.inputs["Base Color"], N.n("CombineColor", {i: milk for i in range(3)})); b.inputs["Roughness"].default_value = .09; b.inputs["IOR"].default_value = 1.34

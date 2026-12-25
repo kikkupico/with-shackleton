@@ -142,4 +142,6 @@ From Worsley, and Shackleton's *South*, chapter 9; in our own words:
 - One steered, three pumped, one bailed with the two-gallon pot, one stood by, changing every hour. Water squirted in through the bow planks.
 - The pin of the mast clamp was found almost out afterwards. A 500-ton steamer was lost with all hands in the same storm.
 - Our place: about 120 m off the west side of Annenkov Island, heading south-east with the wind on the starboard beam. The island is the Copernicus survey; it is too coarse for the foot of the cliffs, so their lowest 40 m are ours. How close they really came is not recorded in metres.
+- By day he describes torn, racing cloud; one line of breaking seas behind another to windward; their tops cut off by the wind, the mist filling the hollows; foam drawn into lines over all the water; seas that swept her from end to end and struck like a stone wall. The scene is built from these.
+- Wave size here is ours: significant height 9 m, the biggest about 14 m from trough to crest, kept below the great wave of 5 May. He gives no figure for this day.
 - No lightning or thunder is mentioned in either account, so there is none in the scene.

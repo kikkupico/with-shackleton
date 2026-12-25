@@ -9,7 +9,7 @@ FPS = 24
 
 def args(ap, out):
     ap.add_argument("--width", type=int, default=960); ap.add_argument("--samples", type=int, default=48); ap.add_argument("--t", type=float, default=0)
-    ap.add_argument("--frames", help="a:b:step, written as numbered EXRs into --out"); ap.add_argument("--out", default=out)
+    ap.add_argument("--frames", help="a:b:step, or a,b,c: written as numbered EXRs into --out"); ap.add_argument("--out", default=out)
     ap.add_argument("--pano", action="store_true", help="the whole sphere: level horizon, one fixed heading"); return ap
 
 
@@ -22,7 +22,7 @@ def shoot(A, frame):
         cam.data.type = "PANO"; cam.data.panorama_type = "EQUIRECTANGULAR"; cam.rotation_mode = "XYZ"; cam.rotation_euler = (math.pi / 2, 0, cam["ahead"])
     sc.render.image_settings.file_format = "OPEN_EXR"; sc.render.image_settings.color_depth = "16"
     if A.frames: os.makedirs(A.out, exist_ok=True)
-    jobs = [(i / FPS, os.path.join(A.out, f"{i:04d}.exr")) for i in range(*map(int, A.frames.split(":")))] if A.frames else [(A.t, A.out)]
+    jobs = [(i / FPS, os.path.join(A.out, f"{i:04d}.exr")) for i in (map(int, A.frames.split(",")) if "," in A.frames else range(*map(int, A.frames.split(":"))))] if A.frames else [(A.t, A.out)]
     mode = cam.rotation_mode
     for t, out in jobs:
         out = os.path.abspath(out)

@@ -8,9 +8,9 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy
 import numpy as np
 from mathutils import Euler, Matrix, Vector
-import actors, film, land as L, mocap, ocean as ocean_, poses, sea as S, sky
+import actors, film, land as L, mocap, ocean as ocean_, poses, sea as S, sky, spume
 from act import wobble
-from boat import Ride, aboard, bursts, spindrift
+from boat import Ride, aboard, bursts
 from caird import COCKPIT, HALF, beam, sheer
 from dem import Ground
 from rig import Rig
@@ -45,33 +45,60 @@ def snowy(x, y, z):
 
 
 # ---- the sea --------------------------------------------------------------------
-PERIOD = 9.5; IN = lambda d: 5.0 + .05 * np.clip(d, 0, 160); TALL = lambda d: 5.5 * smooth(130, 55, d) * smooth(2, 32, d); WHITE = lambda d: smooth(105, 40, d)
+PERIOD = 9.5; IN = lambda d: 5.0 + .05 * np.clip(d, 0, 160); TALL = lambda d: 8.0 * smooth(130, 55, d) * smooth(2, 32, d); WHITE = lambda d: smooth(105, 40, d)
 
 
 class Lee(ocean_.Ocean):
     """A hurricane sea: long grey hills with the foam drawn out in lines down the wind, going to pieces on the rocks."""
+    def __init__(self, at, **k):
+        super().__init__(**k); self.off = np.array(at, float); p = np.random.default_rng(3).uniform(-4000, 4000, (2, 60000)); J = self.fold(p[0], p[1], 0.0, 0 * p[0] + 3, range(4)); self.hard, self.gone = np.quantile(J, (.075, .022))
+
+    def breaking(self, x, y, t, sp=3.0):
+        """0..1: where the great seas themselves are toppling, all along their crests."""
+        return smooth(self.hard, self.gone, self.fold(x + self.off[0], y + self.off[1], t, np.broadcast_to(np.asarray(sp, float), np.shape(x)), range(4)) + .16 * (fbm(x * .11 + 40, y * .11 + 40, 71, 4) - .5))
+
+    def under(self, x, y, t):
+        """Which bits of still water are at (x, y) just now: the great seas carry them metres to and fro."""
+        x, y = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(y, float)); a, b = x.copy(), y.copy(); one = np.ones(len(x))
+        T = [self.tiles(i, t, ("x", "y")) for i in range(6)]; near = lambda a, b: self.shift(T, a + self.off[0], b + self.off[1])
+        for _ in range(14): u, v = near(a, b); a, b = .4 * a + .6 * (x - self.chop * u), .4 * b + .6 * (y - self.chop * v)
+        return a, b
+
+    def shift(self, T, x, y):
+        u, v = 0, 0
+        for L, turn, F in T: c, s = math.cos(turn), math.sin(turn); n = F[0].shape[0]; p, q = self.look(F, (x * c + y * s) * n / L, (y * c - x * s) * n / L); u, v = u + p * c - q * s, v + p * s + q * c
+        return u, v
+
     def __call__(self, x, y, t, spacing=None, lip=True):
-        X, Y, Z, foam, f, slope, aged = super().__call__(x, y, t, spacing, lip)
+        x, y = np.asarray(x, float), np.asarray(y, float)
+        if np.size(x) < 5000: x, y = self.under(x, y, t)          # the boat asks how high the water is here, not where this water came from
+        X, Y, Z, foam, f, slope, aged = super().__call__(x + self.off[0], y + self.off[1], t, spacing, lip); X, Y, slope = X - self.off[0], Y - self.off[1], slope - self.off[1]
         if np.size(x) < 5000: return X, Y, Z, foam, f, slope, aged
+        k = np.hypot(x, y) < 1500; a, b, s = x[k], y[k], spacing[k]; now = self.breaking(a, b, t, s); close = .42 + .58 * smooth(5, 20, np.hypot(a - self.boat[0], b - self.boat[1])); rough = smooth(1.2, .25, s); churn = 1 - np.abs(2 * fbm(a * 2.6 + .8 * t + 9, b * 2.6 - 1.3 * t + 9, 74, 5) - 1); foam[k] = np.maximum(foam[k], now * (1.15 - rough * .75 * smooth(.85, .35, churn)) * close)
+        backs = (.7, 1.6, 3.0, 5.0, 8.0)
+        for back, w in zip(backs, ocean_.POOL.map(lambda q: self.breaking(a, b, t - q, s), backs)): foam[k] = np.maximum(foam[k], w * math.exp(-back / 1.3) * close); aged[k] = np.maximum(aged[k], .95 * w * math.exp(-back / 6.0))
+        near = smooth(5, 18, np.hypot(a - self.boat[0], b - self.boat[1])); Z[k] += now * near * smooth(3, 1, s) * (1.7 * (fbm(a * .45 + 9, b * .45 + t * .9, 72, 4) - .38) + .5 * (fbm(a * 1.9 + 9, b * 1.9 - t * 1.6, 73, 3) - .5) + .55 * rough * (churn - .6))
         r = np.hypot(x, y); k = r < 1500; a, b = x[k], y[k]; u, v = a * WIND[0] + b * WIND[1], b * WIND[0] - a * WIND[1]
-        line = fbm(u * .05 + 40, v * 1.1 + 40, 61, 5) + .7 * (fbm(u * .35 + 40, v * 3.0 + 40, 62, 4) - .5); aged[k] = np.maximum(aged[k], .40 * smooth(.56, .80, line))
+        line = fbm(u * .05 + 40, v * 1.1 + 40, 61, 5) + .7 * (fbm(u * .35 + 40, v * 3.0 + 40, 62, 4) - .5); aged[k] = np.maximum(aged[k], .14 + .34 * smooth(.40, .85, line))
         k = (x > -860) & (x < 380) & (np.abs(y) < 860); a, b = x[k], y[k]; d = offshore(a, b); m = d < 150; k = np.flatnonzero(k.ravel())[m]; a, b, d = a[m], b[m], d[m]
         if len(k):
             lift, push, fresh, old = ocean_.surf(b / 4, d / 4, t, PERIOD, lambda q: IN(q * 4) / 4, lambda q: TALL(q * 4), lambda q: WHITE(q * 4), 5, wide=1.9); z = Z.ravel(); z[k] = z[k] * smooth(-10, 90, d) + lift
             boil = smooth(46, 6, d + 26 * (fbm(a * .05, b * .05 + t * .10, 63, 4) - .5)); w = foam.ravel(); w[k] = np.maximum(w[k], np.maximum(fresh, boil * (1.15 + .7 * fbm(a * .07, b * .07 + t * .12, 64, 5)))); g = aged.ravel(); g[k] = np.maximum(g[k], np.maximum(old, .8 * smooth(100, 20, d)))
             Z, foam, aged = z.reshape(Z.shape), w.reshape(Z.shape), g.reshape(Z.shape)
+        m = self.hull; k = np.flatnonzero(np.hypot(X - self.boat[0], Y - self.boat[1]).ravel() < 9); z = Z.ravel(); p = [m[i][0] * X.ravel()[k] + m[i][1] * Y.ravel()[k] + m[i][2] * z[k] + m[i][3] for i in (0, 1, 2)]; v = np.clip(p[1] / HALF, -1, 1)      # beside her it never stands above the rail, or the hull would cut a hole in it
+        out = np.hypot(np.maximum(np.abs(p[0]) - beam(v), 0), np.maximum(np.abs(p[1]) - HALF, 0)); over = np.maximum(p[2] - (sheer(v) - .10 + .50 * np.maximum(out - .15, 0) ** 1.25), 0); z[k] -= over - .12 * (1 - np.exp(-over / .12)); Z = z.reshape(Z.shape)
         self.height = Z; return X, Y, Z, foam, f, slope, aged
 
 
-ocean = Lee(seed=31, height=7.6, peak=125, wind=math.atan2(WIND[1], WIND[0]), white=.030, swell=(.25, 230, .3))
-gm = L.haze(L.ground_material("lee rock", snow=.50, rock=(.010, .07), dip=(.35, .5, .2), crag=1.0), 777, AIR, 60); BRINE = L.haze(ocean_.material_(), 778, AIR, 60)
+ocean = Lee((-1306, -2874), seed=35, height=9.0, peak=110, wind=math.atan2(WIND[1], WIND[0]), white=.020, swell=(.20, 200, .3))
+gm = L.haze(L.ground_material("lee rock", snow=.50, rock=(.006, .045), dip=(.35, .5, .2), crag=1.0), 777, AIR, 60); BRINE = L.haze(ocean_.material_(wind=tuple(WIND / np.hypot(*WIND))), 778, AIR, 60)
 L.terrain(ground, (0, 0), gm, snowy, rows=900, cols=2400, near=60, far=6000, rough=1.1, relief=lambda x, y: 0 * x + 1, face=(120, 1300, 1300))
 VEIL = [n.inputs[1] for m in (gm, BRINE) for n in m.node_tree.nodes if n.type == "MATH" and n.operation == "DIVIDE" and -779 < n.inputs[1].default_value < -776]
 
 
 def seen(t):
     """How far one can see: squalls sweep across, and the peak comes and goes."""
-    return 300 + 1150 * float(smooth(2.0, 5.0, t) * smooth(11.5, 8.5, t) + smooth(14.0, 16.5, t))
+    return 170 + 800 * float(smooth(4.2, 1.8, t) + smooth(9.0, 11.0, t) * smooth(14.5, 12.5, t) + smooth(16.8, 18.6, t)) + 40 * wobble(t, 4, 1.1)
 
 
 # ---- the boat and the men -------------------------------------------------------
@@ -80,7 +107,7 @@ boat = bpy.data.objects["caird"]
 for n in ("mcnish", "crean", "shackleton"):
     for o in [bpy.data.objects[n], *bpy.data.objects[n].children_recursive]: o.hide_render = True
 helm, bailer = aboard("helm", boat), aboard("bail", boat)
-rig = Rig(boat, ("reefed", "jib"), lee=-1, sheet=.75, blow=1.0)
+rig = Rig(boat, ("reefed", "jib", "mizzen"), lee=-1, sheet=.75, blow=1.7)
 ride = Ride(ocean, lambda t: (-.55 * t, 1.5 * t), SECONDS + 1, fps=8)
 
 
@@ -93,9 +120,13 @@ def within(M):
     return f
 
 
+SEAS = [(.8, .35, .8), (3.6, .5, 1.6), (6.2, .3, -.4), (10.2, 1.0, -.7), (12.6, .45, 1.4), (15.1, .75, -.6), (18.0, .5, 1.0)]      # when they come aboard, how heavy, and where along her
+
+
 def attitude(t):
     """On every crest the wind lays her over; down in the trough she comes upright, almost becalmed."""
-    M, pitch, roll = ride(t); up = np.mean([smooth(-1.8, 2.6, float(np.interp(t - q, ride.T, ride.z))) for q in (0, .2, .4, .6)]); heel = .04 + .30 * float(up) + .03 * wobble(t, 3, 1.3); return M @ Matrix.Rotation(-heel, 4, "Y"), pitch, roll - heel, float(up)
+    M, pitch, roll = ride(t); up = np.mean([smooth(-1.8, 2.6, float(np.interp(t - q, ride.T, ride.z))) for q in (0, .2, .4, .6)]); heel = .05 + .36 * float(up) + .04 * wobble(t, 3, 1.3) + sum(.20 * g * float(np.exp(-(t - a) / .8) * np.sin(4.5 * (t - a))) for a, g, _ in SEAS if t > a)
+    jar = sum(.05 * g * math.exp(-(t - a) / .30) * math.sin(31 * (t - a)) for a, g, _ in SEAS if t > a); return M @ Matrix.Translation((-.8 * jar, 0, jar)) @ Matrix.Rotation(-heel, 4, "Y"), pitch, roll - heel, float(up)
 
 
 soot = material("soot", .02, .06, .6, 30)
@@ -120,14 +151,16 @@ def gouts(t, M):
     return ev
 
 
-def slaps(M):
-    """Seas breaking against the weather side and flying across her."""
-    m = np.array(M); ev = []
-    for i, (t0, y) in enumerate(((.9, .6), (3.9, 1.6), (6.6, -.2), (9.7, 1.2), (12.4, 2.0), (15.2, .3), (18.1, 1.4))):
-        def f(r, n, y=y):
-            P = np.stack([1.0 + .25 * r.random(n), y + r.normal(0, .55, n), .75 + .3 * r.random(n)], -1); V = np.stack([-2 - 8 * r.random(n), r.normal(-2, 1.2, n), 1.2 + 4.2 * r.random(n) ** 1.6], -1); return P @ m[:3, :3].T + m[:3, 3], V, np.exp(r.uniform(math.log(.0007), math.log(.0030), n))
-        ev.append((t0, 5000, 500 + i, f))
-    return ev
+CREST = np.random.default_rng(41).random((60000, 8)); STEP = .25; LAST = 2.6
+
+
+def torn(t):
+    """Mist cut off the tops of the breaking seas and carried down the wind. Each puff starts where a crest is toppling."""
+    age = (t / LAST + CREST[:, 0]) % 1 * LAST; cyc = np.floor(t / LAST + CREST[:, 0]); born = np.floor((t - age) / STEP) * STEP; turn = (CREST[:, 1] + .618 * cyc) % 1 * 2 * math.pi; r = 4 + 235 * ((CREST[:, 2] + .377 * cyc) % 1) ** .75; x, y = r * np.cos(turn), r * np.sin(turn); g = np.zeros(len(x))
+    for b in np.unique(born): k = born == b; g[k] = ocean.breaking(x[k], y[k], b)
+    k = np.flatnonzero(g > .35 + .62 * CREST[:, 3]); x, y, r, g, age, born, c = x[k], y[k], r[k], g[k], age[k], born[k], CREST[k]; z = np.zeros(len(k))
+    for b in np.unique(born): q = born == b; F = ocean.sample(x[q] + ocean.off[0], y[q] + ocean.off[1], b, 0 * x[q] + 1, ("z", "x", "y")); z[q] = F["z"]; x[q] += ocean.chop * F["x"]; y[q] += ocean.chop * F["y"]
+    size = (.7 + 1.5 * c[:, 4]) * (1 + 1.2 * age) * (1 + r / 160); go = (13 + 9 * c[:, 5]) * age; P = np.column_stack([x + WIND[0] * go, y + WIND[1] * go, z + .3 * size + (.5 + 1.6 * c[:, 6]) * age - .5 * age ** 2]); return P, size, .30 * g * smooth(260, 60, r) * smooth(0, .25, age) * smooth(LAST, .8, age), c[:, 7]
 
 
 # White water going up the cliffs: each swell bursts where the shore juts out
@@ -135,16 +168,19 @@ _r = np.random.default_rng(77); _foot = np.abs(OUT - 24) < 5; _c = np.column_sta
 WHEN = _r.uniform(-4, SECONDS, 110); BIG = _r.uniform(.45, 1.0, 110) ** 1.5
 
 
-def plumes(t, eye):
-    P, R = [], []
+def plumes(t):
+    """Each burst: a tower of mist, and the heavier drops falling back out of it."""
+    P, R, C = [], [], []
     for (x, y), t0, g, i in zip(SPOTS, WHEN, BIG, range(110)):
-        a = t - t0; life = 2.2 + 3.0 * g
+        a = t - t0; life = 2.6 + 3.0 * g
         if not 0 < a < life: continue
-        r = np.random.default_rng(900 + i); n = int(110000 * g); up = r.random(n) ** 1.25 * 34 * g; q = np.stack([x + r.normal(0, 7 * g + 2, n), y + r.normal(0, 9 * g + 2, n), r.random(n) * 3], -1); late = r.random(n) * .7; s = np.maximum(a - late, 0)
-        drag = (1 - np.exp(-.7 * s)) / .7; q[:, 2] += up * drag - 3.4 * s ** 2; q[:, :2] += WIND * (9 * (s - drag))[:, None] + r.normal(0, 1, (n, 2)) * (.6 + 1.6 * s)[:, None]; on = (a > late) & (q[:, 2] > -1) & (r.random(n) > smooth(.45, 1, a / life)); 
-        if not on.any(): continue
-        P.append(q[on]); R.append(np.exp(r.uniform(math.log(.012), math.log(.055), n))[on])
-    return S.points("plumes", np.concatenate(P), np.concatenate(R)) if P and sum(map(len, P)) else None
+        r = np.random.default_rng(900 + i); n = int(60000 * g)
+        def fly(n, k):
+            up = r.random(n) ** 1.25 * 36 * g * k; q = np.stack([x + r.normal(0, 6 * g + 2, n), y + r.normal(0, 8 * g + 2, n), r.random(n) * 3], -1); late = r.random(n) * .7; s = np.maximum(a - late, 0); drag = (1 - np.exp(-.7 * s)) / .7
+            q[:, 2] += up * drag - 3.4 * k * s ** 2; q[:, :2] += WIND * (9 * (s - drag))[:, None] + r.normal(0, 1, (n, 2)) * (.6 + 1.6 * s)[:, None]; return q, (a > late) & (q[:, 2] > -1), s
+        q, on, s = fly(n, 1.0); on &= r.random(n) > smooth(.4, .9, a / life); P.append(q[on]); R.append(np.exp(r.uniform(math.log(.008), math.log(.032), n))[on])
+        n = int(26 + 60 * g); q, on, s = fly(n, .92); w = (1.6 + 3.2 * g) * r.uniform(.6, 1.3, n) * (1 + .45 * s); C.append((q[on], w[on], (.55 * smooth(0, .25, s) * smooth(life, life * .35, a))[on], r.random(n)[on]))
+    return (S.points("plumes", np.concatenate(P), np.concatenate(R)) if P and sum(map(len, P)) else None), C
 
 
 def bilge(t, M, pitch, roll):
@@ -157,16 +193,21 @@ def bilge(t, M, pitch, roll):
 LIVE = []
 
 
+CLOCKS, WASHES = spume.soak([m for m in {s.material for o in bpy.data.objects if not o.hide_render for s in o.material_slots if s.material} if m.name not in ("brine", "lee rock")])
+
+
 def frame(t, tmp):
-    film.clear(LIVE); M, pitch, roll, up = attitude(t); boat.matrix_world = M; at = M @ EYE; eye = np.array(at); ocean_.tick(t)
+    film.clear(LIVE); M, pitch, roll, up = attitude(t); boat.matrix_world = M; at = M @ EYE; eye = np.array(at); ocean_.tick(t); ocean.boat = (M.translation.x, M.translation.y); ocean.hull = np.array(M.inverted()); sc.cycles.transparent_max_bounces = 48
     for v in VEIL: v.default_value = -seen(t)
-    rig.fill = .35 + .75 * up; helm.set(t); bailer.set(t); rig.set(t); pot.matrix_local = hold(t); wind = (WIND[0] * 21, WIND[1] * 21, -1.5)
-    clear = lambda P: np.linalg.norm(P - eye, axis=1) > .8
-    LIVE.extend(o for o in (S.surface(ocean, t, within(M), (at.x, at.y), 1, mat=BRINE, far=3), bilge(t, M, pitch, roll), spindrift(t, eye, int(500 + 1500 * up), wind), plumes(t, at), bursts("thrown", t, gouts(t, M), 1.3, keep=clear, eye=eye), bursts("slap", t, slaps(M), 1.5, keep=clear, eye=eye)) if o)
-    cam.location = at; w = lambda i, r=1.0: wobble(t, i, r); look = float(smooth(5.0, 7.0, t) * smooth(11.5, 9.5, t))      # up at the peak, and down again
-    cam.rotation_euler = (math.radians(86 + 13 * look) + .01 * w(6, 1.1), 0, math.radians(62 + 34 * look) + .04 * w(8, .5)); cam.rotation_euler.rotate_axis("Z", .35 * roll)
+    for c in CLOCKS: c.default_value = t
+    for w in WASHES: w.default_value = min(1, .12 + sum(1.1 * g * float(smooth(.1, .45, t - a)) * math.exp(-max(t - a - .4, 0) / 1.5) for a, g, _ in SEAS))
+    sky.blow(sc, WIND[0] * .10 * t, WIND[1] * .10 * t); rig.fill = .35 + .75 * up; helm.set(t); bailer.set(t); rig.set(t); pot.matrix_local = hold(t); wind = (WIND[0] * 30, WIND[1] * 30, -5.0)
+    clear = lambda P: np.linalg.norm(P - eye, axis=1) > .8; drops, towers = plumes(t); crests = torn(t); puffs = [crests, *towers, *spume.smother(t, M, SEAS)]; P, size, thick, seed = (np.concatenate([p[k] for p in puffs]) for k in range(4))
+    LIVE.extend(o for o in (S.surface(ocean, t, within(M), [float(v[0]) for v in ocean.under(at.x, at.y, t)], 1, mat=BRINE, far=3), bilge(t, M, pitch, roll), spume.rain(t, eye, int(9000 + 15000 * up), wind), drops, spume.mist("spume", eye, P, size, thick, seed, WIND), spume.aboard(t, eye, M, SEAS), spume.grit(t, eye, *crests), bursts("thrown", t, gouts(t, M), 1.3, keep=clear, eye=eye)) if o)
+    cam.location = at; w = lambda i, r=1.0: wobble(t, i, r); shore = float(smooth(4.6, 2.8, t) + smooth(12.2, 14.0, t)); jolt = sum(g * math.exp(-(t - a) / .35) * math.sin(23 * (t - a)) for a, g, _ in SEAS if t > a)      # the island; then out to windward as the sea stands up; and back to the island, closer
+    cam.rotation_euler = (math.radians(99 - 5 * shore) + .012 * w(6, 1.1) + .03 * jolt, 0, math.radians(-62 + 130 * shore) + .04 * w(8, .5)); cam.rotation_euler.rotate_axis("Z", .35 * roll + .03 * jolt)
 
 
-sky.storm(sc, sun=(.80, -.45), level=.18, energy=1.0)          # the light, what there is, comes from the open sea
+sky.storm(sc, sun=(.80, -.45), level=.18, energy=.75, scud=.75)          # the light, what there is, comes from the open sea
 c = bpy.data.cameras.new("cam"); c.lens = 18; c.clip_end = 20000; c.clip_start = .02; cam = link(bpy.data.objects.new("cam", c)); sc.camera = cam
 film.shoot(A, frame)
