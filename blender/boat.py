@@ -89,6 +89,7 @@ def spot(name):
     from caird import deck_z
     d = lambda x, y, up=0.0: ((x, y), float(deck_z(x, y)) + up)
     if name.startswith("helm"): return (-.2, -2.72), 0.0, .88
+    if name == "bail": return (.045, -1.24), math.pi / 2, -.10
     if name.startswith("boss"): return (.26, -1.34), 0.0, -.10
     if name.startswith(("row", "sit")): at, z = d((-1 if "port" in name else 1) * Stroke.SEAT[0], Stroke.SEAT[1]); return at, math.pi, z
     if name == "bow": at, z = d(.36, 2.30, .024); return at, 0.0, z

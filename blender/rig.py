@@ -46,9 +46,9 @@ def cloth():
 class Rig:
     """sails: any of main, reefed, jib, mizzen. lee: +1 if they fill to starboard, -1 to port.
     sheet: how far out, in radians. blow: 0 slack .. 1 gale. stowed: the main is below, not lashed on deck. helm(t): how far the lines are
-    pulled across, in metres (the same number that moves the helmsman's hands)."""
+    pulled across, in metres (the same number that moves the helmsman's hands). fill, set at any moment: less than 1 as the wind drops."""
     def __init__(self, boat, sails=(), lee=1, sheet=.55, blow=.5, helm=None, seed=3, held=True, pennant=True, stowed=False):
-        self.boat, self.sails, self.lee, self.sheet, self.blow, self.seed, self.held, self.pennant = boat, set(sails), lee, sheet, blow, seed, held, pennant; self.helm = helm or (lambda t: .055 * wobble(t, 9, .9)); self.live = []
+        self.boat, self.sails, self.lee, self.sheet, self.blow, self.seed, self.held, self.pennant = boat, set(sails), lee, sheet, blow, seed, held, pennant; self.fill = 1.0; self.helm = helm or (lambda t: .055 * wobble(t, 9, .9)); self.live = []
         for o in boat.children_recursive:
             if o.name.startswith("mizzen stay"): o.hide_render = True      # led further aft, clear of the man at the helm
         for s in (1, -1): tube("aft stay", sag((s * .35, -3.12, .87), (0, -3.04, 2.5), .01), .006, bpy.data.materials["rope"], boat)
@@ -63,7 +63,7 @@ class Rig:
         """One sail between its four corners, filling and shivering."""
         k, L = self.blow, self.lee; tack, throat, peak, clew = (np.array(p, float) for p in (tack, throat, peak, clew)); u, v = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing="ij"); U, W = u[..., None], v[..., None]
         P = (1 - U) * ((1 - W) * tack + W * throat) + U * ((1 - W) * clew + W * peak); n = np.cross(throat - tack, clew - tack); n /= np.linalg.norm(n); n = n * (1 if n[0] * L > 0 else -1); size = np.linalg.norm(clew - tack)
-        gust = .80 + .20 * wobble(t, seed, .8) + .06 * wobble(t, seed + 3, 2.7); draught = (u ** .72) * (1 - u) ** .9 * 2.05; full = belly * size * gust * draught * (.30 + .95 * np.sin(math.pi * np.clip(.20 + .74 * v, 0, 1)))
+        gust = .80 + .20 * wobble(t, seed, .8) + .06 * wobble(t, seed + 3, 2.7); draught = (u ** .72) * (1 - u) ** .9 * 2.05; full = self.fill * belly * size * gust * draught * (.30 + .95 * np.sin(math.pi * np.clip(.20 + .74 * v, 0, 1)))
         shake = (.006 + .020 * k) * size * u ** 2.6 * (np.sin(9 * u - 5.2 * v - (11 + 9 * k) * t + seed) + .6 * np.sin(15 * u + 7 * v - (19 + 13 * k) * t + 2 * seed)) * (.55 + .45 * wobble(t, seed + 5, 1.6)); luff = .010 * size * np.exp(-u / .10) * np.sin(13 * v - 17 * t + seed) * k
         pull = .012 * size * np.sin(26 * (u * .75 + v * .55)) * np.exp(-((1 - u) ** 2 + v ** 2) / .10) + .010 * size * np.sin(30 * (u - .8 * v)) * np.exp(-(u ** 2 + v ** 2) / .08)      # creases running out from the corners
         P = P + (full + (shake + luff + pull) * np.sin(math.pi * np.clip(v * .97 + .03, 0, 1)) ** .4)[..., None] * n; P[..., 2] -= .10 * size * u * (1 - u) * (1 - v) ** 2; P = P - (.10 * np.sin(math.pi * v) * u ** 2)[..., None] * (clew - tack) / size * size * .5

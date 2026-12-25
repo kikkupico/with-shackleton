@@ -15,7 +15,7 @@ bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "../renders/assets.blend"))
 import poses
 ON = lambda *names: [(n, *spot(n)) for n in names]
 SCENES = {"farewell": (12, "caird", ON("sit_port", "sit_star", "boss_off")), "ice": (12, "caird", ON("axe", "boss_ice", "helm")),
-          "landfall": (12, "caird", ON("row_port", "row_star", "helm", "bow")), "wave": (16, "caird", ON("helm_wave")), "slide": (11, None, [(n, (0, y), 0, 0) for n, y in zip(("slide_front", "slide_own", "slide_rear"), poses.SLED)])}
+          "landfall": (12, "caird", ON("row_port", "row_star", "helm", "bow")), "wave": (16, "caird", ON("helm_wave")), "lee_shore": (20, "caird", ON("helm", "bail")), "slide": (11, None, [(n, (0, y), 0, 0) for n, y in zip(("slide_front", "slide_own", "slide_rear"), poses.SLED)])}
 SKIP = ("tiller", "furled sail", "gasket", "coil", "lifeline", "lashing", "col", "deck", "hull", "bulkhead", "side", "mizzen stay", "floor", "batten", "ridge", "gunwale")      # the deck is measured apart; the rest is out of reach
 
 OUTWARD = [Vector(v).normalized() for v in ((.90, .37, .21), (-.83, .30, .35), (.12, -.95, .28))]

@@ -141,4 +141,5 @@ From Worsley, and Shackleton's *South*, chapter 9; in our own words:
 - After dark, a pale snow peak over black cliffs and rocks, with a line of breakers along the foot. The boat heeled over on each crest and was nearly becalmed in each trough.
 - One steered, three pumped, one bailed with the two-gallon pot, one stood by, changing every hour. Water squirted in through the bow planks.
 - The pin of the mast clamp was found almost out afterwards. A 500-ton steamer was lost with all hands in the same storm.
+- Our place: about 120 m off the west side of Annenkov Island, heading south-east with the wind on the starboard beam. The island is the Copernicus survey; it is too coarse for the foot of the cliffs, so their lowest 40 m are ours. How close they really came is not recorded in metres.
 - No lightning or thunder is mentioned in either account, so there is none in the scene.

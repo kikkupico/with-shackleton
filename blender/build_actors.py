@@ -31,6 +31,7 @@ CAST.update({  # the farewell, arms high
 })
 CAST.update({  # under the canvas, with the stove between them
     "mess_crean": (lambda: poses.mess(0), False, "helmet", (.016, .055), .015), "mess_worsley": (lambda: poses.mess(1), False, "cap", (.02, .065), .015),
+    "bail": (poses.bail, False, "hood", (.022, .07), .015),
 })
 HOLD = .15                                                       # how firmly clothes cling (acts as its 4th power): loose on men sitting, firmer on men walking or flinging their arms about
 CAST.update({
@@ -91,7 +92,7 @@ def weights(V, X, only=None, power=5):
     W[W < .02] = 0; return (W / W.sum(0)).T
 
 
-ABOARD = ("helm", "boss", "row", "sit", "bow", "axe"); WOOD = ("deck", "coaming", "thwart", "mainmast", "mizzen", "post")
+ABOARD = ("helm", "boss", "row", "sit", "bow", "axe", "bail"); WOOD = ("deck", "coaming", "thwart", "mainmast", "mizzen", "post")
 
 
 def boat_round(name, parts=WOOD):
@@ -205,7 +206,7 @@ def dress(name, hat):
     """Give him his head: rigid parts, placed by the Head joint (see actors.py)."""
     k = sum(map(ord, name)); knit = material("head knit", (.03, .05, .02, .07)[k % 4], (.09, .14, .07, .18)[k % 4], .95, 120, 1, .0016, weave=150); cloth = material("head cloth", .03, .10, .6, 14, .7, .004, coat=.12, frost=.5 * (name in ICED))
     for o in heads.make(name, hat, knit, cloth, seed=k, grey=(.02, .035, .06, .10)[k % 4], long=(.8, 1.0, 1.25)[k % 3]): V = verts(o) + [0, .085, .115]; o.data.vertices.foreach_set("co", V.astype("f").ravel()); o.data.update(); o.name = "head:" + o.name
-    if hat == "souwester":                                       # a muffler wound twice fills the gap between hat and collar
+    if hat == "souwester" or name == "bail":                                       # a muffler wound twice fills the gap between hat and collar
         P, R = M.bind(); X = M.BONES.fk(P, R)[0][0]; c = X[M.J["Neck1"]] - X[M.J["Head"]] + [0, -.012, .020]; ring = lambda q, r, z, w, tip: [(Vector((c[0] + r * math.cos(a), c[1] + .004 + r * math.sin(a), c[2] + z + tip * math.sin(a + q))), Vector((c[0] + r * math.cos(a + .4), c[1] + .004 + r * math.sin(a + .4), c[2] + z + tip * math.sin(a + .4 + q))), w, w) for a in np.arange(0, 6.3, .4)]
         o = blob(ring(k, .088, .018, .040, .012) + ring(k + 2, .078, .072, .034, .014), "head:muffler", .009, 4); o.data.materials.append(material("muffler", .035, .11, .95, 60, 1, .003, weave=150, frost=.35 * (name in ICED))); o.data.polygons.foreach_set("use_smooth", np.ones(len(o.data.polygons), bool))
 
@@ -269,7 +270,7 @@ def build(name):
     slacks = blob(fat(legs, .020) + [(a, b, ra + .008, rb + .008) for a, b, ra, rb in trunk if a.z < waist], "trousers", voxel, 3); trim(slacks, lambda q: q.z < boot["Left"] or q.z > waist + .05)
     V = verts(slacks); nv = np.empty(len(V) * 3, "f"); slacks.data.vertex_normals.foreach_get("vector", nv); V -= nv.reshape(-1, 3) * .034 * smooth(hem - .16, hem - .05, V[:, 2])[:, None]; slacks.data.vertices.foreach_set("co", V.astype("f").ravel())      # drawn in where the smock covers them
     slacks.data.materials.append(mats["trousers"])
-    seated = name.startswith(("slide", "row", "sit", "helm", "axe", "drink", "slump", "mess")); legs_only = {"Hips", "Spine", "LeftUpLeg", "LeftLeg", "RightUpLeg", "RightLeg"}; top = {s[0] for s in SEGS if not any(w in s[0] for w in ("Leg", "Foot", "Toe"))} | ({"LeftUpLeg", "RightUpLeg"} if seated else set())
+    seated = name.startswith(("slide", "row", "sit", "helm", "axe", "drink", "slump", "mess", "bail")); legs_only = {"Hips", "Spine", "LeftUpLeg", "LeftLeg", "RightUpLeg", "RightLeg"}; top = {s[0] for s in SEGS if not any(w in s[0] for w in ("Leg", "Foot", "Toe"))} | ({"LeftUpLeg", "RightUpLeg"} if seated else set())
     for o, hold, only in ((coat, lambda V: np.maximum.reduce([smooth(.150, .105, np.hypot(V[:, 0], V[:, 1] + .005)) * (V[:, 2] > X["Neck1"].z - .04), .75 * np.exp(-((V[:, 2] - belt) / .022) ** 2) * (np.abs(V[:, 0]) < .33), *[smooth(-.05, -.02, (V - h) @ d) * (np.abs(V[:, 0]) > .3) for h, d in wrist.values()]]), top), (slacks, lambda V: np.maximum(smooth(hem - .15, hem - .05, V[:, 2]), smooth(boot["Left"] + .05, boot["Left"] + .01, V[:, 2])), legs_only)):
         V = verts(o); drive(o, skin(V, weights(V, X, only)), tmp + f"_{o.name}.pc2"); h = np.maximum(hold(V), (HOLD_ if o is coat else max(HOLD_, .5)) * (1 - .35 * smooth(waist, hem, V[:, 2]) * (o is coat))); g = o.vertex_groups.new(name="pin")
         for lv in range(1, 41): g.add(np.flatnonzero(np.round(h * 40) == lv).tolist(), lv / 40, "REPLACE")

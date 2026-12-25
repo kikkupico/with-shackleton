@@ -241,3 +241,23 @@ def mess(place, n=600):
         _, G = M.BONES.fk(P, R)
         for s, k, off in (("Left", -1, smooth(19.5, 20.2, t)), ("Right", 1, smooth(15.6, 16.2, t))): g = G[:, J[s + "ForeArm"]]; R[:, J[s + "Hand"]] = np.swapaxes(g, -1, -2) @ M.rot("Z", -k * TURN_ * (1 - off)) @ g @ R[:, J[s + "Hand"]]
     return P, R
+
+
+# ---- the lee shore --------------------------------------------------------------
+BEAT = 3.1                                                       # seconds to scoop, lift and throw
+
+
+def bail_beat(t):
+    """Where he is in each scoop: (bent down, throwing), never two quite alike."""
+    t = np.asarray(t, float); u = (t / BEAT + .07 * wob(t, 3, .5)) % 1; return smooth(0, .26, u) * smooth(.56, .36, u), smooth(.54, .66, u) * smooth(.96, .76, u)
+
+
+def bail(n=480):
+    """Standing in the cockpit facing the lee side, bailing with the hoosh pot: down into the
+    water round his shins, up, and out over the coaming, on and on; now and then a look at the cliffs."""
+    t = np.arange(n) / 24; z = 0 * t; down, out = bail_beat(t); r = .06 * wob(t, 5, .9); look = smooth(8.6, 9.2, t) * smooth(11.4, 10.6, t); down = down * (1 - look); out = out * (1 - .5 * look)
+    hips = np.stack([.03 * wob(t, 1, .8), -.07 - .13 * down + .05 * out + .3 * r, .845 - .20 * down + .02 * out], 1); P, R = base(n, hips, -.14 - .60 * down + .08 * out - .5 * r, -.26 - .42 * down + .16 * out, .16 + .30 * down - .06 * out + .16 * look, 1.0)
+    twist(R, "Spine", y=.05 * wob(t, 6, .8)); twist(R, "Spine1", z=.10 * np.sin(2 * math.pi * t / BEAT)); twist(R, "Head", z=-.45 * look + .06 * wob(t, 8, .6)); vec = lambda x, y, q: np.stack([x + z, y + z, q + z], 1); hands = {}
+    for s, k in (("Left", -1), ("Right", 1)):
+        a, b = down[:, None], out[:, None]; w = np.maximum(a, b); q = vec(k * .135, .33, .93) * (1 - w) + (vec(k * .135, .37, .42) * a + vec(k * .135, .55, 1.30) * b) / np.maximum(a + b, 1e-6) * w; hands[s] = M.gauss(q + np.stack([.01 * wob(t, 2, 1.5), z, .012 * wob(t, 9, 1.4)], 1), 1.6)
+    return P, M.reach(P, R, hands, {"Left": np.array([-.19, .05, .085]), "Right": np.array([.20, -.07, .085])}, {"Left": (-.9, -.3, -.4), "Right": (.9, -.3, -.4)}, {"Left": (-.2, 1, 0), "Right": (.25, 1, 0)}, np.zeros(n))

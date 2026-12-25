@@ -17,7 +17,7 @@ Few words, spoken at the start or the end of a scene, never over its strongest m
 | 1 | Farewell | Worsley, steering | The men on the beach getting smaller, and the open sea when you turn round | 45 s | Built, 10 s |
 | 2 | Under the canvas | McCarthy, the third man at the stove | The roof just above your head, the only way out behind you | 60 s | Built, 25 s |
 | 3 | The great wave | The man nearest the opening, head out of the canvas | You look up, and it keeps going up | 45 s | Built, 11 s |
-| 4 | The lee shore | Crean, at the pump | A cliff on one side, open sea on the other, and the wind pushing you from one to the other | 60 s | New |
+| 4 | The lee shore | Crean, at the pump | A cliff on one side, open sea on the other, and the wind pushing you from one to the other | 60 s | Built, 20 s |
 | 5 | Landfall | McNish, in the cockpit, then on the beach | Cliffs closing in on both sides; then ground that keeps still | 60 s | Built in two takes, 12 s and 24 s |
 | 6 | The slide | Worsley, in the middle | You look down and cannot see the bottom | 45 s | Built, 11 s |
 | 7 | Stromness | Worsley, last of the three | Smoke, roofs, a ship: other people, for the first time in seventeen months, getting nearer with each step | 75 s | Built, 10 s. Just the walk down, made longer |

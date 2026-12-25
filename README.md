@@ -44,6 +44,7 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 - `blender/collisions_crowd.py`: the same for the men on the beach at the farewell
 - `tools/slideshow.py`: the whole script as a captioned slideshow, to judge the flow
 - `blender/boat.py`: where each man aboard sits, the oars and their stroke, and how the *Caird* rides an ordinary sea
+- `blender/shot_canvas.py`: breakfast under the canvas; `blender/shot_lee_shore.py`: the hurricane off Annenkov Island
 - `blender/shot_ice.py`: the Scotia Sea, the boat cased in ice; `blender/shot_landfall.py`: in through the reef to Cave Cove
 - `blender/dem.py`, `land.py`, `station.py`, `build_cast.py`: map heights; snow, rock, ice, haze and smoke; the station's buildings and ships; posed men in wool
 - Every scene except the wave takes `--pano` for the full sphere (level horizon, fixed heading); without it they render flat
@@ -51,7 +52,7 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 - `tools/encode.py`: grades a folder of flat frames into a video
 - `tools/grade.py`: film response, halation and grain; writes 360 metadata into JPEGs
 - `docs/script.md`: the seven scenes, whose place you take in each, and the narration
-- `data/`: real terrain heightmaps, built by `tools/build-dem.py` (South Georgia) and `tools/build-point-wild.py` (Elephant Island)
+- `data/`: real terrain heightmaps, built by `tools/build-dem.py` (South Georgia and Annenkov Island) and `tools/build-point-wild.py` (Elephant Island)
 - `references/`: Hurley's photographs, plates and plans from *South*, photographs of giant waves, and two flat AI-generated clips used only as look references
 - `docs/references.md`: what the sources say about each scene, and where the film still differs
 
