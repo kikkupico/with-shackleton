@@ -86,16 +86,18 @@ def level(x, db): return x * 10 ** (db / 20) / max(1e-9, np.sqrt(np.mean(x[np.ab
 
 
 def wave():
-    """The Great Wave (blender/shot_wave.py): it hits at 8.75 s."""
-    M = Mix(13.5, wind=-25, sea=-25, rigging=-11, rumble=-17, breaker=-27, crash=-15, impact=-13, buried=-26, draining=-10, bilge=-12, drips=-17, slap=-10, creak=-8, spray=-14); t, n = M.t, M.n; HIT = 105 / 12; SLAM = HIT - .42; T, z, pitch, roll, drift = np.load(sorted(glob.glob(f"{OUT}/ride_*.npy"), key=os.path.getmtime)[-1]); P, R = np.interp(t, T, pitch), np.interp(t, T, roll)
-    crest = 105 - 12 * t; after = smooth(HIT + .3, HIT + 2.0, t); lee = smooth(5.0, 8.0, t) * smooth(HIT + .2, HIT - .2, t)      # the wave shelters them from the wind just before it falls
+    """The Great Wave (blender/shot_wave.py): it hits at 12 s. You look aft, at the man
+    steering and the wave behind him, so the bow, mast and rigging are at your back."""
+    M = Mix(16.0, wind=-25, sea=-25, rigging=-11, rumble=-17, breaker=-27, crash=-15, impact=-13, buried=-26, draining=-10, bilge=-12, drips=-17, slap=-10, creak=-8, spray=-14); t, n = M.t, M.n; HIT = 240 / 20; far_ = lambda t: 240 - 20 * t; SLAM = HIT - .42; T, z, pitch, roll, drift = np.load(sorted(glob.glob(f"{OUT}/ride_*.npy"), key=os.path.getmtime)[-1]); P, R = np.interp(t, T, pitch), np.interp(t, T, roll)
+    YAW = math.pi - .22; boat = lambda x, y, z: (math.cos(YAW) * x - math.sin(YAW) * y, math.sin(YAW) * x + math.cos(YAW) * y, z)      # from the boat's own axes to yours
+    crest = far_(t); after = smooth(HIT + .3, HIT + 2.0, t); lee = smooth(HIT - 3.75, HIT - .75, t) * smooth(HIT + .2, HIT - .2, t)      # the wave shelters them from the wind just before it falls
 
     # Wind, from ahead and streaming past, with the rigging singing in the gusts.
     for i, (x, y) in enumerate([(-6, 8), (6, 8), (-9, -3), (9, -3), (0, -9)]):
         g = -31 + 9 * slow(n, .45, 10 + i) + 3 * slow(n, 2.5, 20 + i) - 9 * lee; N = Noise(n, 30 + i); M.add("wind", N([g - 20, g - 11, g - 4, g, g - 1, g - 4, g - 9, g - 16, g - 25, g - 36]), (x, y, 1.5))
     gust = np.clip(1.5 * slow(n, .55, 41) - .25, 0, 1) * (1 - .8 * lee); r = np.random.default_rng(44)
     for i, (x, f0) in enumerate([(-.9, 410), (.9, 465), (0, 610)]):
-        f = f0 * (.86 + .30 * gust + .05 * slow(n, 3, 45 + i)); wob = filt(r.normal(size=n), lambda q: np.exp(-(q / 14) ** 2)); wob /= wob.std(); M.add("rigging", 10 ** (-41 / 20) * gust ** 2 * (1 + .6 * wob) * np.sin(2 * math.pi * np.cumsum(f) / SR + .7 * np.cumsum(wob) / SR * 40), (x, 3.0, 2.6))
+        f = f0 * (.86 + .30 * gust + .05 * slow(n, 3, 45 + i)); wob = filt(r.normal(size=n), lambda q: np.exp(-(q / 14) ** 2)); wob /= wob.std(); M.add("rigging", 10 ** (-41 / 20) * gust ** 2 * (1 + .6 * wob) * np.sin(2 * math.pi * np.cumsum(f) / SR + .7 * np.cumsum(wob) / SR * 40), boat(x, 3.0, 2.6))
 
     # The open sea on every side: each patch surges and sighs in its own time.
     for i in range(8):
@@ -103,13 +105,13 @@ def wave():
 
     # The great wave. Far off only a tremble in the chest; the crack as the peak goes
     # over; then a roar that spreads to both sides, brighter as the air between shrinks.
-    dist = np.maximum(np.abs(crest), 2.5); past = smooth(-3, -45, crest); tremor = Noise(n, 90); q = slow(n, 5, 91) * 3; g = -21 - 20 * np.log10(dist / 12) * .75 + q - 9 * past; M.add("rumble", tremor([g, g + 2, g - 3, g - 12, g - 24, -99, -99, -99, -99, -99]), (-4, crest + 2, 5), .35)
+    dist = np.maximum(np.abs(crest), 2.5); past = smooth(-3, -75, crest); tremor = Noise(n, 90); q = slow(n, 5, 91) * 3; g = -21 - 20 * np.log10(dist / 12) * .75 + q - 9 * past; M.add("rumble", tremor([g, g + 2, g - 3, g - 12, g - 24, -99, -99, -99, -99, -99]), (-4, crest + 2, 5), .35)
     for i, x in enumerate((-4, -17, 10, -32, 26, -50, 45)):
-        go = 62 - 6 - .62 * abs(x + 4); broke = smooth(go + 5, go - 16, crest); near = np.hypot(x * .8, np.maximum(np.abs(crest), 3)); boil = 5 * slow(n, 4, 100 + i) + 2 * slow(n, 10, 110 + i); g = -10 - 20 * np.log10(near / 8) + boil - 80 * (1 - broke) ** 2 - 8 * past - 7 * after; air = -.16 * near; N = Noise(n, 120 + i)
+        go = 95 - .8 * abs(x + 4); broke = smooth(go + 5, go - 45, crest); near = np.hypot(x * .8, np.maximum(np.abs(crest), 3)); boil = 5 * slow(n, 4, 100 + i) + 2 * slow(n, 10, 110 + i); g = -10 - 12 * np.log10(near / 8) + boil - 80 * (1 - broke) ** 2 - 8 * past - 7 * after; air = -.16 * near; N = Noise(n, 120 + i)
         M.add("breaker", N([g - 7, g - 2, g, g, g - 2, g - 4, g - 5 + air * .4, g - 7 + air * .7, g - 11 + air, g - 17 + air * 1.6]), (x, crest, 6 * smooth(-10, 20, crest) - 1.5))
     # Lumps of water crashing down the face.
-    for k, t0 in enumerate(arrivals(t, 9 * smooth(4.2, 6.5, t) * smooth(HIT + .4, HIT - .4, t), 130)):
-        r = np.random.default_rng(131 + k); m = int(r.uniform(.12, .45) * SR); a = np.arange(m) / m; y = filt(r.normal(size=m), lambda f, c=r.uniform(120, 420): 1 / (1 + (f / c) ** 2)) * np.minimum(1, a / .04) * np.exp(-4 * a); far = max(6, 105 - 12 * t0); M.hit("crash", t0, level(y, -17 - 20 * math.log10(far / 14) - 6 * r.random()), (r.normal(-4, 12), far, 3))
+    for k, t0 in enumerate(arrivals(t, 9 * smooth(HIT - 4.0, HIT - 1.8, t) * smooth(HIT + .4, HIT - .4, t), 130)):
+        r = np.random.default_rng(131 + k); m = int(r.uniform(.12, .45) * SR); a = np.arange(m) / m; y = filt(r.normal(size=m), lambda f, c=r.uniform(120, 420): 1 / (1 + (f / c) ** 2)) * np.minimum(1, a / .04) * np.exp(-4 * a); far = max(6, far_(t0)); M.hit("crash", t0, level(y, -17 - 20 * math.log10(far / 14) - 6 * r.random()), (r.normal(-4, 12), far, 3))
 
     # The blow: hull, chest, everything; then buried in white water.
     m = int(1.6 * SR); a = np.arange(m) / SR; boom = np.sin(2 * math.pi * (31 * a + 40 * .11 * (1 - np.exp(-a / .11)))) * np.exp(-a / .38) * np.minimum(1, a / .004); M.hit("impact", SLAM, .62 * boom, (0, 3, -.5), .5)
@@ -129,13 +131,13 @@ def wave():
     dip = np.gradient(P, 1 / SR); work = np.abs(np.gradient(R, 1 / SR)) + .6 * np.abs(dip); last = -9
     for i in np.flatnonzero((dip[1:-1] < dip[:-2]) & (dip[1:-1] <= dip[2:]) & (dip[1:-1] < -.05)):
         if t[i] - last < .7 or SLAM - .3 < t[i] < HIT + .9: continue
-        last = t[i]; r = np.random.default_rng(int(i)); m = int(.7 * SR); a = np.arange(m) / SR; y = filt(r.normal(size=m), lambda f: 1 / (1 + (f / 500) ** 2) * (f > 50)) * np.minimum(1, a / .02) * np.exp(-a / .16); M.hit("slap", t[i], level(y, -29 + 14 * min(1, -dip[i] / .5)), (r.choice([-1, 1]) * 1.0, 2.6, -1.3)); M.hit("slap", t[i] + .05, level(bubbles(m, r.uniform(0, .4, 30), int(i), 300, 1800, .04), -36), (r.choice([-1, 1]) * 1.1, 1.5, -1.3))
+        last = t[i]; r = np.random.default_rng(int(i)); m = int(.7 * SR); a = np.arange(m) / SR; y = filt(r.normal(size=m), lambda f: 1 / (1 + (f / 500) ** 2) * (f > 50)) * np.minimum(1, a / .02) * np.exp(-a / .16); M.hit("slap", t[i], level(y, -29 + 14 * min(1, -dip[i] / .5)), boat(r.choice([-1, 1]) * 1.0, 2.6, -1.3)); M.hit("slap", t[i] + .05, level(bubbles(m, r.uniform(0, .4, 30), int(i), 300, 1800, .04), -36), boat(r.choice([-1, 1]) * 1.1, 1.5, -1.3))
     k = 0
     for t0 in arrivals(t, .35 + 5.0 * np.minimum(work, .45), 220):
         if SLAM - .1 < t0 < HIT + .5: continue
-        r = np.random.default_rng(221 + k); k += 1; w = float(np.interp(t0, t, work)); at, low = [((0, 3.0, -.4), 1.0), ((-.7, .8, -.9), .8), ((.7, .6, -.9), .85), ((0, 3.0, 1.6), 1.7), ((.5, -1.0, -.8), .75)][r.integers(5)]; M.hit("creak", t0, level(creak(r.uniform(.25, .9), 300 + k, low, (r.uniform(14, 30), r.uniform(45, 110))), -39 + 12 * min(1, w / .4) + r.uniform(-4, 2)), at)
-    M.hit("creak", SLAM + .55, level(creak(1.1, 399, .6, (18, 60)), -23), (0, 2, -.8))      # she groans under the weight
-    M.add("spray", 10 ** (-37 / 20) * level(patter(t, 25 + 60 * gust + 240 * smooth(6.6, 8.2, t) * smooth(HIT + 2, HIT + .6, t), 230), 0) * (.6 + .8 * smooth(6, 8, t)), (0, 1.2, -.2), .45)
+        r = np.random.default_rng(221 + k); k += 1; w = float(np.interp(t0, t, work)); at, low = [((0, 3.0, -.4), 1.0), ((-.7, .8, -.9), .8), ((.7, .6, -.9), .85), ((0, 3.0, 1.6), 1.7), ((.5, -1.0, -.8), .75)][r.integers(5)]; M.hit("creak", t0, level(creak(r.uniform(.25, .9), 300 + k, low, (r.uniform(14, 30), r.uniform(45, 110))), -39 + 12 * min(1, w / .4) + r.uniform(-4, 2)), boat(*at))
+    M.hit("creak", SLAM + .55, level(creak(1.1, 399, .6, (18, 60)), -23), boat(0, 2, -.8))      # she groans under the weight
+    M.add("spray", 10 ** (-37 / 20) * level(patter(t, 25 + 60 * gust + 240 * smooth(HIT - 2.15, HIT - .55, t) * smooth(HIT + 2, HIT + .6, t), 230), 0) * (.6 + .8 * smooth(HIT - 2.75, HIT - .75, t)), (0, 1.2, -.2), .45)
 
     # Ears full of water: for a moment the top goes out of everything.
     dull = np.array([filt(c, lambda f: 1 / (1 + (f / 650) ** 2)) for c in M.a]); wet = .88 * smooth(HIT - .02, HIT + .12, t) * smooth(HIT + 1.15, HIT + .55, t); M.a = M.a * (1 - wet) + 1.5 * dull * wet
@@ -172,8 +174,8 @@ def write(path, a):
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("scene", choices=SCENES); ap.add_argument("--video", nargs=2, metavar=("IN", "OUT")); ap.add_argument("--stems", help="also save each layer's ambisonics here (.npz)"); A = ap.parse_args()
-    M = SCENES[A.scene](); fade = smooth(0, .25, M.t) * smooth(M.t[-1], M.t[-1] - .4, M.t); a = finish(M.a * fade); st = binaural(a); st = finish(st * 10 ** (2 / 20), peak=.85); write(f"{OUT}/{A.scene}_ambix.wav", a); write(f"{OUT}/{A.scene}_stereo.wav", st)
+    ap = argparse.ArgumentParser(); ap.add_argument("scene", choices=SCENES); ap.add_argument("--video", nargs=2, metavar=("IN", "OUT")); ap.add_argument("--span", nargs=2, type=float, help="only these seconds of the scene"); ap.add_argument("--stems", help="also save each layer's ambisonics here (.npz)"); A = ap.parse_args()
+    M = SCENES[A.scene](); a0, a1 = A.span or (0, len(M.t) / SR); k = slice(round(a0 * SR), round(a1 * SR)); fade = smooth(a0, a0 + .5, M.t) * smooth(a1, a1 - .6, M.t); a = finish((M.a * fade)[:, k]); st = binaural(a); st = finish(st * 10 ** (2 / 20), peak=.85); write(f"{OUT}/{A.scene}_ambix.wav", a); write(f"{OUT}/{A.scene}_stereo.wav", st)
     if A.stems: np.savez(A.stems, **{k: v.astype("f") for k, v in M.stems.items()})
     if A.video: subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", A.video[0], "-i", f"{OUT}/{A.scene}_stereo.wav", "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", A.video[1]], check=True)
-    print(f"{A.scene}: {M.t[-1]:.1f} s, layers {', '.join(M.stems)}")
+    print(f"{A.scene}: {a.shape[1] / SR:.1f} s, layers {', '.join(M.stems)}")

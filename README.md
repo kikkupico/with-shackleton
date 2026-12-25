@@ -37,6 +37,8 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 - `blender/shot_farewell.py`, `shot_stromness.py`: Point Wild and the whaling station, flat test shots on real terrain (`--frames 0:192 --out folder` for video) (run `build_cast.py` once first)
 - `blender/shot_slide.py`: the slide off the Trident at dusk, from the middle of the three (`--back` looks behind)
 - `blender/rig.py`: sails, pennant, rudder and steering lines; each scene says what is set
+- `blender/cove.py`: Cave Cove, shared by `shot_landfall.py` and `shot_landing.py`
+- `tools/pack360.py`, `viewer.html`: join a 360 video with its ambisonic sound, as a tagged file and as one page that plays in a browser
 - `blender/collisions.py`: lists what goes through what in each scene, how deep and when. Run it after changing a pose or rebuilding a man
 - `blender/boat.py`: where each man aboard sits, the oars and their stroke, and how the *Caird* rides an ordinary sea
 - `blender/shot_ice.py`: the Scotia Sea, the boat cased in ice; `blender/shot_landfall.py`: in through the reef to Cave Cove

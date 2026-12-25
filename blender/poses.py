@@ -143,3 +143,54 @@ def axe(n=288):
     t, p, r = tilt(n, True); q = [hatchet(x) for x in t]; a, H, k = (np.array(v) for v in zip(*q)); d = np.stack([0 * a, np.cos(a), np.sin(a)], 1); hips = np.stack([.03 * wob(t, 4) - .10 * r, -.02 + .05 * (1 - k), .43 - .03 * (1 - k)], 1)
     _, R = base(n, hips, -.22 - .20 * (1 - k) + .04 * k - .3 * p, -.24 - .30 * (1 - k) + .18 * k - .3 * p, -.10 + .16 * k, .8); twist(R, "Hips", y=-.3 * r); twist(R, "Spine", y=-.4 * r); twist(R, "Spine1", z=.05 * wob(t, 5)); twist(R, "Head", z=.08 * wob(t, 6), y=-.2 * r)
     return hips, M.reach(hips, R, {"Left": H + d * -.13 - [.02, 0, 0], "Right": H + d * .10 + [.02, 0, 0]}, {"Left": np.array([-.18, -.24, .09]), "Right": np.array([.18, -.21, .09])}, {"Left": (-1, -.1, -.5), "Right": (1, -.1, -.5)}, {"Left": (-.12, .83, -.55), "Right": (.12, .83, -.55)}, np.full(n, -2.5))
+
+
+# ---- the landing -------------------------------------------------------------
+SWELL = 5.6                                                      # seconds between swells in the cove
+surge = lambda t: np.sin(2 * math.pi * np.asarray(t) / SWELL)    # +1 as a swell carries the boat up the beach, -1 as it drags her out
+
+
+def mouth(P, R):
+    X, G = M.BONES.fk(P, R); return X[:, J["Head"]] + (G[:, J["Head"]] @ np.array([0, .165, .045]))
+
+
+def drink(place, n=600):
+    """On his knees at the stream. 0: Shackleton, scooping it up in both hands, again and
+    again, then looking round for the others. 1: Crean, face down to the water, long
+    draughts; he sits back, gets his breath, wipes his mouth and goes down once more."""
+    t = np.arange(n) / 24; on = lambda a, b, c, d: smooth(a, b, t) * smooth(d, c, t); z = 0 * t; knees = {"Left": (-.16, .83, -.55), "Right": (.16, .83, -.55)}; feet = {"Left": np.array([-.15, -.30, .09]), "Right": np.array([.15, -.27, .09])}
+    if place == 0:
+        beat = np.array([.2, 3.1, 5.7, 8.6, 11.9, 18.6, 21.5]); down = sum(on(a, a + .75, a + 1.0, a + 1.75) for a in beat); up = sum(on(a + 1.05, a + 1.8, a + 2.3, a + 2.8) for a in beat); up = np.minimum(up, 1); look = on(14.6, 15.6, 17.3, 18.3); down = np.minimum(down, 1)
+        hips = np.stack([.015 * wob(t, 3, .7), -.05 - .05 * (1 - down) + .03 * down, .455 + .01 * down], 1); P, R = base(n, hips, -.42 - .62 * down + .16 * look, -.42 - .40 * down + .20 * look + .03 * wob(t, 4, .9), .10 + .10 * down + .34 * up + .22 * look, 1.0)
+        twist(R, "Spine1", z=.30 * look); twist(R, "Head", z=.70 * look + .05 * wob(t, 8, .7)); lips = mouth(P, R); hold = {}
+        for s, k in (("Left", -1), ("Right", 1)):
+            rest = np.stack([k * .15 + z, .36 + z, .47 + z], 1); water = np.stack([k * .055 + z, .66 + z, .02 + z], 1); sip = lips + [k * .045, .055, -.105]; a, b = down[:, None], up[:, None]; q = rest * (1 - np.maximum(a, b)) + (water * a + sip * b) / np.maximum(a + b, 1e-6) * np.maximum(a, b); hold[s] = M.gauss(q, 2.2)
+        return P, M.reach(P, R, hold, feet, {"Left": (-.9, -.2, -.5), "Right": (.9, -.2, -.5)}, knees, np.full(n, -2.5))
+    low = np.maximum(on(-2, -1, 6.6, 8.2), on(15.2, 16.8, 26, 27)); wipe = on(9.6, 10.3, 11.0, 11.8); breath = .05 * np.sin(2 * math.pi * t / 1.9) * on(7.6, 8.4, 13.5, 15.0); gulp = .02 * np.sin(2 * math.pi * t / .95) * low
+    hips = np.stack([.012 * wob(t, 5, .7), -.13 + .13 * low, .435 + .035 * low], 1); P, R = base(n, hips, -.20 - 1.42 * low + .5 * breath, -.34 - .42 * low + breath, .06 + .62 * low + gulp + .20 * on(8.0, 8.9, 13.0, 14.6), 1.0); look = on(11.6, 12.5, 13.8, 14.8)
+    twist(R, "Head", z=-.65 * look + .05 * wob(t, 9, .6)); lips = mouth(P, R); hold = {}
+    for s, k in (("Left", -1), ("Right", 1)):
+        rest = np.stack([k * .17 + z, .30 + z, .44 + z], 1); ground = np.stack([k * .29 + z, .50 + .02 * k + z, .13 + z], 1); w = low[:, None]; q = rest * (1 - w) + ground * w + np.array([0, .03, .08]) * (4 * w * (1 - w))
+        if k > 0: v = wipe[:, None]; q = q * (1 - v) + (lips + np.stack([.09 - .12 * smooth(10.2, 11.0, t), .06 + z, -.03 + z], 1)) * v
+        hold[s] = M.gauss(q, 2.0)
+    return P, M.reach(P, R, hold, feet, {"Left": (-1, -.2, .1), "Right": (1, -.2, .1)}, knees, np.full(n, -2.5))
+
+
+def haul(n=600):
+    """McCarthy on the bow rope, facing the boat: he gives as she comes in and lies back on
+    it as the backwash takes her, treading for a hold on the stones."""
+    t = np.arange(n) / 24; pull = .5 - .5 * surge(t - .25); hard = pull ** 1.6; P, _ = M.still(n); hips = np.stack([.03 * wob(t, 2, .7), -.05 - .30 * hard, P[:, 2] - .07 - .13 * hard], 1)
+    _, R = base(n, hips, .02 + .30 * hard, -.20 - .10 * hard + .03 * wob(t, 3, 1), .10 - .12 * hard, 1.0); twist(R, "Spine", z=.16); twist(R, "Spine1", z=.14 + .05 * wob(t, 6, .8)); look = smooth(8.4, 9.2, t) * smooth(11.6, 10.6, t); twist(R, "Head", z=-.25 + .95 * look + .06 * wob(t, 5, .6))      # over his shoulder at the men drinking
+    hands = {"Left": np.stack([-.03 + .02 * wob(t, 1, 1.2), .46 - .10 * hard, .98 - .05 * hard], 1), "Right": np.stack([.05 + .02 * wob(t, 1, 1.2), .26 - .14 * hard, .95 - .05 * hard], 1)}
+    return hips, M.reach(hips, R, hands, {"Left": np.array([-.16, .24, .085]), "Right": np.array([.17, -.20, .085])}, {"Left": (-.8, -.2, -.7), "Right": (.8, -.5, -.5)}, {"Left": (-.12, 1, .1), "Right": (.2, 1, .1)}, np.zeros(n))
+
+
+SEAT = .36                                                       # height of the boulder Vincent sits on
+
+
+def slump(n=600):
+    """Vincent, done for: sitting on a boulder, forearms on his thighs, head hanging. Once
+    he lifts his head towards the water, and lets it fall."""
+    t = np.arange(n) / 24; up = smooth(6.8, 8.6, t) * smooth(13.2, 11.0, t); br = .035 * np.sin(2 * math.pi * t / 3.1); hips = np.stack([.015 * wob(t, 6, .4), 0 * t, SEAT + .195 + 0 * t], 1)
+    P, R = base(n, hips, -.16 + .06 * up, -.72 + .24 * up + br, -.42 + .62 * up + .03 * wob(t, 2, .5), 1.0); twist(R, "Spine1", y=.07 + .03 * wob(t, 3, .4), z=-.10 * up); twist(R, "Head", z=.08 - .45 * up)
+    return P, M.reach(P, R, {"Left": np.stack([-.07 + 0 * t, .50 + .01 * wob(t, 1, .4), .50 + .03 * up], 1), "Right": np.stack([.09 + 0 * t, .47 + .01 * wob(t, 4, .4), .47 + .03 * up], 1)}, {"Left": np.array([-.20, .46, .085]), "Right": np.array([.23, .38, .085])}, {"Left": (-1, -.1, -.2), "Right": (1, -.1, -.2)}, {"Left": (-.30, .5, 1), "Right": (.35, .5, 1)}, np.zeros(n))

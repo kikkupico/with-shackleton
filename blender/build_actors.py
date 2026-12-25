@@ -30,6 +30,7 @@ CAST.update({
     "row_port": (lambda: poses.row(-1, 4.0), False, "helmet", (.025, .08), .013), "row_star": (lambda: poses.row(1, 4.0), False, "cap", (.02, .065), .013),
     "sit_port": (lambda: poses.sit(-1), False, "helmet", (.025, .08), .013), "sit_star": (lambda: poses.sit(1), False, "cap", (.02, .065), .013), "bow": (poses.bow, False, "hood", (.022, .07), .017),
     "boss_off": (lambda: poses.cockpit(back=True), False, "hood", (.022, .07), .015), "boss_ice": (lambda: poses.cockpit(True), False, "hood", (.022, .07), .015), "helm": (poses.helm, False, "helmet", (.025, .085), .013), "helm_wave": (poses.helm_wave, False, "helmet", (.022, .07), .013), "axe": (poses.axe, False, "hood", (.022, .07), .015),
+    "drink_boss": (lambda: poses.drink(0), False, "hood", (.022, .07), .015), "drink_crean": (lambda: poses.drink(1), False, "helmet", (.016, .055), .015), "haul": (poses.haul, False, "cap", (.02, .065), .017), "slump": (poses.slump, False, "helmet", (.025, .085), .015),
 })
 SLACK = float(os.environ.get("SLACK", .16))                      # how much more cloth than the cut needs: this is what falls into folds
 ICED = ("axe", "boss_ice")                                       # their clothes are caked in frozen spray
@@ -95,6 +96,18 @@ def boat_round(name, parts=WOOD):
         link(o); m = np.array(o.matrix_basis); me = o.data if o.type == "MESH" else bpy.data.meshes.new_from_object(o); P = np.empty(len(me.vertices) * 3, "f"); me.vertices.foreach_get("co", P); P = P.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3]; n = sum(map(len, V)); V.append((P - [x, y, lift]) @ back.T); F += [tuple(n + i for i in p.vertices) for p in me.polygons]
     for o in dst.objects: bpy.data.objects.remove(o)
     return mesh("boat", np.concatenate(V), F, None)
+
+
+def shore_under(name):
+    """What a man on the beach kneels or sits on: level stones, or a boulder."""
+    if name.startswith("drink"): return mesh("boat", [(-2, -2, .012), (2, -2, .012), (2, 2, .012), (-2, 2, .012)], [(0, 1, 2, 3)], None)
+    V, F = boulder(); return mesh("boat", V, F, None)
+
+
+def boulder(m=28, n=14):
+    """Vincent's seat, in his own frame: worn round, nearly flat on top. The shot uses it too."""
+    a, b = np.meshgrid(np.linspace(0, 2 * math.pi, m, endpoint=False), np.linspace(-math.pi / 2, math.pi / 2, n), indexing="ij"); c = np.cos(b); lump = 1 + .10 * np.sin(2 * a + 1) * c + .05 * np.sin(5 * a) * c
+    x, y, z = .36 * np.cos(a) * c ** .6 * lump, -.06 + .30 * np.sin(a) * c ** .6 * lump, poses.SEAT - .30 + .30 * np.sign(np.sin(b)) * np.abs(np.sin(b)) ** .55; return np.stack([x, y, z], -1).reshape(-1, 3), [(i * n + j, (i + 1) % m * n + j, (i + 1) % m * n + j + 1, i * n + j + 1) for i in range(m) for j in range(n - 1)]
 
 
 def arrive(o, way):
@@ -214,6 +227,7 @@ def build(name):
     body = blob(trunk + arms + legs, "body", .026, 5); drive(body, skin(verts(body), weights(verts(body), X)), tmp + "_body.pc2")
     c = body.modifiers.new("c", "COLLISION"); body.collision.thickness_outer = .010; body.collision.cloth_friction = 14
     if name.startswith(ABOARD): arrive(boat_round(name), (0, 0, -1.3))
+    if name.startswith(("drink", "slump")): arrive(shore_under(name), (0, 0, -1.3))
     if name.startswith("slide"):                                 # the men he is wedged between
         me_ = ("slide_front", "slide_own", "slide_rear").index(name)
         for i in range(3):
@@ -227,7 +241,7 @@ def build(name):
     slacks = blob(fat(legs, .020) + [(a, b, ra + .008, rb + .008) for a, b, ra, rb in trunk if a.z < waist], "trousers", voxel, 3); trim(slacks, lambda q: q.z < boot["Left"] or q.z > waist + .05)
     V = verts(slacks); nv = np.empty(len(V) * 3, "f"); slacks.data.vertex_normals.foreach_get("vector", nv); V -= nv.reshape(-1, 3) * .034 * smooth(hem - .16, hem - .05, V[:, 2])[:, None]; slacks.data.vertices.foreach_set("co", V.astype("f").ravel())      # drawn in where the smock covers them
     slacks.data.materials.append(mats["trousers"])
-    seated = name.startswith(("slide", "row", "sit", "helm", "axe")); legs_only = {"Hips", "Spine", "LeftUpLeg", "LeftLeg", "RightUpLeg", "RightLeg"}; top = {s[0] for s in SEGS if not any(w in s[0] for w in ("Leg", "Foot", "Toe"))} | ({"LeftUpLeg", "RightUpLeg"} if seated else set())
+    seated = name.startswith(("slide", "row", "sit", "helm", "axe", "drink", "slump")); legs_only = {"Hips", "Spine", "LeftUpLeg", "LeftLeg", "RightUpLeg", "RightLeg"}; top = {s[0] for s in SEGS if not any(w in s[0] for w in ("Leg", "Foot", "Toe"))} | ({"LeftUpLeg", "RightUpLeg"} if seated else set())
     for o, hold, only in ((coat, lambda V: np.maximum.reduce([smooth(.150, .105, np.hypot(V[:, 0], V[:, 1] + .005)) * (V[:, 2] > X["Neck1"].z - .04), .75 * np.exp(-((V[:, 2] - belt) / .022) ** 2) * (np.abs(V[:, 0]) < .33), *[smooth(-.05, -.02, (V - h) @ d) * (np.abs(V[:, 0]) > .3) for h, d in wrist.values()]]), top), (slacks, lambda V: np.maximum(smooth(hem - .15, hem - .05, V[:, 2]), smooth(boot["Left"] + .05, boot["Left"] + .01, V[:, 2])), legs_only)):
         V = verts(o); drive(o, skin(V, weights(V, X, only)), tmp + f"_{o.name}.pc2"); h = np.maximum(hold(V), (HOLD_ if o is coat else max(HOLD_, .5)) * (1 - .35 * smooth(waist, hem, V[:, 2]) * (o is coat))); g = o.vertex_groups.new(name="pin")
         for lv in range(1, 41): g.add(np.flatnonzero(np.round(h * 40) == lv).tolist(), lv / 40, "REPLACE")
