@@ -20,7 +20,7 @@ Few words, spoken at the start or the end of a scene, never over its strongest m
 | 4 | The lee shore | Crean, at the pump | A cliff on one side, open sea on the other, and the wind pushing you from one to the other | 60 s | Built, 20 s |
 | 5 | Landfall | McNish, in the cockpit, then on the beach | Cliffs closing in on both sides; then ground that keeps still | 60 s | Built in two takes, 12 s and 24 s |
 | 6 | The slide | Worsley, in the middle | You look down and cannot see the bottom | 45 s | Built, 11 s |
-| 7 | Stromness | Worsley, last of the three | Smoke, roofs, a ship: other people, for the first time in seventeen months, getting nearer with each step | 75 s | Built, 10 s. Just the walk down, made longer |
+| 7 | Stromness | Worsley, last of the three | Smoke, roofs, a ship: other people, for the first time in seventeen months, getting nearer with each step | 75 s | Built, 75 s: from above the roofs to level with them |
 
 Cut on 25 December 2026: the first night and ice. Their words are in the git history; the ice shot still works.
 

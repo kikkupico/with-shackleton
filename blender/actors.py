@@ -79,3 +79,30 @@ class Actor:
                 if j - i > 4: m = (i + j) // 2; q = mid[m] @ self.R.T + self.at; d = (F[m, k + 1] - F[m, k]) @ self.R.T; out.append(((i / 24 - self.start) / self.rate, q[0], q[1], float(np.arctan2(-d[0], d[1]))))
                 i = max(j, i + 1)
         return sorted(out)
+
+
+class March(Actor):
+    """A man who walks on for `seconds`, far longer than his capture: he goes from one stride to a like one
+    elsewhere in it, never the same way round twice, and each step is still a real one."""
+    OVER = 12                                                    # frames over which one stride passes into the next
+
+    def __init__(self, name, at, turn, ground=None, size=1.0, start=0.0, rate=1.0, seconds=75.0, seed=1):
+        super().__init__(name, at, turn, ground, size, start, rate); d = self.d; w = self.OVER; r = np.random.default_rng(seed); n = self.n
+        root = d["root"].astype(float); feet = d["feet"].astype(float) - root[:, None]; F = feet.reshape(n, -1); F = np.concatenate([F, .35 * np.gradient(F, axis=0) * 24 / 4], 1); self.joins = []
+        gap = np.array([[np.abs(F[i:i + w] - F[j:j + w]).max(1).mean() if abs(i - j) > 30 else 9 for j in range(0, n - w)] for i in range(0, n - w)])      # how unlike two stretches of walking are
+        A, B, K = [], [], []; i = 0; need = int((seconds + start + 2) * rate * 24) + 4; last = None
+        while len(A) < need:
+            far = np.arange(max(i + 48, n // 2), n - w); far = far if len(far) else np.array([n - w - 1]); G = gap[far].copy(); G[:, n // 2:] = 9
+            if last is not None: G[:, max(0, last - 9):last + 10] += .02
+            best = np.argsort(G, axis=None)[:200]; ok = [b for b in best if G.flat[b] < G.flat[best[0]] + .006]; o, j = np.unravel_index(r.choice(ok), G.shape); out = int(far[o]); self.joins.append(float(gap[out, j]))
+            A += range(i, out); B += [0] * (out - i); K += [0.0] * (out - i); k = smooth(0, 1, (np.arange(w) + .5) / w); A += range(out, out + w); B += range(j, j + w); K += list(k); i = int(j) + w; last = int(j)
+        self.A, self.B, self.K = np.array(A), np.array(B), np.array(K); v = np.gradient(root, axis=0); step = v[self.A] * (1 - self.K[:, None]) + v[self.B] * self.K[:, None]; self.way = np.concatenate([root[:1] * 0, np.cumsum(step[:-1], 0)])
+        self.way[:, 0] -= np.linspace(0, self.way[-1, 0], len(self.way)) if abs(self.way[-1, 0]) > .3 else 0          # he keeps to his line
+        mix = lambda q: q[self.A] * (1 - self.K.reshape(-1, *[1] * (q.ndim - 1))) + q[self.B] * self.K.reshape(-1, *[1] * (q.ndim - 1))
+        self.d = {**{k: v for k, v in d.items() if k.startswith("v:")}, "root": self.way, "head": mix(d["head"].astype(float) - root) + self.way, "headrot": mix(d["headrot"].astype(float)), "feet": mix(feet) + self.way[:, None]}
+
+    def pick(self, v, t):
+        f = min(max((t * self.rate + self.start) * 24, 0), len(self.way) - 1.001); i = int(f); g = f - i
+        if len(v) == len(self.way): return v[i] * (1 - g) + v[i + 1] * g
+        at = lambda i: v[self.A[i]] * (1 - self.K[i]) + (v[self.B[i]] * self.K[i] if self.K[i] else 0)
+        return at(i) * (1 - g) + at(i + 1) * g

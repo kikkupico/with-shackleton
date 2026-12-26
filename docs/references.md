@@ -111,6 +111,7 @@ Not used: Worsley's *Endurance* (1931). No free, lawful copy was found online.
 **Worsley adds:**
 - **Ours, checked against modern photographs:** the mountains and bay line up. The slopes have near-level bands of rock with loose stone below, as in the photographs, under May snow. Two of our sheds look too big and too near the beach.
 - At 1.15 p.m. they stood on a summit he puts at 3,000 ft. Cloudy, moderate southerly wind. Two whalers were steaming across the bay, tiny as insects, and part of the station was in view. He yelled and waved; nobody saw.
+- Ours: the 75 seconds are the last real slope behind the station on the survey, about 46 m of it at a tired 0.6 m/s, from 18 m above the sea down to the flat. The snowdrift on it, the few outlying houses and the whale bones are invented.
 - The waterfall: he says about 50 ft, and the order Shackleton, Crean, Worsley last. *South* has Crean first. Both put Worsley last. The script now only mentions the fall.
 - The rope was not tied to a boulder. It was laid over a bulge in the rock with the end stamped into a hollow, and it jammed.
 - They reached the station at 3 p.m. The first man they met was wheeling a barrow. The two who ran were lads of 17 or 18. *South* says small boys of ten or twelve, met first.
