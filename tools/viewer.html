@@ -1,4 +1,4 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Great Wave, 360</title>
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>@TITLE@, 360</title>
 <style>
 html,body{margin:0;height:100%;background:#0b0b0b;color:#ddd;font:15px/1.4 -apple-system,system-ui,sans-serif;overflow:hidden}
 canvas{width:100vw;height:100vh;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
@@ -7,8 +7,8 @@ canvas{width:100vw;height:100vh;display:block;touch-action:none;cursor:grab}canv
 #bar{position:fixed;left:16px;bottom:14px;display:flex;gap:8px;align-items:center}#bar button{background:#0009;color:#ddd;border:1px solid #555;border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer}
 </style>
 <canvas id="c"></canvas>
-<div id="bar"><button id="play">Pause</button><button id="again">From the start</button><button id="front">Face the wave</button></div>
-<button id="go"><b>The Great Wave</b><span>Put on headphones, then tap or click to begin.<br>Drag to look around.</span></button>
+<div id="bar"><button id="play">Pause</button><button id="again">From the start</button><button id="front">Face forward</button></div>
+<button id="go"><b>@TITLE@</b><span>@HINT@<br>Drag to look around.</span></button>
 <script id="video" type="text/plain">@VIDEO@</script><script id="sound" type="text/plain">@SOUND@</script>
 <script>
 // Plays a full-sphere video with first-order ambisonic sound (W Y Z X) that stays fixed to the scene as you turn.
@@ -37,15 +37,15 @@ function turn() {                                                // each loudspe
 }
 function hush() { if (src) { src.onended = null; src.stop(); src = null } }
 function sing() { hush(); src = ctx.createBufferSource(); src.buffer = buf; const s = ctx.createChannelSplitter(4); src.connect(s); for (const { ch } of mix) ch.forEach((k, i) => s.connect(k, i)); src.start(0, v.currentTime) }
-async function start(from) { if (from != null) v.currentTime = from; await ctx.resume(); await v.play(); sing(); $("play").textContent = "Pause" }
+async function start(from) { if (from != null) v.currentTime = from; await ctx.resume(); await v.play(); if (buf) sing(); $("play").textContent = "Pause" }
 function stop() { v.pause(); hush(); $("play").textContent = "Play" }
-$("go").onclick = async () => { ctx = new AudioContext({ sampleRate: 48000 }); room(); buf = await ctx.decodeAudioData(bytes("sound").buffer); if (buf.numberOfChannels != 4) throw "sound has " + buf.numberOfChannels + " channels"; $("go").hidden = true; turn(); start(0) };
+$("go").onclick = async () => { ctx = new AudioContext({ sampleRate: 48000 }); if ($("sound").textContent) { room(); buf = await ctx.decodeAudioData(bytes("sound").buffer); if (buf.numberOfChannels != 4) throw "sound has " + buf.numberOfChannels + " channels" } $("go").hidden = true; turn(); start(0) };
 $("play").onclick = () => v.paused ? start(v.ended ? 0 : null) : stop(); $("again").onclick = () => start(0); $("front").onclick = () => { yaw = pitch = 0 }; v.onended = stop;
 const c = $("c"); let hold; c.onpointerdown = e => { hold = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId) }; c.onpointerup = c.onpointercancel = () => hold = null;
 const wide = () => Math.tan(fov * Math.PI / 360) * Math.min(1, innerWidth / innerHeight);      // fov is that of the longer side, so an upright phone is not stretched
 const look = (a, b) => { yaw += a; pitch = Math.max(-1.55, Math.min(1.55, pitch + b)) };
 c.onpointermove = e => { if (!hold) return; const k = 2 * Math.atan(wide()) / innerWidth; look((hold[0] - e.clientX) * k, (e.clientY - hold[1]) * k); hold = [e.clientX, e.clientY] };
-c.onwheel = e => { e.preventDefault(); fov = Math.max(40, Math.min(110, fov + e.deltaY * .05)) }; const keys = new Set(); onkeydown = e => { if (e.key == " " && ctx && buf) { e.preventDefault(); document.activeElement.blur(); $("play").click() } keys.add(e.key) }; onkeyup = e => keys.delete(e.key); onblur = () => keys.clear();
+c.onwheel = e => { e.preventDefault(); fov = Math.max(40, Math.min(110, fov + e.deltaY * .05)) }; const keys = new Set(); onkeydown = e => { if (e.key == " " && ctx) { e.preventDefault(); document.activeElement.blur(); $("play").click() } keys.add(e.key) }; onkeyup = e => keys.delete(e.key); onblur = () => keys.clear();
 let last = 0; function draw(now) {
   const s = Math.min(.05, (now - last) / 1000) * 1.4; last = now; look(s * (keys.has("ArrowRight") - keys.has("ArrowLeft")), s * (keys.has("ArrowUp") - keys.has("ArrowDown"))); if (ctx) turn();
   const r = devicePixelRatio, w = innerWidth * r | 0, h = innerHeight * r | 0; if (c.width != w || c.height != h) { c.width = w; c.height = h } g.viewport(0, 0, w, h);

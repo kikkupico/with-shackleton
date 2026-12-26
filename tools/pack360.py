@@ -1,5 +1,5 @@
 """Join a 360 video with its ambisonic sound, marked so players and YouTube know what they are:
-python3 tools/pack360.py silent.mp4 ambix.wav out.mov [out.html]
+python3 tools/pack360.py silent.mp4 ambix.wav out.mov [out.html [title]]
 ("-" instead of ambix.wav: no sound)
 
 The picture is tagged as a full sphere (both the older XML tag and the newer sv3d box), the
@@ -40,7 +40,7 @@ def edit(b, video=None):
 
 
 if __name__ == "__main__":
-    src, wav, dst, *page = sys.argv[1:]; tmp = dst + ".tmp.mov"
+    src, wav, dst, *page = sys.argv[1:]; title = page.pop(1) if len(page) > 1 else "The Great Wave"; tmp = dst + ".tmp.mov"
     sound = [] if wav == "-" else ["-i", wav, "-map", "0:v", "-map", "1:a", "-c:a", "pcm_s16le", "-shortest"]
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, *sound, "-c:v", "copy", tmp], check=True)
     with open(tmp, "rb") as f, open(dst, "wb") as g:
@@ -53,5 +53,6 @@ if __name__ == "__main__":
     os.remove(tmp)
     for p in page:
         t = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "viewer.html")).read()
-        for k, f in (("@VIDEO@", src), ("@SOUND@", wav)): t = t.replace(k, base64.b64encode(open(f, "rb").read()).decode())
+        t = t.replace("@TITLE@", title).replace("@HINT@", "No sound yet. Tap or click to begin." if wav == "-" else "Put on headphones, then tap or click to begin.")
+        for k, f in (("@VIDEO@", src), ("@SOUND@", wav)): t = t.replace(k, "" if f == "-" else base64.b64encode(open(f, "rb").read()).decode())
         open(p, "w").write(t)
