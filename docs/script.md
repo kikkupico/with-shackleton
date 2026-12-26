@@ -89,9 +89,19 @@ A small liberty in scene 3: the five others were below, and only Shackleton is r
 - At seven this morning you heard a steam whistle, calling men to work.
 - The first sound from other people since December 1914.
 
+(The picture fades to black over the last ten seconds, while they are still walking. The footsteps go on a little longer, in the dark.)
+
 
 ## Closing note
 
-*It took four attempts to reach Elephant Island.*
+White words on black. The film stops where their misery ends; the rest is only told. " / " starts a new line.
 
-*On 30 August 1916, all twenty-two men were brought off alive.*
+*You reached the station at three o’clock. / Nobody knew who you were.*
+
+*“Tell me, when was the war over?” / “The war is not over.”*
+
+*That night a whaler went back / for the three men left under the boat.*
+
+*It took four ships to reach Elephant Island. / Ice stopped the first three.*
+
+*30 August 1916 / All twenty-two men were brought off alive.*

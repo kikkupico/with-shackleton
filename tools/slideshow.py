@@ -69,7 +69,7 @@ def main():
             for q, shot in enumerate(shots[1][k] if shots else [None]):
                 im = picture(A.pictures, shots[0], shot) if shots else card("[ not built yet ]", title); sheet.append((n, title, im.copy())); slides.append((caption(im, l if q == 0 else "", f"{n}. {title}"), max(3.5, len(l.split()) / PACE + PAUSE) if q == 0 else SILENT))
         print(f"{n}. {title}: {sum(s for _, s in slides[start:]):.0f} s", flush=True)
-    end = [l.strip("*") for l in open(os.path.join(HERE, "../docs/script.md")).read().split("## Closing note")[1].split("\n") if l.startswith("*")]
+    end = [l.strip("*").replace(" / ", "\n") for l in open(os.path.join(HERE, "../docs/script.md")).read().split("## Closing note")[1].split("\n") if l.startswith("*")]
     for l in end: slides.append((card("", l), len(l.split()) / PACE + 2.5))
     ff = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart", A.out], stdin=subprocess.PIPE); total = 0
     for i, (im, s) in enumerate(slides):

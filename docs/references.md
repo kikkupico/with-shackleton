@@ -115,6 +115,7 @@ Not used: Worsley's *Endurance* (1931). No free, lawful copy was found online.
 - The waterfall: he says about 50 ft, and the order Shackleton, Crean, Worsley last. *South* has Crean first. Both put Worsley last. The script now only mentions the fall.
 - The rope was not tied to a boulder. It was laid over a bulge in the rock with the end stamped into a hollow, and it jammed.
 - They reached the station at 3 p.m. The first man they met was wheeling a barrow. The two who ran were lads of 17 or 18. *South* says small boys of ten or twelve, met first.
+- Closing note: the war exchange is from *South*. Worsley has the rest: 3 p.m.; nobody recognised them; he sailed that same night in the whaler *Samson* for the three men under the boat; the four ships were *Southern Sky*, *Instituto de Pesca No. 1*, *Emma* and *Yelcho*, the first three stopped by ice.
 - The manager did not know them. Neither book has "Who the hell are you?" or anyone weeping, so both are out of the script. *South* gives: "My name is Shackleton," then "Tell me, when was the war over?" and "The war is not over".
 
 ## Under the canvas

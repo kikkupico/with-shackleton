@@ -51,6 +51,7 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 - `tools/sound.py`: makes a scene's sound from what happens in it, as 360 ambisonics (AmbiX, 4 channels) and headphone stereo. `python3 tools/sound.py wave --video in.mp4 out.mp4` (run after `shot_wave.py`, which saves the boat's ride)
 - `tools/render.py`: renders a long run in short batches, a new Blender for each, and checks every frame. Use it for anything over about 40 frames: one long session starts drawing whole materials pure black
 - `tools/encode.py`: grades a folder of frames into a video (`--pano` for spheres, `--night` for night scenes)
+- `tools/closing.py`: the closing note as white words on black, flat or as a sphere
 - `tools/grade.py`: film response, halation and grain; writes 360 metadata into JPEGs
 - `docs/script.md`: the seven scenes, whose place you take in each, and the narration
 - `data/`: real terrain heightmaps, built by `tools/build-dem.py` (South Georgia and Annenkov Island) and `tools/build-point-wild.py` (Elephant Island)
