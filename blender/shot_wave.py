@@ -3,7 +3,7 @@ Shackleton at the tiller. Everything is a function of time, so frames render in 
 
 Still, full sphere:   blender -b --python blender/shot_wave.py -- --width 5760 --samples 64
 Flat motion test:     blender -b --python blender/shot_wave.py -- --flat --draft --frames 0:288 --out renders/motion
---frames a:b:step writes numbered EXRs into --out; tools/encode.py turns them into a video."""
+--frames a:b:step (or a,b,c) writes numbered EXRs into --out; tools/encode.py turns them into a video."""
 import sys, os, argparse, glob, hashlib, inspect, math, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy
@@ -179,7 +179,7 @@ if A.front:
 
 if A.frames:
     os.makedirs(A.out, exist_ok=True)
-    jobs = [(i / FPS, os.path.join(A.out, f"{i:04d}.exr")) for i in range(*map(int, A.frames.split(":")))]
+    jobs = [(i / FPS, os.path.join(A.out, f"{i:04d}.exr")) for i in (range(*map(int, A.frames.split(":"))) if ":" in A.frames else map(int, A.frames.split(",")))]
 else:
     jobs = [(A.t, A.out)]
 for t, out in jobs:
