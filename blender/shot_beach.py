@@ -1,6 +1,6 @@
 """Point Wild, 24 April 1916, about noon: the beach, before the farewell. You are Shackleton. You have said
 your last words to Wild; you walk down the shingle between the men, wade out to the Stancomb Wills
-(references/south/055) and climb in over her bow. One take of 28 s. Goes on in shot_farewell.py.
+(references/south/055) and climb in over her bow. One take; the film uses it from 5.5 s, as you set off, so it runs 22.5 s. Goes on in shot_farewell.py.
 
 blender -b --python blender/shot_beach.py -- [--t 3] [--frames 0:672 --out renders/beach_frames]"""
 import sys, os, argparse, math
@@ -23,8 +23,8 @@ STAND = np.array([-1.5, SEA - 9.0]); EDGE = np.array([-1.0, SEA - .4]); BOW = np
 LAST = BOW + [-.42, .30]; MID = Vector((X0, SEA - 4.0, 0)); FLOAT = 23.5      # beside her bow, a hand on her; the sea takes her
 face = lambda at, to: math.atan2(-(to[0] - at[0]), to[1] - at[1])
 # who, where (x, metres up from the water), what he looks at, size, his idle stretch, when he starts to wave
-MEN = [("still", (-.55, 10.3), STAND, 1.03, (1, 9), 99), ("wave_a", (-3.3, 7.3), None, .98, (.1, 1.4), 21.6), ("still", (-3.9, 5.9), None, 1.0, (4, 10), 99), ("wave_c", (.9, 6.4), None, 1.01, (.1, 1.4), 22.6), ("wave_b", (1.9, 5.2), None, .97, (9.4, 10.9), 22.2),
-       ("still", (2.5, 6.9), None, 1.04, (0, 5), 99), ("wave_d", (-5.6, 7.8), None, .99, (3.9, 5.7), 21.4), ("wave_a", (4.6, 7.0), None, 1.02, (.2, 1.4), 23.2), ("still", (-6.4, 6.0), None, .98, (2, 8), 99), ("haul", (.55, -1.7), BOW + [0, 2], 1.0, None, 0)]
+MEN = [("still", (-.9, 12.8), STAND, 1.03, (1, 9), 99), ("wave_a", (-3.3, 7.3), None, .98, (.1, 1.4), 21.6), ("still", (-3.9, 5.9), None, 1.0, (4, 10), 99), ("wave_c", (2.0, 6.6), None, 1.01, (.1, 1.4), 22.6), ("wave_b", (3.1, 5.2), None, .97, (9.4, 10.9), 22.2),
+       ("still", (3.6, 6.9), None, 1.04, (0, 5), 99), ("wave_d", (-5.6, 7.8), None, .99, (3.9, 5.7), 21.4), ("wave_a", (4.6, 7.0), None, 1.02, (.2, 1.4), 23.2), ("still", (-6.4, 6.0), None, .98, (2, 8), 99), ("haul", (.55, -1.7), BOW + [0, 2], 1.0, None, 0)]
 at = {i: np.array([x, sh(x) - s]) for i, (_, (x, s), *_) in enumerate(MEN)}
 
 
@@ -68,7 +68,7 @@ def painter(M, t):
     run = s * (1 - k) + a * k - np.array([0, 0, 1]) * (4 * k * (1 - k) * .10); end = [(b[0] + .05, b[1] - .10, b[2] - .3), (b[0] + .1, b[1] - .3, -.02), (b[0] + .5, b[1] - .6, .0)]; return cords("painter", [([*map(tuple, run), tuple(b), *end], .012)], bpy.data.materials["rope"], None)
 
 
-LOOK = [(0, 0, 1.55), (3.4, 0, 1.5), (5.6, 3, 1.4), (9.5, 3, 1.2), (12, "bow", .9), (16.5, "bow", .7), (18.6, "bow2", .4), (20.5, "bow2", .8), (23.2, 1, 1.2), (28, 2, 1.4)]      # what the flat test looks at: a man (his number) or her bow, and how high
+LOOK = [(0, "bow", .9), (7.0, "bow", .9), (8.6, 4, 1.2), (9.8, 4, 1.2), (12, "bow", .9), (16.5, "bow", .7), (18.6, "bow2", .9), (20.5, "bow2", 1.1), (23.2, 1, 1.2), (28, 2, 1.4)]      # what the flat test looks at: a man (his number) or her bow, and how high
 
 
 def frame(t, tmp):
@@ -76,7 +76,7 @@ def frame(t, tmp):
     for m, idle, cue in men: m.set(wait(t, *idle, cue) if idle else t)
     rowers.set(12 + t); mate.set(t); LIVE.append(painter(M, t)); cam.location = eye
 
-    def mark(k, h): return M @ Vector((0, 1.6 if k == "bow2" else 2.6, h)) if isinstance(k, str) else Vector((*at[k], gz(at[k]) + h))
+    def mark(k, h): return M @ Vector((0, -1.6 if k == "bow2" else 2.6, h)) if isinstance(k, str) else Vector((*at[k], gz(at[k]) + h))
     T = [m[0] for m in LOOK]; k = int(np.clip(np.searchsorted(T, t, "right") - 1, 0, len(T) - 2)); f = float(smooth(T[k], T[k + 1], t)); to = [(mark(*m[1:]) - eye).normalized() for m in LOOK[k:k + 2]]; d = to[0].lerp(to[1], f); cam.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
 
 

@@ -101,10 +101,12 @@ def cockpit(iced=False, back=False, n=300):
     return hips, M.reach(hips, R, {"Left": np.array([-.28, .375, 1.115]), "Right": np.array([.285, .10, 1.115])}, feet, {"Left": (-.8, -.5, -.5), "Right": (.8, -.5, -.5)}, {"Left": (-.1, 1, 0), "Right": (.1, 1, 0)}, np.zeros(n))
 
 
-def helm(n=300):
-    """At the tiller on the stern deck, working it against the sea."""
+def helm(n=300, off=False):
+    """At the tiller on the stern deck, working it against the sea. off: the farewell; he looks to
+    starboard while the boat comes alongside, then back over his left shoulder at the beach."""
     t, p, r = tilt(n, False); push = .055 * wob(t, 9, .9); hips = np.stack([.012 * wob(t, 4, .7), 0 * t, .20 + 0 * t], 1); P, R = base(n, hips, -.02 - .2 * p, -.30 + .05 * wob(t, 3, .8), .18, 1.0)
     twist(R, "Spine", y=-.3 * r, z=-1.2 * push); twist(R, "Spine1", z=-1.6 * push); twist(R, "Head", z=.22 * wob(t, 5, .5) + 2 * push)
+    if off: aside, back = smooth(12.4, 11.2, t), smooth(12.6, 14.2, t); twist(R, "Spine", z=.40 * back); twist(R, "Spine1", z=.55 * back - .15 * aside); twist(R, "Head", z=.62 * back - .65 * aside)
     return P, M.reach(P, R, {"Left": np.stack([-.10 + push, .40 + 0 * t, .385 + 0 * t], 1), "Right": np.stack([.16 + push, .36 + 0 * t, .405 + 0 * t], 1)}, {"Left": np.array([-.15, .47, -.185]), "Right": np.array([.13, .48, -.185])}, soles=np.full(n, .1))
 
 
@@ -118,11 +120,11 @@ def smoke(t):
 
 def beside(n=1080):
     """The first night: Shackleton hunched close on the helmsman's right, his left arm behind the
-    helmsman's back, a cigarette in his right hand. He looks out for ice, up at the stars, and round
-    at you when he speaks, at 14 and 30 s."""
-    t, p, r = tilt(n, False); on = lambda a, b, c, d: smooth(a, b, t) * smooth(d, c, t); up = on(5.5, 6.8, 8.6, 9.6) + on(38.0, 39.2, 41.0, 41.6); talk = on(13.4, 14.2, 17.2, 18.2) + on(29.2, 30.0, 33.6, 34.6); laugh = on(32.0, 32.3, 33.4, 34.0); lip = smoke(t)[0]
-    hips = np.stack([.010 * wob(t, 4, .6), 0 * t, .20 + 0 * t], 1); P, R = base(n, hips, -.02 - .2 * p, -.40 + .04 * wob(t, 3, .6) + .07 * up + .02 * laugh * np.sin(21 * t), .22 + .42 * up + .06 * talk - .04 * lip, 1.0)
-    twist(R, "Spine", y=-.3 * r - .07); twist(R, "Spine1", z=.14 * talk); twist(R, "Head", z=.20 * wob(t, 5, .35) * (1 - talk) + .85 * talk - .15 * up); lips = mouth(P, R); q = lip[:, None]; arc = 4 * q * (1 - q)
+    helmsman's back, a cigarette in his right hand. He looks out for ice, away from you, and up at the
+    stars; you never see more than the edge of his face."""
+    t, p, r = tilt(n, False); on = lambda a, b, c, d: smooth(a, b, t) * smooth(d, c, t); up = on(5.5, 6.8, 8.6, 9.6) + on(38.0, 39.2, 41.0, 41.6); lip = smoke(t)[0]
+    hips = np.stack([.010 * wob(t, 4, .6), 0 * t, .20 + 0 * t], 1); P, R = base(n, hips, -.02 - .2 * p, -.40 + .04 * wob(t, 3, .6) + .07 * up, .22 + .42 * up - .04 * lip, 1.0)
+    twist(R, "Spine", y=-.3 * r - .07); twist(R, "Spine1", z=-.16); twist(R, "Head", z=-.60 + .16 * wob(t, 5, .35) + .12 * up); lips = mouth(P, R); q = lip[:, None]; arc = 4 * q * (1 - q)
     rest = np.stack([.17 + 0 * t, .40 + .006 * wob(t, 1, .6), .47 + 0 * t], 1); right = rest * (1 - q) + (lips + [.050, .085, -.070]) * q + np.array([.04, .06, 0]) * arc
     return P, M.reach(P, R, {"Left": np.stack([-.44 + 0 * t, -.20 + 0 * t, .40 + .008 * wob(t, 2, .5)], 1), "Right": M.gauss(right, 2.0)}, {"Left": np.array([-.13, .47, -.185]), "Right": np.array([.15, .48, -.185])}, {"Left": (-.4, -.9, .1), "Right": (.7, -.2, -.8)}, soles=np.full(n, .1))
 

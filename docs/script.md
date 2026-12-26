@@ -9,14 +9,14 @@ Few words, spoken at the start or the end of a scene, never over its strongest m
 - You take the place of one man in the party, and that man is never shown.
 - You see from his eye height and move only as he would: sitting, crouching, wading. Where you look is up to you.
 - Whose place it is may change from scene to scene. It is chosen for what he was near enough to see, and the narration just says "you".
-- The others may glance at you, as they would at him, but nothing depends on it.
+- People are seen far off, from behind or in the dark, never close up in daylight: the figures are the least refined part of the film. As you may look anywhere, this is done by where the men are, which way they turn and how they are lit.
 - Level horizon, no forced turning of the head, one take per scene, no water on a lens.
 
 | # | Scene | Your place | What being there adds | Length wanted | State |
 |---|---|---|---|---|---|
-| 1 | The beach | Shackleton | Standing among the men you are leaving, then wading out | 28 s | Staged, 28 s |
+| 1 | The beach | Shackleton | Walking down between the men you are leaving, then wading out | 22 s | Staged, 22 s |
 | 2 | Farewell | Shackleton, last aboard | Stepping from one boat to the other; the men getting smaller, and the open sea when you turn round | 45 s | Staged, 45 s |
-| 3 | The first night | Worsley, steering | The whole sky, and Shackleton close beside you | 45 s | Being built |
+| 3 | The first night | Worsley, steering | The whole sky, and Shackleton close beside you, a dark shape | 45 s | Being built |
 | 4 | Under the canvas | McCarthy, the third man at the stove | The roof just above your head, the only way out behind you | 60 s | Built, 25 s |
 | 5 | The great wave | The man nearest the opening, head out of the canvas | You look up, and it keeps going up | 45 s | Built, 11 s |
 | 6 | The lee shore | Crean, at the pump | A cliff on one side, open sea on the other, and the wind pushing you from one to the other | 60 s | Built, 20 s |

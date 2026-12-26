@@ -175,7 +175,12 @@ DRIPS = [(rng.uniform(-.7, .7), rng.uniform(-.8, 1.4), rng.uniform(.9, 2.6), rng
 
 ocean = ocean_.Ocean(seed=23, height=4.2, peak=78, white=.022, swell=(.30, 190, .45)); ride = Ride(ocean, lambda t: (0, 1.3 * t), 60, fps=6)
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); link(cam); sc.camera = cam; cam.data.lens = 17; cam.data.clip_start = .02; cam.data.clip_end = 20000; EYE = Vector((.05, .60, .36))
-sky.storm(sc, drift=2.3); LIVE = []; wet = S.points
+sky.storm(sc, drift=2.3); DAY = float(os.environ.get("DAY", 1))      # before sunrise: the stove is brighter than the day, and the men are dark shapes
+for n in sc.world.node_tree.nodes:
+    if n.type == "BACKGROUND": n.inputs[1].default_value *= DAY
+for o in sc.objects:
+    if o.type == "LIGHT" and o.data.type == "SUN": o.data.energy *= DAY
+LIVE = []; wet = S.points
 
 
 def hull(M):

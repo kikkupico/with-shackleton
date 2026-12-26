@@ -13,7 +13,7 @@ W, H, FPS = 640, 360, 12; FONT = closing.FONT
 TURNS = {"wave": [(0, 0, 0), (3.5, 0, 6), (6, 0, 14), (7.6, 0, 4), (11, 0, 0)],
          "lee_shore": [(0, -25, 6), (3.5, -25, 8), (6.5, 45, 3), (10.8, 72, 10), (12.5, 60, 4), (15, -20, 8), (20, -30, 9)]}
 # scene: what to play: (folder, first, last, step, light or None for the day tone), and when each line of the script comes up, in seconds
-SCENES = {1: ([("film/beach", 0, 671, 1.0)], (1.0, 7.0)), 2: ([("film/boarding", 0, 1079, 1.0)], (36.0,)), 3: ([("film/night", 0, 1079, .50)], (1.0, 14.4)), 4: ([("film/canvas", 0, 599, .70)], (1.0, 9.0, 20.0)), 5: ([("wave360_frames", 108, 371, .42)], (.1, 3.1, 4.9)),
+SCENES = {1: ([("film/beach", 132, 671, 1.0)], (1.0, 6.2)), 2: ([("film/boarding", 0, 1079, 1.0)], (36.0,)), 3: ([("film/night", 0, 1079, .50)], (1.0, 14.4)), 4: ([("film/canvas", 0, 599, .70)], (1.0, 9.0, 20.0)), 5: ([("wave360_frames", 108, 371, .42)], (.1, 3.1, 4.9)),
           6: ([("lee_shore_360", 0, 479, .62)], (.5, 14.5)), 7: ([("film/landfall", 0, 287, .74), ("film/landing", 0, 215, .74)], (1.5,))}
 
 
@@ -58,8 +58,9 @@ def main():
             with ProcessPoolExecutor(5) as ex: P = list(ex.map(raw, F, chunksize=8))
             if not P: continue
             white = float(np.median([np.percentile(p[::3, ::3], 97) for p in P]))          # one exposure for the whole take
+            # at night the stars, the moon and its path may go to full white, though the rest stays dark
             for m, p in enumerate(P):
-                t = i / FPS; y = np.clip(p / white, 0, 1) ** .55 * .94 * light; end = 4 if k == max(SCENES) else .8; q = min(1, (m + 1) / 6, (len(P) - 1 - m) / FPS / (end if c == len(clips) - 1 else .5)); q = q * q * (3 - 2 * q); y = .02 + (y - .02) * q
+                t = i / FPS; y = np.clip(p / white, 0, 6 if folder == "film/night" else 1) ** .55 * .94 * light; end = 4 if k == max(SCENES) else .8; q = min(1, (m + 1) / 6, (len(P) - 1 - m) / FPS / (end if c == len(clips) - 1 else .5)); q = q * q * (3 - 2 * q); y = .02 + (y - .02) * q
                 for (w, keep), s, d in zip(text, at, stay):
                     g = min(1, (t - s) / .4, (s + d - t) / .4)
                     if g > 0: y = y * (1 - g * (1 - keep)) + .93 * w * g

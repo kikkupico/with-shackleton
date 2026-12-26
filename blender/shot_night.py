@@ -44,17 +44,17 @@ def sky():
     p = rad(LAT); sd = np.sin(b) * np.sin(p) + np.cos(b) * np.cos(p) * np.cos(a); dec = np.arcsin(np.clip(sd, -1, 1)); ha = np.arctan2(-np.cos(b) * np.sin(a), np.sin(b) * np.cos(p) - np.cos(b) * np.sin(p) * np.cos(a)); ra = rad(H.sidereal(J, LON)) - ha
     P = [float(v) for v in H.precess(192.859, 27.128, J)]; r0, d0 = rad(P[0]), rad(P[1]); B = np.arcsin(np.clip(np.sin(d0) * np.sin(dec) + np.cos(d0) * np.cos(dec) * np.cos(ra - r0), -1, 1)); L = rad(122.932) - np.arctan2(np.cos(dec) * np.sin(ra - r0), np.sin(dec) * np.cos(d0) - np.cos(dec) * np.sin(d0) * np.cos(ra - r0))
     thin = np.exp(-.16 / np.maximum(up, .02)); m = toward(*MOON[:2]); near = np.arccos(np.clip(np.cos(b) * np.sin(a) * m[0] + np.cos(b) * np.cos(a) * m[1] + np.sin(b) * m[2], -1, 1))
-    way = milky(L, B); base = .0030 + .0036 * np.exp(-up / .10) + .026 * way * thin + .013 * np.exp(-near / .14) + .055 * np.exp(-near / .035); base = np.where(b < 0, .004, base); im = np.repeat(np.repeat(base, q, 0), q, 1).astype("f"); k = np.array([1, 3, 4, 3, 1]) / 12
+    way = milky(L, B); base = .0022 + .0026 * np.exp(-up / .10) + .0100 * way * thin * (1 - .80 * np.exp(-near / .75)) + .0012 * np.exp(-near / .9) + .0030 * np.exp(-near / .16) + .010 * np.exp(-near / .022); base = np.where(b < 0, .004, base); im = np.repeat(np.repeat(base, q, 0), q, 1).astype("f"); k = np.array([1, 3, 4, 3, 1]) / 12
     for ax in (0, 1): im = np.apply_along_axis(lambda v: np.convolve(np.pad(v, 2, "edge"), k, "valid"), ax, im)
-    r, d, V = stars(); q_ = np.random.default_rng(1916); pw = (np.clip(way - .03, 0, None) * thin ** 2 * np.cos(b) * (b > 0)).ravel(); pick = q_.choice(pw.size, 26000, p=pw / pw.sum()); ox, oy = (az[q // 2::q][pick % way.shape[1]] + q_.uniform(-1, 1, 26000) * q * np.pi / w), (alt[q // 2::q][pick // way.shape[1]] + q_.uniform(-1, 1, 26000) * q * np.pi / w)      # the dust of stars too faint for the catalogue: ours, thickest where the Milky Way is
+    r, d, V = stars(); q_ = np.random.default_rng(1916); pw = (np.clip(way - .03, 0, None) * (1 - .85 * np.exp(-near / .75)) * thin ** 2 * np.cos(b) * (b > 0)).ravel(); pick = q_.choice(pw.size, 26000, p=pw / pw.sum()); ox, oy = (az[q // 2::q][pick % way.shape[1]] + q_.uniform(-1, 1, 26000) * q * np.pi / w), (alt[q // 2::q][pick // way.shape[1]] + q_.uniform(-1, 1, 26000) * q * np.pi / w)      # the dust of stars too faint for the catalogue: ours, thickest where the Milky Way is
     za, zh = H.horizon(*H.precess(r, d, J), J, LAT, LON); ok = zh > .3; za, zh, V = (za[ok] + 180) % 360 - 180, zh[ok], V[ok] + .16 / np.sin(rad(np.maximum(zh[ok], 2))) 
     za, zh, V = np.r_[za, deg(ox)], np.r_[zh, deg(oy)], np.r_[V, 6.3 + 1.5 * q_.random(26000) ** .5]
-    s = max((A.star or (360 / A.width if A.pano else 84 / A.width)) * .42, 360 / w * .55); wide = s * (1 + .30 * np.clip(3.2 - V, 0, 4)); flux = .13 * 10 ** (-.24 * (V - 3))      # a little flatter than nature, as the eye sees it
+    s = max((A.star or (360 / A.width if A.pano else 84 / A.width)) * .42, 360 / w * .55); wide = s * (1 + .30 * np.clip(3.2 - V, 0, 4)); flux = .13 * 10 ** (-.29 * (V - 3)); flux[-26000:] *= .45      # a little flatter than nature, as the eye sees it
     for x, y, f, s in zip((za + 180) / 360 * w - .5, (zh + 90) / 180 * h - .5, flux, wide):
         sy = s / 180 * h; sx = sy / max(math.cos((y + .5) / h * math.pi - math.pi / 2), .02); n, m_ = int(3 * sy) + 1, int(3 * sx) + 1; iy = np.arange(int(y) - n, int(y) + n + 2).clip(0, h - 1); ix = np.arange(int(x) - m_, int(x) + m_ + 2); im[iy[:, None], ix[None] % w] += (f * np.exp(-.5 * ((iy - y) / sy) ** 2)[:, None] * np.exp(-.5 * ((ix - x) / sx) ** 2)[None]).astype("f")
     mz, mh = (MOON[0] + 180) % 360 - 180, MOON[1]; g = rad(.27); sz, sh = H.horizon(*H.sun(J)[:2], J, LAT, LON); sun = toward(float(sz), float(sh)); y0, x0 = (mh + 90) / 180 * h, (mz + 180) / 360 * w; iy, ix = np.arange(int(y0) - 12, int(y0) + 13), np.arange(int(x0) - 14, int(x0) + 15); A_, B_ = np.meshgrid(az[ix % w], alt[iy])
     e = np.array([math.cos(rad(mz)), -math.sin(rad(mz)), 0]); u = np.cross(e, m); D = np.stack([np.cos(B_) * np.sin(A_), np.cos(B_) * np.cos(A_), np.sin(B_)], -1); X, Y = D @ e / g, D @ u / g; R = np.hypot(X, Y); Z = np.sqrt(np.clip(1 - R ** 2, 0, 1)); lit = np.clip(X * (sun @ e) + Y * (sun @ u) - Z * (sun @ m), 0, 1) ** .6 * smooth(1.08, .92, R); im[iy[:, None], ix[None] % w] += (2.6 * lit + .012 * (R < 1)).astype("f")
-    I = bpy.data.images.new("sky", w, h, alpha=False, float_buffer=True, is_data=True); I.pixels.foreach_set(np.stack([im, im, im, np.ones_like(im)], -1).ravel()); I.update(); I.pack()
+    I = bpy.data.images.new("sky", w, h, alpha=False, float_buffer=True, is_data=True); I.pixels.foreach_set(np.stack([im, im, im, np.ones_like(im)], -1).ravel().astype("f")); I.update(); I.pack()
     W = bpy.data.worlds.new("night"); sc.world = W; W.use_nodes = True; N = Nodes(W.node_tree); v = N.n("SeparateXYZ", {0: N.n("TexCoord").outputs["Generated"]}); u = N.math("ADD", N.math("DIVIDE", N.math("ARCTAN2", v.outputs[0], v.outputs[1]), 2 * math.pi), .5); y = N.math("ADD", N.math("DIVIDE", N.math("ARCSINE", v.outputs[2]), math.pi), .5)
     T = N.n("TexImage", {0: N.n("CombineXYZ", {0: u, 1: y}).outputs[0]}); T.image = I; T.interpolation = "Linear"; T.extension = "REPEAT"; N.put(W.node_tree.nodes["Background"].inputs[0], T.outputs[0])
     l = bpy.data.lights.new("moon", "SUN"); l.energy = .34; l.angle = rad(.5); o = link(bpy.data.objects.new("moon", l)); o.rotation_euler = Vector(-m).to_track_quat("-Z", "Y").to_euler(); print("moon", [round(v, 2) for v in MOON], "stars", len(V), flush=True)
@@ -66,16 +66,16 @@ for n in ("mcnish", "crean", "shackleton"):
 import actors; actors.COAT = max(actors.COAT, .16)
 boss = aboard("beside", boat); aboard_case = box("case", (0, -2.21, .30), (.86, .26, .60), bpy.data.materials["wood"], boat, bevel=.006)
 rig = Rig(boat, ("main", "jib", "mizzen"), lee=-1, sheet=.95, blow=.62)
-ocean = ocean_.Ocean(seed=31, height=2.1, peak=48, wind=2.36, white=.010, swell=(.35, 150, -2.2)); ride = Ride(ocean, lambda t: (-.10 * t, 1.35 * t), 48); EYES = Vector((-.20, -2.60, 1.70))
+ocean = ocean_.Ocean(seed=31, height=2.1, peak=48, wind=2.36, white=.005, swell=(.35, 150, -2.2)); ride = Ride(ocean, lambda t: (-.10 * t, 1.35 * t), 48); EYES = Vector((-.20, -2.60, 1.70))
 M_ = next(o[0] for o in boss.parts if o[0].name.startswith("mitts")); R_ = np.empty(len(M_.data.vertices) * 3, "f"); M_.data.attributes["rest"].data.foreach_get("vector", R_); R_ = R_.reshape(-1, 3); TIPS = np.flatnonzero(R_[:, 0] > 0); TIPS = TIPS[np.argsort(-np.abs(R_[TIPS, 0]))[:60]]      # the ends of his right-hand fingers
-gm = bpy.data.materials.new("ember"); gm.use_nodes = True; GLOW = gm.node_tree.nodes["Principled BSDF"].inputs; GLOW["Emission Color"].default_value = (1, 1, 1, 1); paper = material("paper", .5, .7, .8); lamp = bpy.data.lights.new("ember", "POINT"); lamp.shadow_soft_size = .012; LAMP = link(bpy.data.objects.new("ember", lamp))
+gm = bpy.data.materials.new("ember"); gm.use_nodes = True; GLOW = gm.node_tree.nodes["Principled BSDF"].inputs; GLOW["Emission Color"].default_value = (1, 1, 1, 1); paper = material("paper", .16, .7, .8); lamp = bpy.data.lights.new("ember", "POINT"); lamp.shadow_soft_size = .012; LAMP = link(bpy.data.objects.new("ember", lamp))
 OVER = [(8.2, .55), (16.6, .35), (24.4, .9), (36.8, .6)]; LIVE = []      # "every other wave that hit her came over"
 
 
 def cigarette(t, M):
-    P = np.empty(len(M_.data.vertices) * 3, "f"); M_.data.vertices.foreach_get("co", P); tip = Vector(P.reshape(-1, 3)[TIPS].mean(0)); head, _ = boss.head(t); draw = float(poses.smoke(t)[1]); way = (tip - Vector(head)); way.z = 0; way = (way.normalized() + Vector((.1, .2, .1))).normalized(); a, b = M @ (tip + Vector((0, 0, .03))), M @ (tip + Vector((0, 0, .03)) + way * .045)
+    P = np.empty(len(M_.data.vertices) * 3, "f"); M_.data.vertices.foreach_get("co", P); tip = Vector(P.reshape(-1, 3)[TIPS].mean(0)); head, _ = boss.head(t); draw = float(poses.smoke(t)[1]); way = (tip - Vector(head)); way.z = 0; way = (way.normalized() + Vector((.1, .2, .1))).normalized(); a, b = M @ (tip - way * .012 + Vector((0, 0, .004))), M @ (tip + Vector((0, 0, .010)) + way * .042)
     from rig import cords
-    LIVE.append(cords("cigarette", [([tuple(a), tuple(b)], .0042)], paper, None)); LIVE.append(cords("ember", [([tuple(b), tuple(b + (b - a) * .10)], .0043)], gm, None)); GLOW["Emission Strength"].default_value = 1.2 + 7 * draw; LAMP.location = b + (b - a) * .35; lamp.energy = .010 + .085 * draw
+    LIVE.append(cords("cigarette", [([tuple(a), tuple(b)], .0042)], paper, None)); LIVE.append(cords("ember", [([tuple(b), tuple(b + (b - a) * .10)], .0043)], gm, None)); GLOW["Emission Strength"].default_value = 1.2 + 7 * draw; LAMP.location = b + (b - a) * .35; lamp.energy = .002 + .010 * draw
 
 
 def shipped(M):
@@ -88,7 +88,7 @@ def shipped(M):
     return ev
 
 
-LOOK = [(0, 4, 2), (4.5, 4, 2), (9.5, -2, 62), (13.5, -6, 66), (15.5, 66, 2), (19.5, 70, 2), (23, 104, 9), (27, 98, 7), (30.5, 68, 3), (35, 66, 4), (39.5, 20, 46), (45, 10, 58)]      # where the flat test looks: degrees right of north, and up
+LOOK = [(0, 4, 2), (4.5, 4, 2), (9.5, -2, 62), (13.5, -6, 66), (15.5, 46, 6), (19.5, 44, 6), (23, 112, 8), (27, 108, 8), (30.5, 44, 8), (35, 40, 8), (39.5, 20, 46), (45, 10, 58)]      # where the flat test looks: degrees right of north, and up
 
 
 def frame(t, tmp):

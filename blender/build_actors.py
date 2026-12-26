@@ -29,7 +29,7 @@ CAST.update({  # the farewell, arms high
     "hail_b": (lambda: poses.hail([("143_25", 1.0, 4.5, False, "Right"), ("143_25", 1.4, 4.4, False, "Right"), ("13_27", 19.9, 22.3, True, "Right"), ("91_13", 0, 1.3), ("143_25", 1.0, 4.5, False, "Right"), ("14_24", 11.7, 15.0, True, "Right")]), False, "hood", (.016, .05), .024),
     "hail_c": (lambda: poses.hail([("13_27", 19.9, 22.3), ("14_24", 13.2, 15.2), ("13_27", 19.9, 22.2, True), ("14_24", 13.2, 15.2, True), ("13_27", 20.0, 22.3), ("91_13", 0, 1.4), ("13_27", 19.9, 22.3, True), ("14_24", 13.2, 15.0)]), False, "helmet", (.012, .04), .024),
 })
-CAST["beside"] = (poses.beside, False, "hood", (.022, .07), .015)    # Shackleton, the first night out
+CAST["beside"] = (poses.beside, False, None, (.022, .07), .015)    # Shackleton, the first night out
 CAST["hoist"] = (poses.hoist, False, "cap", (.022, .07), .015)    # at the farewell, putting up the sail
 CAST.update({  # under the canvas, with the stove between them
     "mess_crean": (lambda: poses.mess(0), False, "helmet", (.016, .055), .015), "mess_worsley": (lambda: poses.mess(1), False, "cap", (.02, .065), .015),
@@ -41,7 +41,7 @@ CAST.update({
     "slide_front": (lambda: poses.slide(0), False, "cap", (.022, .075), .013), "slide_own": (lambda: poses.slide(1), False, None, (.02, .06), .020), "slide_rear": (lambda: poses.slide(2), False, "hood", (.016, .055), .017),
     "row_port": (lambda: poses.row(-1, 4.0), False, "helmet", (.025, .08), .013), "row_star": (lambda: poses.row(1, 4.0), False, "cap", (.02, .065), .013),
     "sit_port": (lambda: poses.sit(-1), False, "helmet", (.025, .08), .013), "sit_star": (lambda: poses.sit(1), False, "cap", (.02, .065), .013), "bow": (poses.bow, False, "hood", (.022, .07), .017),
-    "boss_off": (lambda: poses.cockpit(back=True), False, "hood", (.022, .07), .015), "boss_ice": (lambda: poses.cockpit(True), False, "hood", (.022, .07), .015), "helm": (poses.helm, False, "helmet", (.025, .085), .013), "helm_wave": (poses.helm_wave, False, "helmet", (.022, .07), .013), "axe": (poses.axe, False, "hood", (.022, .07), .015),
+    "boss_off": (lambda: poses.cockpit(back=True), False, "hood", (.022, .07), .015), "boss_ice": (lambda: poses.cockpit(True), False, "hood", (.022, .07), .015), "helm": (poses.helm, False, "helmet", (.025, .085), .013), "helm_off": (lambda: poses.helm(1104, True), False, "helmet", (.025, .085), .013), "helm_wave": (poses.helm_wave, False, "helmet", (.022, .07), .013), "axe": (poses.axe, False, "hood", (.022, .07), .015),
     "drink_boss": (lambda: poses.drink(0), False, "hood", (.022, .07), .015), "drink_crean": (lambda: poses.drink(1), False, "helmet", (.016, .055), .015), "haul": (poses.haul, False, "cap", (.02, .065), .017), "slump": (poses.slump, False, "helmet", (.025, .085), .015),
 })
 SLACK = float(os.environ.get("SLACK", .16))                      # how much more cloth than the cut needs: this is what falls into folds

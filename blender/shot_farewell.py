@@ -30,7 +30,7 @@ ON, SLIP, TURN = 9.0, 17.0, 31.0                                # you stand up t
 boat = bpy.data.objects["caird"]
 for n in ("mcnish", "crean", "shackleton"):
     for o in [bpy.data.objects[n], *bpy.data.objects[n].children_recursive]: o.hide_render = True
-crew = [aboard("sit_port", boat), aboard("helm", boat)]; hand = aboard("hoist", boat)      # the other two are below, stowing
+crew = [aboard("helm_off", boat)]; hand = aboard("hoist", boat)      # the others are below, stowing: no face is ever close
 for k in (-1, 1):                                                # the oars are in, laid along the deck
     Q = [(k * .20, y, float(deck_z(k * .20, y)) + .045) for y in np.linspace(-.45, 2.45, 12)]; tube("oar", Q, .024, bpy.data.materials["wood"], boat, False); box("blade", (k * .20, 2.75, float(deck_z(k * .2, 2.75)) + .05), (.13, .62, .02), bpy.data.materials["wood"], boat, bevel=.004)
 rig = Rig(boat, ("main", "jib", "mizzen"), lee=1, sheet=.62, blow=.45)      # a fresh west wind on the port beam
@@ -60,7 +60,7 @@ def frame(t, tmp):
 
 
 ease = lambda K, n=12: [(a + (b - a) * u, p + (q - p) * u * u * (3 - 2 * u)) for (a, p), (b, q) in zip(K, K[1:]) for u in np.linspace(0, 1, n, endpoint=False)] + [K[-1]]
-LOOK = ease([(0, -34), (3.0, -34), (4.6, -8), (7.5, -42), (ON + 1, -62), (ON + 3.8, -20), (15.0, 60), (17.0, 150), (22, 184), (TURN, 184), (TURN + 3.4, 355), (46, 352)])      # where the flat test looks, in degrees left of the sea
+LOOK = ease([(0, -34), (3.0, -34), (4.6, -8), (7.5, -42), (ON + 1, -62), (ON + 3.8, -20), (15.0, 60), (17.2, 184), (20.5, 196), (26, 194), (TURN, 194), (TURN + 3.4, 355), (46, 352)])      # where the flat test looks, in degrees left of the sea
 TIP = ease([(0, 86), (7.5, 84), (ON + 2, 74), (ON + 4.5, 88), (17, 84), (22, 86), (46, 88)]); SEA_AHEAD = 0.0
 
 

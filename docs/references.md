@@ -141,6 +141,17 @@ From Worsley, *Shackleton's Boat Journey*, in our own words:
 - **Our choices:** your place is the third man's (McCarthy). The stowed sail, kit bags and hanging socks are guesses. Box lids and sledge runners under the canvas are recorded.
 - **Still differs:** the hoosh is stirred with a plain spoon and ladled off screen; nobody is seen filling the mugs.
 
+## Real heavy seas, on film
+
+Watched on YouTube on 26 December 2026, as stills a second or more apart; nothing downloaded or copied. Heights and winds are the uploaders' own.
+
+- [HMNZS Otago, Southern Ocean](https://www.youtube.com/watch?v=ET9nv1jpghY) ("20m swells", 80 km/h). One great wave from first sight to the bow in about 9 s. It does not break all along: ragged white patches with dark water between. The face is combed from top to bottom with thin foam lines, and carries torn sheets of old foam. The top metre or two lets the light through. One second after it strikes there is nothing but pale grey, for several seconds.
+- [Blizzard, hove to in the Southern Ocean](https://www.youtube.com/watch?v=CJMIBbt2svo) (about 40 knots, seas 3-4 m). The nearest to the Caird's view. A crest breaks as a narrow, sharp lip that runs sideways along the wave and pours down in tongues; in about 4 s it is a patch of torn lace. Behind it the back of the wave is drawn with fine lines of foam, all one way. Most of the sea has no white at all.
+- [Clipper race yacht, Uruguay to Cape Town](https://www.youtube.com/watch?v=QLDdwFz5WL8). From low down the next wave hides the horizon.
+- [A Russian ship in the Drake Passage](https://www.youtube.com/watch?v=-Veeqf3ef2s) ("at least 10m"). Spray from the bow is one solid white sheet, then mist; single drops are hardly seen.
+
+**Against ours:** the white-out at the strike is right. Wrong: whitecaps are round white blobs lying flat, where they should be lips, tongues and lines; the great wave's break is one cauliflower mass, and its face is too bare; blown spray reads as separate dashes, like snow, where it should be mist.
+
 ## The replica at sea
 
 *Shackleton: Death or Glory* (2013, episode 1): a replica *Caird* sailed the same route, with period clothes and gear. Watched, not copied. It is the only modern film we use as reference; dramas and docudramas are not.
