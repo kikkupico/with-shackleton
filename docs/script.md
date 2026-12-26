@@ -1,13 +1,13 @@
 # Script and scene plan
 
-Seven scenes, about seven minutes. Not the story of the expedition: documentaries tell that better. This is what it was like to be there. A scene is in only if being inside it adds something a flat film cannot; the farewell and the landfall also tie the others together, and the walk into Stromness is the climax.
+Five scenes, about five minutes: the boat journey and nothing else. It starts as you leave in the *James Caird* and stops as you get off her. Not the story of the expedition: documentaries tell that better. This is what it was like to be there. A scene is in only if being inside it adds something a flat film cannot.
 
 Few words, spoken at the start or the end of a scene, never over its strongest moment. Sound carries the rest. The facts are in `references.md`.
 
 ## The camera
 
 - You take the place of one man in the party, and that man is never shown.
-- You see from his eye height and move only as he would: sitting, crouching, walking, sliding. Where you look is up to you.
+- You see from his eye height and move only as he would: sitting, crouching, wading. Where you look is up to you.
 - Whose place it is may change from scene to scene. It is chosen for what he was near enough to see, and the narration just says "you".
 - The others may glance at you, as they would at him, but nothing depends on it.
 - Level horizon, no forced turning of the head, one take per scene, no water on a lens.
@@ -18,11 +18,9 @@ Few words, spoken at the start or the end of a scene, never over its strongest m
 | 2 | Under the canvas | McCarthy, the third man at the stove | The roof just above your head, the only way out behind you | 60 s | Built, 25 s |
 | 3 | The great wave | The man nearest the opening, head out of the canvas | You look up, and it keeps going up | 45 s | Built, 11 s |
 | 4 | The lee shore | Crean, at the pump | A cliff on one side, open sea on the other, and the wind pushing you from one to the other | 60 s | Built, 20 s |
-| 5 | Landfall | McNish, in the cockpit, then on the beach | Cliffs closing in on both sides; then ground that keeps still | 60 s | Built in two takes, 12 s and 24 s |
-| 6 | The slide | Worsley, in the middle | You look down and cannot see the bottom | 45 s | Built, 11 s |
-| 7 | Stromness | Worsley, last of the three | Smoke, roofs, a ship: other people, for the first time in seventeen months, getting nearer with each step | 75 s | Built, 75 s: from above the roofs to level with them |
+| 5 | Landfall | McNish, in the cockpit, then in the shallows with a hand on the boat | Cliffs closing in on both sides; then ground that keeps still | 60 s | Built in two takes, 12 s and 9 s (the second was made 24 s long, on to the stream) |
 
-Cut on 25 December 2026: the first night and ice. Their words are in the git history; the ice shot still works.
+Cut on 25 December 2026: the first night and ice. Cut on 26 December: the stream at the landing, the slide and Stromness, to keep the whole film in the boat. Their words are in the git history, and the shots still work.
 
 No lightning in the storm: neither Worsley nor Shackleton mentions any.
 
@@ -69,38 +67,17 @@ A small liberty in scene 3: the five others were below, and only Shackleton is r
 *South Georgia · 10 May 1916, dusk*
 
 - The gap is so narrow that the oars come in.
-- Fresh water.
-- But the whaling stations are on the other side, and no one has ever crossed the mountains.
 
-
-## 6. The slide
-
-*The mountains of South Georgia · 19 May 1916, nightfall*
-
-- Three of you are left to try. Up here, without shelter, you will freeze.
-- Nobody can see what is at the bottom.
-- *“We'll try it.”*
-
-
-## 7. Stromness
-
-*20 May 1916, afternoon*
-
-- At seven this morning you heard a steam whistle, calling men to work.
-- The first sound from other people since December 1914.
-
-(The picture fades to black over the last ten seconds, while they are still walking. The footsteps go on a little longer, in the dark.)
+(You let go of the boat and wade ashore. The picture fades to black over the last four seconds.)
 
 
 ## Closing note
 
-White words on black. The film stops where their misery ends; the rest is only told. " / " starts a new line.
+White words on black. The film stops as you get off the boat; the rest is only told. " / " starts a new line.
 
-*You reached the station at three o’clock. / Nobody knew who you were.*
+*The whaling stations were on the other side of the mountains. / No one had ever crossed them.*
 
-*“Tell me, when was the war over?” / “The war is not over.”*
-
-*That night a whaler went back / for the three men left under the boat.*
+*Three of the six walked there, / in thirty-six hours.*
 
 *It took four ships to reach Elephant Island. / Ice stopped the first three.*
 

@@ -1,12 +1,12 @@
 # The Boat Journey: with Shackleton, 1916
 
-A 360° film, rendered in Blender, of the voyage of the *James Caird* from Elephant Island to South Georgia and the crossing to Stromness. In each scene you take the place of one of the men, and can look wherever you like. It should look like Frank Hurley's stark black and white expedition plates, but moving at a modern frame rate.
+A 360° film, rendered in Blender, of the voyage of the *James Caird* from Elephant Island to South Georgia. It starts as you leave in the boat and stops as you get off her. In each scene you take the place of one of the men, and can look wherever you like. It should look like Frank Hurley's stark black and white expedition plates, but moving at a modern frame rate.
 
 The project began as a three.js web experience. That version is kept at the git tag `web-final`.
 
 ## Status
 
-**The Great Wave** has been restaged at midnight, coming from astern, as a flat, low-resolution motion test. `tools/sound.py` is still timed to the older, shorter version. **Point Wild** and **Stromness** exist as flat, animated test shots.
+**The Great Wave** has been restaged at midnight, coming from astern, as a flat, low-resolution motion test. `tools/sound.py` is still timed to the older, shorter version. The other scenes exist as short, flat, animated shots, and **The Lee Shore** as a 20 s sphere. The slide and Stromness are built but no longer in the film.
 
 ## Render
 
@@ -54,7 +54,7 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 - `tools/film.sh`, then `tools/rough.py`: the rough cut, the whole film flat and small, to judge how it feels
 - `tools/closing.py`: the closing note as white words on black, flat or as a sphere
 - `tools/grade.py`: film response, halation and grain; writes 360 metadata into JPEGs
-- `docs/script.md`: the seven scenes, whose place you take in each, and the narration
+- `docs/script.md`: the five scenes, whose place you take in each, and the narration
 - `data/`: real terrain heightmaps, built by `tools/build-dem.py` (South Georgia and Annenkov Island) and `tools/build-point-wild.py` (Elephant Island)
 - `references/`: Hurley's photographs, plates and plans from *South*, photographs of giant waves, and two flat AI-generated clips used only as look references
 - `docs/references.md`: what the sources say about each scene, and where the film still differs
