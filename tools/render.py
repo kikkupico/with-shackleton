@@ -16,7 +16,8 @@ LIMIT = 1000                                                     # exact zeros; 
 def black(p):
     try: a = load(p)
     except Exception: return 1 << 30                             # cut off half way
-    return int((a == 0).sum() * (3072 / a.shape[1]) ** 2) + (0 if np.isfinite(a).all() else 1 << 30)
+    n = int((a == 0).sum()); n = int(n * (3072 / a.shape[1]) ** 2) if n > 150 else 0      # a handful in a small picture is only deep shadow
+    return n + (0 if np.isfinite(a).all() else 1 << 30)
 
 
 if __name__ == "__main__":

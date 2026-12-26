@@ -13,8 +13,8 @@ W, H, FPS = 640, 360, 12; FONT = closing.FONT
 TURNS = {"wave": [(0, 0, 0), (3.5, 0, 6), (6, 0, 14), (7.6, 0, 4), (11, 0, 0)],
          "lee_shore": [(0, -25, 6), (3.5, -25, 8), (6.5, 45, 3), (10.8, 72, 10), (12.5, 60, 4), (15, -20, 8), (20, -30, 9)]}
 # scene: what to play: (folder, first, last, step, light or None for the day tone), and when each line of the script comes up, in seconds
-SCENES = {1: ([("film/farewell", 0, 275, 1.0)], (.5, 4.5, 8.0)), 2: ([("film/canvas", 0, 599, .70)], (1.0, 9.0, 20.0)), 3: ([("wave360_frames", 108, 371, .42)], (.1, 3.1, 4.9)),
-          4: ([("lee_shore_360", 0, 479, .62)], (.5, 14.5)), 5: ([("film/landfall", 0, 287, .74), ("film/landing", 0, 215, .74)], (1.5,))}
+SCENES = {1: ([("film/beach", 0, 671, 1.0)], (1.0, 7.0)), 2: ([("film/boarding", 0, 1079, 1.0)], (36.0,)), 3: ([("film/canvas", 0, 599, .70)], (1.0, 9.0, 20.0)), 4: ([("wave360_frames", 108, 371, .42)], (.1, 3.1, 4.9)),
+          5: ([("lee_shore_360", 0, 479, .62)], (.5, 14.5)), 6: ([("film/landfall", 0, 287, .74), ("film/landing", 0, 215, .74)], (1.5,))}
 
 
 def look(a, yaw, pitch, fov=84):

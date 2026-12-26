@@ -34,6 +34,7 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 - `blender/poses.py`: the men on the sled, at the oars and in the bows, posed from what their hands and feet hold on to
 - `blender/heads.py`, `data/head/`: faces, beards and hats, built on the MakeHuman base head (CC0)
 - `data/mocap/`: clips from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), free for any use; BVH port by Bruce Hahne
+- `blender/pointwild.py`: the coast at Point Wild, shared by `shot_beach.py` (down the shingle and into the ferry boat) and `shot_farewell.py`; `blender/wills.py`: the ferry boat, the *Stancomb Wills*
 - `blender/shot_farewell.py`, `shot_stromness.py`: Point Wild and the whaling station, flat test shots on real terrain (`--frames 0:192 --out folder` for video) (run `build_cast.py` once first)
 - `blender/shot_slide.py`: the slide off the Trident at dusk, from the middle of the three (`--back` looks behind)
 - `blender/rig.py`: sails, pennant, rudder and steering lines; each scene says what is set
@@ -54,7 +55,7 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 - `tools/film.sh`, then `tools/rough.py`: the rough cut, the whole film flat and small, to judge how it feels
 - `tools/closing.py`: the closing note as white words on black, flat or as a sphere
 - `tools/grade.py`: film response, halation and grain; writes 360 metadata into JPEGs
-- `docs/script.md`: the five scenes, whose place you take in each, and the narration
+- `docs/script.md`: the six scenes, whose place you take in each, and the narration
 - `data/`: real terrain heightmaps, built by `tools/build-dem.py` (South Georgia and Annenkov Island) and `tools/build-point-wild.py` (Elephant Island)
 - `references/`: Hurley's photographs, plates and plans from *South*, photographs of giant waves, and two flat AI-generated clips used only as look references
 - `docs/references.md`: what the sources say about each scene, and where the film still differs

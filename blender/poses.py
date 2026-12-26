@@ -196,6 +196,21 @@ def slump(n=600):
     return P, M.reach(P, R, {"Left": np.stack([-.07 + 0 * t, .50 + .01 * wob(t, 1, .4), .50 + .03 * up], 1), "Right": np.stack([.09 + 0 * t, .47 + .01 * wob(t, 4, .4), .47 + .03 * up], 1)}, {"Left": np.array([-.20, .46, .085]), "Right": np.array([.23, .38, .085])}, {"Left": (-1, -.1, -.2), "Right": (1, -.1, -.2)}, {"Left": (-.30, .5, 1), "Right": (.35, .5, 1)}, np.zeros(n))
 
 
+HOISTING = (3.5, 9.5)                                            # when the sail goes up, in his own time
+
+
+def hoist(n=600):
+    """At the foot of the mast, facing it: up goes the lug, hand over hand on the halyard; then he
+    holds the fall and looks back over his left shoulder at the beach."""
+    t = np.arange(n) / 24; a, b = HOISTING; on = smooth(a - .3, a + .3, t) * smooth(b + .5, b, t); beat = 2 * math.pi * (t - a) / 1.25; P, _ = M.still(n); hands = {}; low = 0
+    for s, k, ph in (("Left", -1, 0.0), ("Right", 1, math.pi)):
+        c = ((beat + ph) / (2 * math.pi)) % 1; down = smooth(.0, .58, c); up = smooth(.58, 1.0, c); z = 1.72 - .74 * down + .74 * up; out = .07 * np.sin(math.pi * np.clip((c - .58) / .42, 0, 1)); low = low + (1 - np.abs(2 * down - 1)) * (c < .58)
+        rest = np.array([k * .02, .33, 1.16 + .11 * k]); hands[s] = rest + (np.stack([k * (.02 + out), .33 - .05 * down * (c < .58) + 0 * t, z], 1) - rest) * on[:, None]
+    hips = np.stack([.012 * wob(t, 2, .6), -.03 - .05 * low * on, P[:, 2] - .035 - .06 * low * on], 1); look = smooth(b + .9, b + 2.0, t) * (1 - .6 * smooth(19, 20.5, t))
+    _, R = base(n, hips, -.03 - .07 * low * on, -.06 - .10 * low * on + .02 * wob(t, 3, .7), .30 * on - .02, 1.0); twist(R, "Spine", z=.10 * look); twist(R, "Spine1", z=.18 * look + .05 * np.sin(beat) * on); twist(R, "Head", z=.95 * look + .06 * wob(t, 5, .5))
+    return hips, M.reach(hips, R, hands, {"Left": np.array([-.15, .10, .085]), "Right": np.array([.17, -.10, .085])}, {"Left": (-.9, -.2, -.5), "Right": (.9, -.2, -.5)}, {"Left": (-.12, 1, .1), "Right": (.2, 1, .1)}, np.zeros(n))
+
+
 def hail(cuts, high=.95):
     """Recorded waving carried up to a full stretch overhead, as in Hurley's farewell
     (references/photos/2-farewell.jpg): the timing and sway are the real man's."""

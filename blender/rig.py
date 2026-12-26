@@ -46,9 +46,9 @@ def cloth():
 class Rig:
     """sails: any of main, reefed, jib, mizzen. lee: +1 if they fill to starboard, -1 to port.
     sheet: how far out, in radians. blow: 0 slack .. 1 gale. stowed: the main is below, not lashed on deck. helm(t): how far the lines are
-    pulled across, in metres (the same number that moves the helmsman's hands). fill, set at any moment: less than 1 as the wind drops."""
+    pulled across, in metres (the same number that moves the helmsman's hands). fill, set at any moment: less than 1 as the wind drops. hoist, likewise: 0 the sails lowered, 1 all the way up."""
     def __init__(self, boat, sails=(), lee=1, sheet=.55, blow=.5, helm=None, seed=3, held=True, pennant=True, stowed=False):
-        self.boat, self.sails, self.lee, self.sheet, self.blow, self.seed, self.held, self.pennant = boat, set(sails), lee, sheet, blow, seed, held, pennant; self.fill = 1.0; self.helm = helm or (lambda t: .055 * wobble(t, 9, .9)); self.live = []
+        self.boat, self.sails, self.lee, self.sheet, self.blow, self.seed, self.held, self.pennant = boat, set(sails), lee, sheet, blow, seed, held, pennant; self.fill = 1.0; self.hoist = 1.0; self.helm = helm or (lambda t: .055 * wobble(t, 9, .9)); self.live = []
         for o in boat.children_recursive:
             if o.name.startswith("mizzen stay"): o.hide_render = True      # led further aft, clear of the man at the helm
         for s in (1, -1): tube("aft stay", sag((s * .35, -3.12, .87), (0, -3.04, 2.5), .01), .006, bpy.data.materials["rope"], boat)
@@ -63,7 +63,7 @@ class Rig:
         """One sail between its four corners, filling and shivering."""
         k, L = self.blow, self.lee; tack, throat, peak, clew = (np.array(p, float) for p in (tack, throat, peak, clew)); u, v = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing="ij"); U, W = u[..., None], v[..., None]
         P = (1 - U) * ((1 - W) * tack + W * throat) + U * ((1 - W) * clew + W * peak); n = np.cross(throat - tack, clew - tack); n /= np.linalg.norm(n); n = n * (1 if n[0] * L > 0 else -1); size = np.linalg.norm(clew - tack)
-        gust = .80 + .20 * wobble(t, seed, .8) + .06 * wobble(t, seed + 3, 2.7); draught = (u ** .72) * (1 - u) ** .9 * 2.05; full = self.fill * belly * size * gust * draught * (.30 + .95 * np.sin(math.pi * np.clip(.20 + .74 * v, 0, 1)))
+        gust = .80 + .20 * wobble(t, seed, .8) + .06 * wobble(t, seed + 3, 2.7); draught = (u ** .72) * (1 - u) ** .9 * 2.05; full = self.fill * max(self.hoist, .06) * belly * size * gust * draught * (.30 + .95 * np.sin(math.pi * np.clip(.20 + .74 * v, 0, 1)))
         shake = (.006 + .020 * k) * size * u ** 2.6 * (np.sin(9 * u - 5.2 * v - (11 + 9 * k) * t + seed) + .6 * np.sin(15 * u + 7 * v - (19 + 13 * k) * t + 2 * seed)) * (.55 + .45 * wobble(t, seed + 5, 1.6)); luff = .010 * size * np.exp(-u / .10) * np.sin(13 * v - 17 * t + seed) * k
         pull = .012 * size * np.sin(26 * (u * .75 + v * .55)) * np.exp(-((1 - u) ** 2 + v ** 2) / .10) + .010 * size * np.sin(30 * (u - .8 * v)) * np.exp(-(u ** 2 + v ** 2) / .08)      # creases running out from the corners
         P = P + (full + (shake + luff + pull) * np.sin(math.pi * np.clip(v * .97 + .03, 0, 1)) ** .4)[..., None] * n; P[..., 2] -= .10 * size * u * (1 - u) * (1 - v) ** 2; P = P - (.10 * np.sin(math.pi * v) * u ** 2)[..., None] * (clew - tack) / size * size * .5
@@ -75,6 +75,8 @@ class Rig:
                 o = P[a, b]; d = np.array([.05 * L, -.03, -.15]) + .03 * np.array([math.sin(t * 7 + a), math.sin(t * 5 + a * 2), 0]); bolt += [([o + n * .01, o + n * .03 + d * .5, o + n * .03 + d], .004), ([o - n * .01, o - n * .03 + d * .45, o - n * .03 + d * .9], .004)]
         return P, bolt
 
+    def up(self, foot, z): return foot + (z - foot) * max(self.hoist, .06)
+
     def swing(self, mast, r, z, a):
         """A point r metres aft of a mast at height z, the sail let out by angle a."""
         return np.array([mast[0] + self.lee * r * math.sin(a), mast[1] - r * math.cos(a), z])
@@ -82,9 +84,9 @@ class Rig:
     def set(self, t):
         for o in self.live:
             d = o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(d)
-        self.live = []; ropes, spars, L = [], [], self.lee; a = self.sheet + .035 * wobble(t, self.seed + 8, .9); line = lambda p, q, d=.02, n=9: [tuple(x) for x in sag(tuple(p), tuple(q), d, n)]; rail = lambda side, y: (side * (float(beam(y / HALF)) + .03), y, float(sheer(y / HALF)) + .04)      # made fast at the gunwale
+        self.live = []; ropes, spars, L = [], [], self.lee; a = .20 + (self.sheet - .20) * self.hoist + .035 * wobble(t, self.seed + 8, .9); line = lambda p, q, d=.02, n=9: [tuple(x) for x in sag(tuple(p), tuple(q), d, n)]; rail = lambda side, y: (side * (float(beam(y / HALF)) + .03), y, float(sheer(y / HALF)) + .04)      # made fast at the gunwale
         if self.sails & {"main", "reefed"}:
-            low = .95 if "reefed" in self.sails else 0; w = lambda r, z, b: self.swing(MAIN, r, z, a + b); tack, clew, throat, peak = w(-.12, 1.22, 0), w(1.86, 1.72, 0), w(-.52, 3.18 - low, .10), w(1.12, 4.55 - low, .20)
+            low = .95 if "reefed" in self.sails else 0; w = lambda r, z, b: self.swing(MAIN, r, z, a + b); tack, clew, throat, peak = w(-.12, 1.22, 0), w(1.86, 1.72 - .58 * (1 - self.hoist), 0), w(-.52, self.up(1.22, 3.18 - low), .10), w(1.12, self.up(1.18, 4.55 - low), .20)
             P, b = self.sail("mainsail", t, tack, throat, peak, clew, .15, self.seed, () if low else (.22, .44)); ropes += b; along = peak - throat; along /= np.linalg.norm(along); y0, y1 = throat - along * .10, peak + along * .12; spars.append((np.linspace(y0, y1, 9), np.interp(np.linspace(0, 1, 9), (0, .4, 1), (.022, .032, .018))))
             for k in np.linspace(.03, .97, 13): c = throat + (peak - throat) * k; ropes.append(([c + .035 * np.array([math.sin(q), .3 * math.sin(q), math.cos(q)]) + along * .012 * (q - 3) for q in np.linspace(0, 6.3, 9)], .005))
             sling = throat + (peak - throat) * .33; ropes += [(line(sling, (0, 1.0, 4.2 - .2 * low), .0), .008), (line((0, 1.06, 4.2 - .2 * low), (.10, 1.12, .95), .01), .008), (line(tack, (0, 1.02, .82), 0), .009)]
@@ -92,9 +94,9 @@ class Rig:
                 k = np.linspace(0, 1, 60); lump = np.abs(np.sin(k * math.pi * 7)) ** .5; roll = ((tack + (clew - tack) * k[:, None] + np.stack([L * .28 * np.sin(math.pi * k), 0 * k, -.03 - .035 * lump - .04 * np.sin(math.pi * k)], -1), .012 + .026 * lump + .006 * np.sin(k * 90))); self.live.append(cords("reef", [roll], self.canvas, self.boat, 10))
             ropes.append((line(clew, rail(L, -1.25), .04), .011))
         if "jib" in self.sails:
-            tack, head, clew = np.array([0, 3.42, 1.16]), np.array([0, 1.22, 3.72]), np.array([L * (.30 + .55 * a), 1.30, 1.42]); up = head - tack; P, b = self.sail("jib", t, tack, tack + up * .985, head, clew, .13, self.seed + 1); ropes += b + [(line(clew, rail(L, .10), .05), .010), (line(head, (0, 1.0, 4.0), 0), .007)]
+            tack, head, clew = np.array([0, 3.42, 1.16]), np.array([0, 1.22, self.up(1.25, 3.72)]), np.array([L * (.30 + .55 * a), 1.30, 1.42]); up = head - tack; P, b = self.sail("jib", t, tack, tack + up * .985, head, clew, .13, self.seed + 1); ropes += b + [(line(clew, rail(L, .10), .05), .010), (line(head, (0, 1.0, 4.0), 0), .007)]
         if "mizzen" in self.sails:
-            w = lambda r, z, b: self.swing(MIZZEN, r, z, a * .8 + b); tack, clew, throat, peak = w(-.10, 1.52, 0), w(.98, 1.62, 0), w(-.24, 2.28, .06), w(.72, 2.98, .12)
+            w = lambda r, z, b: self.swing(MIZZEN, r, z, a * .8 + b); tack, clew, throat, peak = w(-.10, 1.52, 0), w(.98, 1.62, 0), w(-.24, self.up(1.5, 2.28), .06), w(.72, self.up(1.65, 2.98), .12)
             P, b = self.sail("mizzen sail", t, tack, throat, peak, clew, .13, self.seed + 2, nu=30, nv=30); ropes += b + [(line(clew, (L * .20, -3.42, 1.0), .02), .008), (line(tack, (0, -3.0, .95), 0), .007)]; along = (peak - throat) / np.linalg.norm(peak - throat); spars.append((np.linspace(throat - along * .06, peak + along * .08, 7), .015))
         h = self.helm(t); turn = np.clip(h / .30, -.6, .6); self.rudder.rotation_euler = (0, 0, turn); c, s = math.cos(turn), math.sin(turn)      # port line in the left hand, starboard line in the right
         for k, fair, hand in ((-1, (-.50, -2.90, .985), (-.30 + h, -2.32, 1.265)), (1, (.16, -2.95, 1.0), (-.04 + h, -2.36, 1.285))):

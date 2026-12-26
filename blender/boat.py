@@ -94,6 +94,7 @@ def spot(name):
     if name.startswith("boss"): return (.26, -1.34), 0.0, -.10
     if name.startswith(("row", "sit")): at, z = d((-1 if "port" in name else 1) * Stroke.SEAT[0], Stroke.SEAT[1]); return at, math.pi, z
     if name == "bow": at, z = d(.36, 2.30, .024); return at, 0.0, z
+    if name == "hoist": at, z = d(-.42, 1.20); return at, -math.pi / 2, z
     if name == "axe": at, z = d(-.24, 2.0, .12); return at, .90, z
 
 

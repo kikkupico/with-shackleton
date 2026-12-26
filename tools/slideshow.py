@@ -13,18 +13,17 @@ W, H, PACE, PAUSE, FPS = 1280, 720, 2.3, .8, 12                  # words a secon
 FONT = "/System/Library/Fonts/Supplemental/Georgia.ttf"
 # For each line of the scene: (frame) of a flat picture, or (frame, yaw, pitch) looking that way out of a full circle.
 SHOTS = {                                                        # several pictures for a line: the first with the words, the rest in silence
-    1: ("farewell", [[40], [(60, 180, -8), (60, 150, -20)], [(60, -4, 0), 130, 236]]),
-    2: ("canvas", [[(72, 0, -12), (72, 180, -8)], [72, 212, 352], [492, (492, 0, 6)]]),
-    3: ("wave", [[(112, 0, 0), (150, 0, 0)], [(200, 0, 5), (250, 0, 12)], [(275, 0, 10), (300, 0, 0), (330, 0, -10), (369, 0, 0)]]),
-    4: ("lee_shore", [[100, 180, (220, 0, 0)], [340, (220, 85, -8), (220, -95, 0), 430]]),
-    5: ("landfall", [[40, 170, 280], [("landing", 220), ("landing", 400), ("landing", 500, 180, 5)], [("landing", 500, 90, 0)]]),
-    6: ("slide", [[(60, 180, 0), 8], [(60, 90, 0), (60, 0, 10)], [8, 110, 240]]),
-    7: ("stromness", [[40, (100, 90, 0)], [(100, 0, 0), 180]]),
+    1: ("beach", [[24], [270, 480]]),
+    2: ("farewell", [[60, 340, 600, 1000]]),
+    3: ("canvas", [[(72, 0, -12), (72, 180, -8)], [72, 212, 352], [492, (492, 0, 6)]]),
+    4: ("wave", [[(112, 0, 0), (150, 0, 0)], [(200, 0, 5), (250, 0, 12)], [(275, 0, 10), (300, 0, 0), (330, 0, -10), (369, 0, 0)]]),
+    5: ("lee_shore", [[100, 180, (220, 0, 0)], [340, (220, 85, -8), (220, -95, 0), 430]]),
+    6: ("landfall", [[40, 170, 280, ("landing", 60)]]),
 }
 SILENT = 4.0                                                     # seconds for a picture without words
 
 
-HOUR = {"farewell": 1.0, "ice": .72, "canvas": .70, "wave": .42, "lee_shore": .45, "landfall": .62, "landing": .50, "slide": .66, "stromness": .92}      # how light it is, so the day passes
+HOUR = {"beach": 1.0, "farewell": 1.0, "ice": .72, "canvas": .70, "wave": .42, "lee_shore": .45, "landfall": .62, "landing": .50, "slide": .66, "stromness": .92}      # how light it is, so the day passes
 
 
 def tone(a, light): return (np.clip(a / max(np.percentile(a, 97), 1e-6), 0, 1) ** .55 * 240 * light).astype("uint8")

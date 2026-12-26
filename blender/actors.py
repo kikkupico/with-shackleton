@@ -1,5 +1,6 @@
 """Men built by build_actors.py: load one, place him, set him to any moment."""
 import os
+import math
 import bpy
 import numpy as np
 from mathutils import Matrix
@@ -26,6 +27,12 @@ def belt(m):
     N = Nodes(m.node_tree); b = m.node_tree.nodes["Principled BSDF"]; pos = N.n("Attribute", attribute_name="rest").outputs["Vector"]; x, y, z = N.n("SeparateXYZ", {0: pos}).outputs
     strap = N.math("MULTIPLY", N.remap(N.math("ABSOLUTE", N.math("SUBTRACT", z, m["belt"])), .015, .018, 1, 0), N.math("LESS_THAN", N.math("ABSOLUTE", x), .255)); dirt = N.remap(N.noise(pos, 3.1, 7, .7), .40, .62, .55 if SMOCK == 1 else .74, 1.12)
     base, nrm = b.inputs["Base Color"].links[0].from_socket, b.inputs["Normal"].links[0].from_node; N.put(b.inputs["Base Color"], N.n("VectorMath", {0: base, 3: N.math("MULTIPLY", dirt, N.math("SUBTRACT", 1.0, N.math("MULTIPLY", strap, .72)))}, operation="SCALE").outputs[0]); N.put(b.inputs["Normal"], N.n("Bump", {"Height": strap, "Strength": .9, "Distance": .005, "Normal": nrm.outputs[0]}))
+
+
+def wait(t, a, b, cue):
+    """His own time: idling between a and b until the cue, then on from b."""
+    if t < cue: return b - (b - a) * (1 - math.cos((t - cue) * .55)) / 2
+    return b + (t - cue) - .5 * (1 - math.exp(-(t - cue) / .5))
 
 
 class Actor:

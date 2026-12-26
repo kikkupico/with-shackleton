@@ -46,6 +46,9 @@ Not used: Worsley's *Endurance* (1931). No free, lawful copy was found online.
 - They left at 12.30 p.m. in sunshine, with a fresh west wind and a sparkling sea. The surf had dropped to a moderate surge after a week of heavy breakers, then rose a little.
 - They set sail, then let go the mooring line. She heeled a little and made nearly three knots. No rowing until they met the ice two hours later.
 - Cheering and waving came from the beach and from the other boats, and the men in the *Caird* shouted back.
+- The *Caird* was moored off the beach and loaded by the other two boats. Shackleton came aboard last, after his final words with Wild; there were a few handshakes, then they set sail and let go the line. (**Ours:** which boat brought him, that she came bow first, and who hoisted the sail.)
+- **Ours:** we show four of the six as they leave, and leave two under the deck. The accounts only put Worsley and McCarthy there earlier, baling and stowing.
+- The *Stancomb Wills*: 20 ft 8 in long, 5 ft 6 in wide. Ours has the *Caird*'s lines made smaller, painted white as in `south/055`.
 - Three sails: jib, standing lug, small mizzen. A little blue pennant at the masthead. The boat was steered with yoke lines, not a tiller, because the mizzen was in the way.
 
 ## Scotia Sea, days 5 and 6
