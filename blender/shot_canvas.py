@@ -1,4 +1,4 @@
-"""Under the canvas of the James Caird, early May 1916, first light: breakfast. Crean and
+"""Under the canvas of the James Caird, early May 1916, before dawn: breakfast by the light of the stove. Crean and
 Worsley sit with their backs against the sides and hold the Primus between their feet; you
 have McCarthy's place, the third man at the stove, crouched by the mast and looking aft at
 the hatch. Behind you is the crawl under the thwart to the sleeping bags in the bows.
@@ -138,7 +138,11 @@ def steam():
     m = bpy.data.materials.new("steam"); m.use_nodes = True; N = Nodes(m.node_tree); pos = N.n("TexCoord").outputs["Object"]; x, y, z = N.n("SeparateXYZ", {0: pos}).outputs; go = N.n("Value"); go.name = "clock"; up = N.math("SUBTRACT", z, go.outputs[0])
     drift = N.n("CombineXYZ", {0: N.math("ADD", x, N.math("MULTIPLY", N.math("SUBTRACT", N.noise(N.n("CombineXYZ", {0: 3.0, 1: 1.0, 2: up}), 4, 2), .5), N.math("MULTIPLY", z, .5))), 1: N.math("ADD", y, N.math("MULTIPLY", z, -.18)), 2: N.math("MULTIPLY", up, .55)}); r = N.math("SQRT", N.math("ADD", N.math("POWER", x, 2), N.math("POWER", y, 2)))
     d = N.math("MULTIPLY", N.remap(N.noise(drift, 15, 5, 1.2), .44, .68), N.math("MULTIPLY", N.remap(N.math("SUBTRACT", r, N.math("MULTIPLY", z, .22)), .03, .13, 1, 0), N.math("MULTIPLY", N.remap(z, .0, .05), N.remap(z, .10, .46, 1, 0)))); m.node_tree.nodes.remove(m.node_tree.nodes["Principled BSDF"])
-    N.put(m.node_tree.nodes["Material Output"].inputs["Volume"], N.n("VolumeScatter", {"Color": (1, 1, 1, 1), "Density": N.math("MULTIPLY", d, 34), "Anisotropy": .3})); o = mesh("steam", [(a * .24, b * .24, c) for c in (0, .47) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], m, False, stove); o.location = (0, 0, zr - .05); return go.outputs[0]
+    # A fog volume this small shows the renderer's own grid as squares, so it is thin sheets facing you, each a slice of the steam.
+    n = 12; ds = .30 / n; lit = N.n("AddShader", {0: N.n("BsdfDiffuse", {"Color": (.5, .5, .5, 1)}), 1: N.n("BsdfTranslucent", {"Color": (.5, .5, .5, 1)})}); a = N.math("MULTIPLY", d, 34 * ds, clamp=True)
+    N.put(m.node_tree.nodes["Material Output"].inputs["Surface"], N.n("MixShader", {0: a, 1: N.n("BsdfTransparent"), 2: lit})); e = Vector((.05, .60, 0)) - Vector((MID[0], MID[1], 0)); e.normalize(); side = Vector((-e.y, e.x, 0)); V = []
+    for k in range(n): c = e * ((k + .5) * ds - .15); V += [c + side * a_ * .26 + Vector((0, 0, b)) for a_, b in ((-1, 0), (1, 0), (1, .47), (-1, .47))]
+    o = mesh("steam", V, [tuple(range(4 * k, 4 * k + 4)) for k in range(n)], m, False, stove); o.location = (0, 0, zr - .05); o.visible_shadow = False; return go.outputs[0]
 
 
 STEAM = steam()
@@ -175,7 +179,7 @@ DRIPS = [(rng.uniform(-.7, .7), rng.uniform(-.8, 1.4), rng.uniform(.9, 2.6), rng
 
 ocean = ocean_.Ocean(seed=23, height=4.2, peak=78, white=.022, swell=(.30, 190, .45)); ride = Ride(ocean, lambda t: (0, 1.3 * t), 60, fps=6)
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); link(cam); sc.camera = cam; cam.data.lens = 17; cam.data.clip_start = .02; cam.data.clip_end = 20000; EYE = Vector((.05, .60, .36))
-sky.storm(sc, drift=2.3); DAY = float(os.environ.get("DAY", 1))      # before sunrise: the stove is brighter than the day, and the men are dark shapes
+sky.storm(sc, drift=2.3); DAY = float(os.environ.get("DAY", .22))      # before sunrise: the stove is brighter than the day, and the men are dark shapes
 for n in sc.world.node_tree.nodes:
     if n.type == "BACKGROUND": n.inputs[1].default_value *= DAY
 for o in sc.objects:
@@ -192,7 +196,7 @@ def hull(M):
 
 
 def frame(t, tmp):
-    sc.cycles.diffuse_bounces = 4; sc.cycles.max_bounces = 7; film.clear(LIVE); M, pitch, roll = ride(t); boat.matrix_world = M; eye = M @ (EYE + Vector((.012 * wobble(t, 3, .8), .010 * wobble(t, 5, .7), .008 * wobble(t, 7, 1.1))))
+    sc.cycles.diffuse_bounces = 4; sc.cycles.transparent_max_bounces = 32; sc.cycles.max_bounces = 7; film.clear(LIVE); M, pitch, roll = ride(t); boat.matrix_world = M; eye = M @ (EYE + Vector((.012 * wobble(t, 3, .8), .010 * wobble(t, 5, .7), .008 * wobble(t, 7, 1.1))))
     LIVE.append(S.surface(ocean, t, hull(M), (eye.x, eye.y), .7, None if A.pano else 58, ocean_.material_())); ocean_.tick(t)
     for m in (*men, helm): m.set(t)
     lamp.data.energy = 2.2 * (1 + .10 * wobble(t, 2, 7) + .05 * wobble(t, 9, 19))

@@ -19,6 +19,7 @@ class Ocean:
     """height: significant wave height; peak: dominant wavelength; white: share of the
     surface breaking at any moment; swell: (share of energy, wavelength, direction)."""
     foamy = True
+    linger = .7                                                  # seconds a fresh whitecap stays solid; short gives a narrow lip with torn foam behind it
 
     def __init__(self, seed=1, height=2.0, peak=60.0, wind=-math.pi / 2, white=.01, swell=(.25, 150.0, .5), chop=1.1):
         r = np.random.default_rng(seed); self.bands = []; N = 256; kp = 2 * math.pi / peak; ks = 2 * math.pi / swell[1]; var = [0, 0]; raw = []
@@ -71,7 +72,7 @@ class Ocean:
             k = np.flatnonzero(np.hypot(x - x.mean(), y - y.mean()) < 1400); c, s = math.cos(self.wind), math.sin(self.wind); u, v = x[k] * c + y[k] * s, y[k] * c - x[k] * s; torn = self.soft * (3.4 * (fbm(u * .22 + 5, v * .55 + 5, 51, 4) - .5) + 2.4 * (fbm(u * 1.1 + 5, v * 2.0 + 5, 52, 4) - .5)); thin = lambda J: smooth(self.at + self.soft, self.at - .5 * self.soft, J)
             backs = (0, .35, .8, 1.5, 2.6, 4.2, 6.5)            # what broke here a moment ago is still white
             for back, J in zip(backs, POOL.map(lambda b: self.fold(x[k], y[k], t - b, np.maximum(sp[k], .35), range(2, len(self.bands))), backs)):
-                f = thin(J + torn); foam[k] = np.maximum(foam[k], f * math.exp(-(back / .7) ** 2)); aged[k] = np.maximum(aged[k], .85 * f * math.exp(-back / 3.0))
+                f = thin(J + torn); foam[k] = np.maximum(foam[k], f * math.exp(-(back / self.linger) ** 2)); aged[k] = np.maximum(aged[k], .85 * f * math.exp(-back / 3.0))
         return [v.reshape(shape) for v in (X, Y, Z, foam, 0 * x, y, aged)]
 
 

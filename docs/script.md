@@ -54,7 +54,7 @@ A small liberty in scene 5: the five others were below, and only Shackleton is r
 
 ## 4. Under the canvas
 
-*Early May 1916, first light*
+*Early May 1916, before dawn*
 
 - This is where you live. Nobody has been dry since the second day.
 - It takes three men to cook. You are the third.

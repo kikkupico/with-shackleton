@@ -29,7 +29,7 @@ W = A.width or (640 if A.flat else 1920); N = A.samples or (16 if A.draft else 3
 bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "../renders/assets.blend"))
 sc = bpy.context.scene
 ocean = great.Great(18, 240, 20, seed=23, height=5.2, peak=100, white=.022, swell=(.30, 210, .8))
-ocean.pale = 1.0; HIT = 240 / 20  # crest reaches the boat
+ocean.pale = .75; HIT = 240 / 20  # crest reaches the boat
 
 
 YAW = math.pi - .22                                              # she runs north-east; the wave comes from the south-west, a little off the quarter
@@ -86,8 +86,8 @@ def drops(t, eye, n):
     r = np.random.default_rng(1); box = np.array([18.0, 21, 6]); v = np.array([.8, -13, -1.5])
     P = (r.random((n, 3)) * box + v * t + .15 * np.sin(t * 5 + r.random((n, 3)) * 9)) % box + np.array([-9, eye.y - 5, eye.z - 1.7])
     far = np.linalg.norm(P - np.array(eye), axis=1) > 1.6; k = np.random.default_rng(2)
-    R = np.clip(k.lognormal(-5.7, .5, n), .0015, .008); V = np.tile(v, (n, 1)) + k.normal(0, 1.2, (n, 3))
-    return S.streaks("drops", P[far], V[far], R[far])
+    R = np.clip(k.lognormal(-6.7, .5, n), .0006, .004); V = np.tile(v, (n, 1)) + k.normal(0, 1.2, (n, 3)); thin = 1 / k.uniform(90, 300, n); solid = k.uniform(.10, .45, n)      # mist with a few drops in it, not dashes
+    return S.streaks("drops", P[far], V[far], R[far], thin[far], solid[far])
 
 
 def blow(t):
@@ -146,9 +146,9 @@ def frame(t, vdb):
         x, y = (inv[k][0] * X + inv[k][1] * Y + inv[k][2] * z + inv[k][3] for k in (0, 1))
         return (np.abs(y) < HALF * .97) & (np.abs(x) < .86 * beam(np.clip(y / HALF, -1, 1)))
     ocean.boat = (M.translation.x, M.translation.y, z + .35, float(smooth(HIT - 1.3, HIT - .85, t) * smooth(HIT + 1.3, HIT + .5, t)))
-    LIVE[:] = [S.surface(ocean, t, inside, (eye.x, eye.y), .5 if A.draft else 1, 58 if A.flat else None, ocean_.material_(), far=3),
+    LIVE[:] = [S.surface(ocean, t, inside, (eye.x, eye.y), .5 if A.draft else 1, 58 if A.flat else None, ocean_.material_(wind=(.10, .995)), far=3),
                great.avalanche(ocean, t, vdb, .22 if A.draft else .16, engulf=3.2 * math.exp(-((t - HIT - .15) / .6) ** 2), at=tuple(eye)),
-               great.spray(ocean, t, 900000 if A.draft else 2200000, eye=tuple(eye)), drops(t, eye, 900),
+               great.spray(ocean, t, 900000 if A.draft else 2200000, eye=tuple(eye)), drops(t, eye, 7000),
                great.gouts(ocean, t, tuple(eye), big=1.6 if A.draft else 1), bilge(t, M, pitch, roll)]
     if blow(t) > .02:
         LIVE.append(torrent(t, eye, M @ TURN.inverted(), blow(t)))
