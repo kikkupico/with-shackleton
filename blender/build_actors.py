@@ -29,6 +29,7 @@ CAST.update({  # the farewell, arms high
     "hail_b": (lambda: poses.hail([("143_25", 1.0, 4.5, False, "Right"), ("143_25", 1.4, 4.4, False, "Right"), ("13_27", 19.9, 22.3, True, "Right"), ("91_13", 0, 1.3), ("143_25", 1.0, 4.5, False, "Right"), ("14_24", 11.7, 15.0, True, "Right")]), False, "hood", (.016, .05), .024),
     "hail_c": (lambda: poses.hail([("13_27", 19.9, 22.3), ("14_24", 13.2, 15.2), ("13_27", 19.9, 22.2, True), ("14_24", 13.2, 15.2, True), ("13_27", 20.0, 22.3), ("91_13", 0, 1.4), ("13_27", 19.9, 22.3, True), ("14_24", 13.2, 15.0)]), False, "helmet", (.012, .04), .024),
 })
+CAST["beside"] = (poses.beside, False, "hood", (.022, .07), .015)    # Shackleton, the first night out
 CAST["hoist"] = (poses.hoist, False, "cap", (.022, .07), .015)    # at the farewell, putting up the sail
 CAST.update({  # under the canvas, with the stove between them
     "mess_crean": (lambda: poses.mess(0), False, "helmet", (.016, .055), .015), "mess_worsley": (lambda: poses.mess(1), False, "cap", (.02, .065), .015),

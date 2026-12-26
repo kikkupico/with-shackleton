@@ -108,6 +108,25 @@ def helm(n=300):
     return P, M.reach(P, R, {"Left": np.stack([-.10 + push, .40 + 0 * t, .385 + 0 * t], 1), "Right": np.stack([.16 + push, .36 + 0 * t, .405 + 0 * t], 1)}, {"Left": np.array([-.15, .47, -.185]), "Right": np.array([.13, .48, -.185])}, soles=np.full(n, .1))
 
 
+DRAWS = [3.0, 10.5, 19.0, 26.5, 35.5, 42.0]                      # when he puts the cigarette to his lips
+
+
+def smoke(t):
+    """(hand at his lips, how hard he draws), 0..1."""
+    t = np.asarray(t, float); return sum(smooth(a - .9, a, t) * smooth(a + 2.3, a + 1.4, t) for a in DRAWS), sum(smooth(a + .1, a + .5, t) * smooth(a + 1.5, a + 1.0, t) for a in DRAWS)
+
+
+def beside(n=1080):
+    """The first night: Shackleton hunched close on the helmsman's right, his left arm behind the
+    helmsman's back, a cigarette in his right hand. He looks out for ice, up at the stars, and round
+    at you when he speaks, at 14 and 30 s."""
+    t, p, r = tilt(n, False); on = lambda a, b, c, d: smooth(a, b, t) * smooth(d, c, t); up = on(5.5, 6.8, 8.6, 9.6) + on(38.0, 39.2, 41.0, 41.6); talk = on(13.4, 14.2, 17.2, 18.2) + on(29.2, 30.0, 33.6, 34.6); laugh = on(32.0, 32.3, 33.4, 34.0); lip = smoke(t)[0]
+    hips = np.stack([.010 * wob(t, 4, .6), 0 * t, .20 + 0 * t], 1); P, R = base(n, hips, -.02 - .2 * p, -.40 + .04 * wob(t, 3, .6) + .07 * up + .02 * laugh * np.sin(21 * t), .22 + .42 * up + .06 * talk - .04 * lip, 1.0)
+    twist(R, "Spine", y=-.3 * r - .07); twist(R, "Spine1", z=.14 * talk); twist(R, "Head", z=.20 * wob(t, 5, .35) * (1 - talk) + .85 * talk - .15 * up); lips = mouth(P, R); q = lip[:, None]; arc = 4 * q * (1 - q)
+    rest = np.stack([.17 + 0 * t, .40 + .006 * wob(t, 1, .6), .47 + 0 * t], 1); right = rest * (1 - q) + (lips + [.050, .085, -.070]) * q + np.array([.04, .06, 0]) * arc
+    return P, M.reach(P, R, {"Left": np.stack([-.44 + 0 * t, -.20 + 0 * t, .40 + .008 * wob(t, 2, .5)], 1), "Right": M.gauss(right, 2.0)}, {"Left": np.array([-.13, .47, -.185]), "Right": np.array([.15, .48, -.185])}, {"Left": (-.4, -.9, .1), "Right": (.7, -.2, -.8)}, soles=np.full(n, .1))
+
+
 def wave_helm(t, hit=12.0):
     """How far Shackleton hauls the steering lines across, as the wave comes and hits."""
     s = np.maximum(t - (hit - .30), 0); duck = smooth(10.7, 11.4, t) * smooth(hit + 2.4, hit + .9, t); slam = (s > 0) * np.exp(-s / .7) * (1 - np.exp(-s / .06)); return .055 * wob(t, 9, .9) * (1 - .6 * duck) + .10 * slam * np.sin(5 * s)

@@ -1,6 +1,6 @@
 # Script and scene plan
 
-Six scenes, about five and a half minutes: the boat journey and nothing else. It starts with your feet on one beach and stops with your feet on another. Not the story of the expedition: documentaries tell that better. This is what it was like to be there. A scene is in only if being inside it adds something a flat film cannot.
+Seven scenes, a little over six minutes: the boat journey and nothing else. It starts with your feet on one beach and stops with your feet on another. Not the story of the expedition: documentaries tell that better. This is what it was like to be there. A scene is in only if being inside it adds something a flat film cannot.
 
 Few words, spoken at the start or the end of a scene, never over its strongest moment. Sound carries the rest. The facts are in `references.md`.
 
@@ -16,16 +16,17 @@ Few words, spoken at the start or the end of a scene, never over its strongest m
 |---|---|---|---|---|---|
 | 1 | The beach | Shackleton | Standing among the men you are leaving, then wading out | 28 s | Staged, 28 s |
 | 2 | Farewell | Shackleton, last aboard | Stepping from one boat to the other; the men getting smaller, and the open sea when you turn round | 45 s | Staged, 45 s |
-| 3 | Under the canvas | McCarthy, the third man at the stove | The roof just above your head, the only way out behind you | 60 s | Built, 25 s |
-| 4 | The great wave | The man nearest the opening, head out of the canvas | You look up, and it keeps going up | 45 s | Built, 11 s |
-| 5 | The lee shore | Crean, at the pump | A cliff on one side, open sea on the other, and the wind pushing you from one to the other | 60 s | Built, 20 s |
-| 6 | Landfall | McNish, in the cockpit, then in the shallows with a hand on the boat | Cliffs closing in on both sides; then ground that keeps still | 60 s | Built in two takes, 12 s and 9 s (the second was made 24 s long, on to the stream) |
+| 3 | The first night | Worsley, steering | The whole sky, and Shackleton close beside you | 45 s | Being built |
+| 4 | Under the canvas | McCarthy, the third man at the stove | The roof just above your head, the only way out behind you | 60 s | Built, 25 s |
+| 5 | The great wave | The man nearest the opening, head out of the canvas | You look up, and it keeps going up | 45 s | Built, 11 s |
+| 6 | The lee shore | Crean, at the pump | A cliff on one side, open sea on the other, and the wind pushing you from one to the other | 60 s | Built, 20 s |
+| 7 | Landfall | McNish, in the cockpit, then in the shallows with a hand on the boat | Cliffs closing in on both sides; then ground that keeps still | 60 s | Built in two takes, 12 s and 9 s (the second was made 24 s long, on to the stream) |
 
-Cut on 25 December 2026: the first night and ice. Cut on 26 December: the stream at the landing, the slide and Stromness, to keep the whole film in the boat. Their words are in the git history, and the shots still work.
+Cut on 25 December 2026: ice, and the first night, which came back on 26 December. Cut on 26 December: the stream at the landing, the slide and Stromness, to keep the whole film in the boat. Their words are in the git history, and the shots still work.
 
 No lightning in the storm: neither Worsley nor Shackleton mentions any.
 
-A small liberty in scene 4: the five others were below, and only Shackleton is recorded as seeing the wave come.
+A small liberty in scene 5: the five others were below, and only Shackleton is recorded as seeing the wave come.
 
 
 ## 1. The beach
@@ -43,7 +44,15 @@ A small liberty in scene 4: the five others were below, and only Shackleton is r
 - Eight hundred miles of the Southern Ocean, in winter, in this.
 
 
-## 3. Under the canvas
+## 3. The first night
+
+*Midnight, 24–25 April 1916*
+
+- The others are below, trying to sleep. You steer north by the stars.
+- “Do you know I know nothing about boat sailing?”
+
+
+## 4. Under the canvas
 
 *Early May 1916, first light*
 
@@ -52,7 +61,7 @@ A small liberty in scene 4: the five others were below, and only Shackleton is r
 - *“Hoosh!”*
 
 
-## 4. The great wave
+## 5. The great wave
 
 *Early May 1916, midnight*
 
@@ -61,7 +70,7 @@ A small liberty in scene 4: the five others were below, and only Shackleton is r
 - *“For God's sake, hold on! It's got us!”*
 
 
-## 5. The lee shore
+## 6. The lee shore
 
 *Off South Georgia · 9 May 1916, after dark*
 
@@ -69,7 +78,7 @@ A small liberty in scene 4: the five others were below, and only Shackleton is r
 - “She'll clear it.” Nobody believes him.
 
 
-## 6. Landfall
+## 7. Landfall
 
 *South Georgia · 10 May 1916, dusk*
 

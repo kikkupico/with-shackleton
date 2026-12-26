@@ -36,6 +36,7 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 - `data/mocap/`: clips from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), free for any use; BVH port by Bruce Hahne
 - `blender/pointwild.py`: the coast at Point Wild, shared by `shot_beach.py` (down the shingle and into the ferry boat) and `shot_farewell.py`; `blender/wills.py`: the ferry boat, the *Stancomb Wills*
 - `blender/shot_farewell.py`, `shot_stromness.py`: Point Wild and the whaling station, flat test shots on real terrain (`--frames 0:192 --out folder` for video) (run `build_cast.py` once first)
+- `blender/shot_night.py`: the first night out, under the real sky for that hour, which `blender/heavens.py` works out from `data/stars.npy` (`tools/build-stars.py`)
 - `blender/shot_slide.py`: the slide off the Trident at dusk, from the middle of the three (`--back` looks behind)
 - `blender/rig.py`: sails, pennant, rudder and steering lines; each scene says what is set
 - `blender/cove.py`: Cave Cove, shared by `shot_landfall.py` and `shot_landing.py`
@@ -55,7 +56,7 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 - `tools/film.sh`, then `tools/rough.py`: the rough cut, the whole film flat and small, to judge how it feels
 - `tools/closing.py`: the closing note as white words on black, flat or as a sphere
 - `tools/grade.py`: film response, halation and grain; writes 360 metadata into JPEGs
-- `docs/script.md`: the six scenes, whose place you take in each, and the narration
+- `docs/script.md`: the seven scenes, whose place you take in each, and the narration
 - `data/`: real terrain heightmaps, built by `tools/build-dem.py` (South Georgia and Annenkov Island) and `tools/build-point-wild.py` (Elephant Island)
 - `references/`: Hurley's photographs, plates and plans from *South*, photographs of giant waves, and two flat AI-generated clips used only as look references
 - `docs/references.md`: what the sources say about each scene, and where the film still differs
@@ -71,6 +72,8 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 `data/` holds int16 heightmaps (decimetres, rows north to south) with bounds in JSON, cropped from the Copernicus GLO-30 elevation model (about 30 m) to the South Georgia crossing. Elephant Island comes from REMA instead, at 2 m around Point Wild, with the low shore outlined from Landsat 8: Copernicus is badly wrong there. To rebuild, download the tiles listed in `tools/build-dem.py` and run it with `tifffile`, `imagecodecs` and `numpy`. The model is from 2011-2015, and South Georgia's glaciers have retreated a long way since 1916.
 
 Point Wild: Reference Elevation Model of Antarctica (REMA) v2.0, Polar Geospatial Center, University of Minnesota, CC BY 4.0, changed by us as described in `tools/build-point-wild.py`.
+
+Stars: Yale Bright Star Catalogue, 5th edition (Hoffleit and Warren, 1991), from VizieR, CDS, Strasbourg.
 
 Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Place positions © OpenStreetMap contributors (ODbL).
 

@@ -15,15 +15,16 @@ FONT = "/System/Library/Fonts/Supplemental/Georgia.ttf"
 SHOTS = {                                                        # several pictures for a line: the first with the words, the rest in silence
     1: ("beach", [[24], [270, 480]]),
     2: ("farewell", [[60, 340, 600, 1000]]),
-    3: ("canvas", [[(72, 0, -12), (72, 180, -8)], [72, 212, 352], [492, (492, 0, 6)]]),
-    4: ("wave", [[(112, 0, 0), (150, 0, 0)], [(200, 0, 5), (250, 0, 12)], [(275, 0, 10), (300, 0, 0), (330, 0, -10), (369, 0, 0)]]),
-    5: ("lee_shore", [[100, 180, (220, 0, 0)], [340, (220, 85, -8), (220, -95, 0), 430]]),
-    6: ("landfall", [[40, 170, 280, ("landing", 60)]]),
+    3: ("night", [[48, 220], [384, 1060]]),
+    4: ("canvas", [[(72, 0, -12), (72, 180, -8)], [72, 212, 352], [492, (492, 0, 6)]]),
+    5: ("wave", [[(112, 0, 0), (150, 0, 0)], [(200, 0, 5), (250, 0, 12)], [(275, 0, 10), (300, 0, 0), (330, 0, -10), (369, 0, 0)]]),
+    6: ("lee_shore", [[100, 180, (220, 0, 0)], [340, (220, 85, -8), (220, -95, 0), 430]]),
+    7: ("landfall", [[40, 170, 280, ("landing", 60)]]),
 }
 SILENT = 4.0                                                     # seconds for a picture without words
 
 
-HOUR = {"beach": 1.0, "farewell": 1.0, "ice": .72, "canvas": .70, "wave": .42, "lee_shore": .45, "landfall": .62, "landing": .50, "slide": .66, "stromness": .92}      # how light it is, so the day passes
+HOUR = {"beach": 1.0, "farewell": 1.0, "night": .5, "ice": .72, "canvas": .70, "wave": .42, "lee_shore": .45, "landfall": .62, "landing": .50, "slide": .66, "stromness": .92}      # how light it is, so the day passes
 
 
 def tone(a, light): return (np.clip(a / max(np.percentile(a, 97), 1e-6), 0, 1) ** .55 * 240 * light).astype("uint8")

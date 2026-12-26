@@ -51,6 +51,15 @@ Not used: Worsley's *Endurance* (1931). No free, lawful copy was found online.
 - The *Stancomb Wills*: 20 ft 8 in long, 5 ft 6 in wide. Ours has the *Caird*'s lines made smaller, painted white as in `south/055`.
 - Three sails: jib, standing lug, small mizzen. A little blue pennant at the masthead. The boat was steered with yoke lines, not a tiller, because the mizzen was in the way.
 
+## The first night, 24–25 April 1916
+
+- They were clear of the ice just before dark. The wind went round to the south-east, on the starboard quarter, and they steered due north. (Worsley)
+- The other four were sent below. Worsley steered, Shackleton beside him, close together for warmth. By midnight the sea was rising and every other wave came over. Cold and clear; they steered by the stars, the Southern Cross high overhead. Shackleton had an arm over his shoulder, rolled cigarettes for them both and they smoked all night. He said he knew nothing about boat sailing, and laughed. (Worsley)
+- By daybreak they were 45 miles from Elephant Island. (Worsley) We put them 30 miles out at midnight.
+- **The sky is worked out** for 60.6° S, 54.9° W at midnight by the sun (`blender/heavens.py`): the Cross 77° up; a half moon risen about an hour and a half before, 12° above the sea a little south of east; Antares in the north-east. Worsley does not mention the moon.
+- Stars: Yale Bright Star Catalogue, 5th edition (Hoffleit and Warren, 1991), through VizieR, CDS, Strasbourg. The faintest dust of stars in the Milky Way and the shape of its dark lanes are painted by us. Bright stars are drawn larger than life, so that they read on a screen.
+- **Ours:** his arm is behind your back, not over your shoulder, because your own body is never shown.
+
 ## Scotia Sea, days 5 and 6
 
 - Lying to a sea anchor in a south-westerly gale, bows to the sea; ice on "bows, sides, and decking". They crawled out in turns, "chipping and picking at it with the available tools". (*South*)
