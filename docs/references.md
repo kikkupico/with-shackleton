@@ -6,7 +6,7 @@ The film is grounded in these. Each scene lists what the record says, and where 
 
 | Source | What it gives | Rights |
 |---|---|---|
-| Shackleton, *South* (1919), [Project Gutenberg 5199](https://www.gutenberg.org/ebooks/5199) | The main text for every scene. Its plates are in `references/south/`, numbered as in that edition | Public domain in the USA |
+| Shackleton, *South* (1919), [Project Gutenberg 5199](https://www.gutenberg.org/ebooks/5199) | The main text for every scene. Its plates go in `references/south/` (`tools/fetch-data.py --references`), numbered as in that edition | Public domain in the USA |
 | Worsley, *Shackleton's Boat Journey* (Birlinn ebook, 2012, ISBN 9780857905468) | The viewer's own account of every scene. Written years later, and it disagrees with *South* in places | Bought copy, kept out of this repository. Facts only, in our words. Worsley died in 1943, so his text should be free in the EU and UK; it may be protected in the USA. Check before quoting him in the film |
 | Hurley's photographs, `references/photos/` | Faces, clothes, boat, beach | Listed as public domain by Wikimedia Commons (see README) |
 | Large waves photographed from ships, `references/waves/` | How a wave of this size is shaped | NOAA photographs (US government) and one State Library Victoria print, all listed as public domain by Wikimedia Commons |

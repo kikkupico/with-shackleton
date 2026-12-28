@@ -1,6 +1,6 @@
 """data/stars.npy, for blender/shot_night.py: right ascension, declination (J2000, degrees) and magnitude of every
 naked-eye star, from the Yale Bright Star Catalogue, 5th edition (Hoffleit and Warren, 1991; CDS catalogue V/50).
-python3 tools/build-stars.py bsc.tsv, where bsc.tsv comes from any VizieR server:
+python3 tools/build-stars.py bsc.tsv, where bsc.tsv comes from any VizieR server (tools/fetch-data.py does both):
 /viz-bin/asu-tsv?-source=V/50/catalog&-out.max=unlimited&-out=HR&-out=RAJ2000&-out=DEJ2000&-out=Vmag"""
 import os, re, sys
 import numpy as np

@@ -2,3 +2,10 @@
 __pycache__/
 *.blend1
 renders/
+
+# No binary files in the repository: tools/fetch-data.py brings them back
+data/*.bin
+data/*.npy
+data/head/*.npz
+data/sources/
+references/

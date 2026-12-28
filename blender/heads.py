@@ -9,7 +9,8 @@ from mathutils import Vector
 from common import *
 from men import blob, souwester
 
-D = dict(np.load(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "head", "head.npz"))); EYE_X = .0293
+ROWS = [l.split() for l in open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "head", "head.txt"))]
+D = {"v": np.array([r[1:] for r in ROWS if r[0] == "v"], "f"), "f": np.array([r[1:5] for r in ROWS if r[0] == "f"], "i"), "eye": np.array([r[5] for r in ROWS if r[0] == "f"], "b")}; EYE_X = .0293
 
 
 def skin_material():

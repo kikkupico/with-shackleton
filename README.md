@@ -2,7 +2,7 @@
 
 A 360° film, rendered in Blender, of the voyage of the *James Caird* from Elephant Island to South Georgia. It starts as you leave in the boat and stops as you get off her. In each scene you take the place of one of the men, and can look wherever you like. It should look like Frank Hurley's stark black and white expedition plates, but moving at a modern frame rate.
 
-The project began as a three.js web experience. That version is kept at the git tag `web-final`.
+The project began as a three.js web experience. Its code is in the early history (before "Replace the web app with a Blender 360 film"), without its models, textures and other binary files.
 
 ## Status
 
@@ -11,6 +11,16 @@ The project began as a three.js web experience. That version is kept at the git 
 ## Render
 
 Needs Blender 5.1, ffmpeg, and Python with numpy and Pillow. `render.py` is set up for Metal GPUs. Output goes to `renders/`, which git ignores.
+
+This repository holds no binary files. Fetch and rebuild them once, after cloning; every file the scenes need is checked against the one the film was made with:
+
+```sh
+pip install numpy pillow tifffile imagecodecs
+python3 tools/fetch-data.py                                  # the ground and the stars, about 290 MB to download
+python3 tools/fetch-data.py --references                     # also the photographs and plates, only to look at
+```
+
+Then:
 
 ```sh
 blender -b --python blender/build_assets.py                 # boat and crew, once (add `-- preview` for test views)
@@ -32,7 +42,7 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 - `blender/act.py`: poses the boat crew (bracing, holding on); hands and feet stay planted
 - `blender/mocap.py`, `build_actors.py`, `actors.py`: men who walk and wave, moved by motion capture with clothes simulated as cloth. Rebuild with `blender -b --python blender/build_actors.py -- NAME` (3–6 min each), or `-- --heads NAME` to change only the head
 - `blender/poses.py`: the men on the sled, at the oars and in the bows, posed from what their hands and feet hold on to
-- `blender/heads.py`, `data/head/`: faces, beards and hats, built on the MakeHuman base head (CC0)
+- `blender/heads.py`, `data/head/`: faces, beards and hats, built on the MakeHuman base head (CC0), kept as text in `head.txt`
 - `data/mocap/`: clips from the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), free for any use; BVH port by Bruce Hahne
 - `blender/pointwild.py`: the coast at Point Wild, shared by `shot_beach.py` (down the shingle and into the ferry boat) and `shot_farewell.py`; `blender/wills.py`: the ferry boat, the *Stancomb Wills*
 - `blender/shot_farewell.py`, `shot_stromness.py`: Point Wild and the whaling station, flat test shots on real terrain (`--frames 0:192 --out folder` for video) (run `build_cast.py` once first)
@@ -58,7 +68,7 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 - `tools/grade.py`: film response, halation and grain; writes 360 metadata into JPEGs
 - `docs/script.md`: the seven scenes, whose place you take in each, and the narration
 - `data/`: real terrain heightmaps, built by `tools/build-dem.py` (South Georgia and Annenkov Island) and `tools/build-point-wild.py` (Elephant Island)
-- `references/`: Hurley's photographs, plates and plans from *South*, photographs of giant waves, and two flat AI-generated clips used only as look references
+- `references/`: Hurley's photographs, plates and plans from *South*, photographs of giant waves, fetched by `tools/fetch-data.py --references`. Two flat AI-generated clips, also used only as look references, can't be fetched or remade and aren't published
 - `docs/references.md`: what the sources say about each scene, and where the film still differs
 
 ## Rules for 360
@@ -69,7 +79,7 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 
 ## Terrain
 
-`data/` holds int16 heightmaps (decimetres, rows north to south) with bounds in JSON, cropped from the Copernicus GLO-30 elevation model (about 30 m) to the South Georgia crossing. Elephant Island comes from REMA instead, at 2 m around Point Wild, with the low shore outlined from Landsat 8: Copernicus is badly wrong there. To rebuild, download the tiles listed in `tools/build-dem.py` and run it with `tifffile`, `imagecodecs` and `numpy`. The model is from 2011-2015, and South Georgia's glaciers have retreated a long way since 1916.
+`data/` holds int16 heightmaps (decimetres, rows north to south) with bounds in JSON, cropped from the Copernicus GLO-30 elevation model (about 30 m) to the South Georgia crossing. Elephant Island comes from REMA instead, at 2 m around Point Wild, with the low shore outlined from Landsat 8: Copernicus is badly wrong there. `tools/fetch-data.py` downloads the tiles and rebuilds the maps. The model is from 2011-2015, and South Georgia's glaciers have retreated a long way since 1916.
 
 Point Wild: Reference Elevation Model of Antarctica (REMA) v2.0, Polar Geospatial Center, University of Minnesota, CC BY 4.0, changed by us as described in `tools/build-point-wild.py`.
 
@@ -94,4 +104,4 @@ Hurley stayed at Point Wild, so no photographs exist of the boat journey or the 
 | 5 | Hamberg Glacier, South Georgia, Nov–Dec 1914 | National Maritime Museum, Greenwich |
 | 6 | The *Yelcho* offshore as her boat rescues the Point Wild party, 1916 (the rescue was on 30 August) | State Library of New South Wales |
 
-Wikimedia Commons lists all six as public domain (the Hamberg Glacier plate as "no known copyright restrictions"). They were taken from there and resized to at most 1600 px. Hurley is known to have made composite and retouched prints. None of these records says this one is, but the hand-coloured rescue slide hasn't been checked against the archive's record, because the SLNSW site refused automated access.
+Wikimedia Commons lists all six as public domain (the Hamberg Glacier plate as "no known copyright restrictions"). `tools/fetch-data.py --references` takes them from there; number 2 comes with its black slide mount. Hurley is known to have made composite and retouched prints. None of these records says this one is, but the hand-coloured rescue slide hasn't been checked against the archive's record, because the SLNSW site refused automated access.
