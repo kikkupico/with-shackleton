@@ -179,7 +179,7 @@ if A.front:
 
 if A.frames:
     os.makedirs(A.out, exist_ok=True)
-    jobs = [(i / FPS, os.path.join(A.out, f"{i:04d}.exr")) for i in (range(*map(int, A.frames.split(":"))) if ":" in A.frames else map(int, A.frames.split(",")))]
+    jobs = [(i / FPS, os.path.join(A.out, f"{i:04d}.exr")) for i in (range(*map(int, A.frames.split(":"))) if ":" in A.frames else (int(f) for f in A.frames.split(",") if f))]
 else:
     jobs = [(A.t, A.out)]
 for t, out in jobs:

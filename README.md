@@ -64,6 +64,8 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 - `tools/render.py`: renders a long run in short batches, a new Blender for each, and checks every frame. Use it for anything over about 40 frames: one long session starts drawing whole materials pure black
 - `tools/encode.py`: grades a folder of frames into a video (`--pano` for spheres, `--night` for night scenes)
 - `tools/film.sh`, then `tools/rough.py`: the rough cut, the whole film flat and small, to judge how it feels
+- `tools/flat.sh`: the great wave and the lee shore as sharp flat videos, 1080p with sound (hours of rendering)
+- `tools/flatten.py`: a flat video cut from a finished 360 one in seconds, softer, with sound that turns with the view
 - `tools/closing.py`: the closing note as white words on black, flat or as a sphere
 - `tools/grade.py`: film response, halation and grain; writes 360 metadata into JPEGs
 - `docs/script.md`: the seven scenes, whose place you take in each, and the narration

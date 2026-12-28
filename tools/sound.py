@@ -214,6 +214,7 @@ def lee_shore():
 
 
 SCENES = {"wave": wave, "lee_shore": lee_shore}
+LOOK = {"lee_shore": lambda t: np.radians(-62 - 30 + 158 * (smooth(4.6, 2.8, t) + smooth(12.2, 14.0, t)))}      # where the flat camera turns, leftwards from the middle of the sphere, as in the shot
 
 
 def finish(a, peak=.89):
@@ -226,9 +227,9 @@ def finish(a, peak=.89):
 
 
 def binaural(a, turn=0.0):
-    """Headphone stereo from the ambisonic mix, looking `turn` radians to the left: 14
+    """Headphone stereo from the ambisonic mix, looking `turn` radians to the left (a number or a curve): 14
     virtual loudspeakers heard by a simple spherical head (delay and shadow)."""
-    D = [(math.sin(q), math.cos(q), 0) for q in np.arange(8) * math.pi / 4] + [(x * .577, y * .577, z * .577) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1) if z > 0 or y > 0]; c, s = math.cos(turn), math.sin(turn); n = a.shape[1]; m = 2 ** math.ceil(math.log2(n + 4096)); f = np.fft.rfftfreq(m, 1 / SR); W, Y, Z, X = (np.fft.rfft(v, m) for v in a); X, Y = X * c + Y * s, Y * c - X * s; ears = []
+    D = [(math.sin(q), math.cos(q), 0) for q in np.arange(8) * math.pi / 4] + [(x * .577, y * .577, z * .577) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1) if z > 0 or y > 0]; c, s = np.cos(turn), np.sin(turn); W, Y, Z, X = a; a = (W, Y * c - X * s, Z, X * c + Y * s); n = len(W); m = 2 ** math.ceil(math.log2(n + 4096)); f = np.fft.rfftfreq(m, 1 / SR); W, Y, Z, X = (np.fft.rfft(v, m) for v in a); ears = []
     for side in (-1, 1):
         S = 0
         for x, y, z in D:
@@ -243,8 +244,8 @@ def write(path, a):
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("scene", choices=SCENES); ap.add_argument("--video", nargs=2, metavar=("IN", "OUT")); ap.add_argument("--span", nargs=2, type=float, help="only these seconds of the scene"); ap.add_argument("--stems", help="also save each layer's ambisonics here (.npz)"); A = ap.parse_args()
-    M = SCENES[A.scene](); a0, a1 = A.span or (0, len(M.t) / SR); k = slice(round(a0 * SR), round(a1 * SR)); fade = smooth(a0, a0 + .5, M.t) * smooth(a1, a1 - .6, M.t); a = finish((M.a * fade)[:, k]); st = binaural(a); st = finish(st * 10 ** (2 / 20), peak=.85); write(f"{OUT}/{A.scene}_ambix.wav", a); write(f"{OUT}/{A.scene}_stereo.wav", st)
+    ap = argparse.ArgumentParser(); ap.add_argument("scene", choices=SCENES); ap.add_argument("--video", nargs=2, metavar=("IN", "OUT")); ap.add_argument("--span", nargs=2, type=float, help="only these seconds of the scene"); ap.add_argument("--stems", help="also save each layer's ambisonics here (.npz)"); ap.add_argument("--flat", action="store_true", help="the stereo follows the turning of the shot's flat camera"); A = ap.parse_args()
+    M = SCENES[A.scene](); a0, a1 = A.span or (0, len(M.t) / SR); k = slice(round(a0 * SR), round(a1 * SR)); fade = smooth(a0, a0 + .5, M.t) * smooth(a1, a1 - .6, M.t); a = finish((M.a * fade)[:, k]); st = binaural(a, LOOK[A.scene](M.t[k]) if A.flat and A.scene in LOOK else 0.0); st = finish(st * 10 ** (2 / 20), peak=.85); write(f"{OUT}/{A.scene}_ambix.wav", a); ST = f"{OUT}/{A.scene}_{'flat' if A.flat else 'stereo'}.wav"; write(ST, st)
     if A.stems: np.savez(A.stems, **{k: v.astype("f") for k, v in M.stems.items()})
-    if A.video: subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", A.video[0], "-i", f"{OUT}/{A.scene}_stereo.wav", "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", A.video[1]], check=True)
+    if A.video: subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", A.video[0], "-i", ST, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", A.video[1]], check=True)
     print(f"{A.scene}: {a.shape[1] / SR:.1f} s, layers {', '.join(M.stems)}")
