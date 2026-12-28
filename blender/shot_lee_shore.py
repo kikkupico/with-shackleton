@@ -17,7 +17,8 @@ from dem import Ground
 from rig import Rig
 from common import *
 
-A = film.args(argparse.ArgumentParser(), "renders/lee_shore.exr").parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
+_ap = film.args(argparse.ArgumentParser(), "renders/lee_shore.exr"); _ap.add_argument("--sound", action="store_true", help="render nothing; only write down when things happen, for tools/sound.py")
+A = _ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
 bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, "../renders/assets.blend")); sc = bpy.context.scene
 SECONDS = 20; EYE = Vector((.45, -2.03, 1.47)); AIR = .021       # you, leaning on the weather coaming, both hands on the tube of the pump
 WIND = np.array([-.97, -.26]); _map = Ground("annenkov", -54.49708, -37.08142, 150); real = lambda x, y: _map(np.asarray(x) + 80, np.asarray(y) - 540)      # heading south-east, the gale on the starboard beam
@@ -228,4 +229,14 @@ def frame(t, tmp):
 
 sky.storm(sc, sun=(.80, -.45), level=.18, energy=.75, scud=.75)          # the light, what there is, comes from the open sea
 c = bpy.data.cameras.new("cam"); c.lens = 18; c.clip_end = 20000; c.clip_start = .02; cam = link(bpy.data.objects.new("cam", c)); sc.camera = cam; cam["ahead"] = math.radians(30)      # the sphere faces the port bow, whichever frame is rendered first; its edges meet over open sea on the starboard quarter
-film.shoot(A, frame)
+
+
+def heard():
+    """What makes a noise, and when: how she rides, the crests toppling round her, the seas aboard, the cliffs, the two men at work."""
+    T = np.arange(0, SECONDS + .01, 1 / 8); q = np.array([attitude(t)[1:] for t in T]); a = np.arange(12) * math.pi / 6; at = [(R, b) for R in (14, 24, 40, 65) for b in a]; near = np.array([(R * r * math.cos(b + d), R * r * math.sin(b + d)) for R, b in at for r in (.8, 1, 1.2) for d in (-.18, 0, .18)])
+    x, y = np.interp(T, ride.T, ride.x), np.interp(T, ride.T, ride.y); B = np.array([ocean.breaking(near[:, 0] + u, near[:, 1] + v, t, 1.0).reshape(len(at), 9).mean(1) for t, u, v in zip(T, x, y)])
+    F = np.arange(0, SECONDS, 1 / 24); np.savez(os.path.join(HERE, "../renders/lee_shore_heard.npz"), T=T, pitch=q[:, 0], roll=q[:, 1], up=q[:, 2], crests=np.array(at), breaking=B, seas=np.array(SEAS), spots=SPOTS, when=WHEN, big=BIG, F=F, bail=np.array(poses.bail_beat(F)), pump=np.array(poses.pump_beat(F)), ahead=cam["ahead"], eye=np.array(EYE), wind=WIND)
+
+
+if A.sound: heard()
+else: film.shoot(A, frame)

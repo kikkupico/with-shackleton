@@ -1,4 +1,4 @@
-"""The sound of a scene, made from what happens in it: python3 tools/sound.py wave [--video in.mp4 out.mp4]
+"""The sound of a scene, made from what happens in it: python3 tools/sound.py wave|lee_shore [--video in.mp4 out.mp4]
 
 Everything is placed around the viewer and mixed to first-order ambisonics (AmbiX:
 W Y Z X, SN3D, 48 kHz), which a 360 player turns against the viewer's head. The same
@@ -144,7 +144,76 @@ def wave():
     return M
 
 
-SCENES = {"wave": wave}
+def lee_shore():
+    """The Lee Shore (blender/shot_lee_shore.py, 20 s). Its times come from the scene itself: run that with --sound first.
+    The gale is on your right, off the starboard beam; the cliffs are on your left; the pump is at your knees."""
+    D = np.load(f"{OUT}/lee_shore_heard.npz"); M = Mix(20.0, wind=-19, rigging=-4, sail=-14, sea=-25, crests=-25, surf=-27, cliffs=-25, aboard=-5, draining=-6, spray=-8, rain=-8, bailing=-8, pump=-5, bilge=-9, creak=-9); t, n = M.t, M.n; q = float(D["ahead"]); E = D["eye"]; up, P, R = (np.interp(t, D["T"], D[k]) for k in ("up", "pitch", "roll"))
+    place = lambda x, y, z: (math.cos(q) * x + math.sin(q) * y, math.cos(q) * y - math.sin(q) * x, z)      # from the sea's axes to yours: the sphere faces the port bow
+    boat = lambda x, y, z: place(x - E[0], y - E[1], z - E[2])
+    bank = [Noise(n, 500 + i) for i in range(4)]
+    class Shifted:                                                                                          # the same noise, seconds apart, passes for another
+        def __init__(self, i): self.b = [np.roll(b, int((i // 4) * 2.37 * SR)) for b in bank[i % 4].b]
+        __call__ = Noise.__call__
+    N = [Shifted(i) for i in range(28)]; db = lambda v: 20 * np.log10(np.maximum(v, 1e-4)); hiss = lambda sec, seed, c, sharp=2: filt(np.random.default_rng(seed).normal(size=int(sec * SR)), lambda f: (f / c) / (1 + (f / c) ** sharp))
+    gust = np.clip(.72 * up + .45 * slow(n, .6, 1) + .16 * slow(n, 2.4, 2) - .12, 0, 1.15)                   # full on the crests; down in the trough almost becalmed
+
+    # The hurricane: out of the starboard side, tearing past the ears, moaning in the rigging, drumming the sail.
+    for i, (x, y) in enumerate([(9, 2.4), (7, 8), (7, -5), (0, 9), (-8, -2)]):
+        g = -33 + 17 * gust + 4 * slow(n, 3, 10 + i) - (0, 2, 2, 5, 8)[i]; M.add("wind", N[i]([g - 17, g - 8, g - 2, g, g - 1, g - 4, g - 9 + 3 * gust, g - 16 + 5 * gust, g - 25 + 6 * gust, g - 36 + 6 * gust]), place(x, y, 2.0))
+    r = np.random.default_rng(20)
+    for i, (at, f0) in enumerate([((-.9, .6, 2.4), 295), ((.9, .6, 2.4), 335), ((0, 2.8, 2.0), 440), ((0, -2.7, 2.2), 560)]):
+        f = f0 * (.80 + .42 * gust + .05 * slow(n, 3, 21 + i)); w = filt(r.normal(size=n), lambda v: np.exp(-(v / 16) ** 2)); w /= w.std(); ph = 2 * math.pi * np.cumsum(f) / SR + 1.9 * np.cumsum(filt(r.normal(size=n), lambda v: np.exp(-(v / 9) ** 2))) / SR * 40
+        M.add("rigging", 10 ** (-34 / 20) * gust ** 2.6 * np.clip(1 + .55 * w, 0, 3) * (np.sin(ph) + .25 * np.sin(2.01 * ph)), boat(*at))
+    for k, t0 in enumerate(arrivals(t, 7 * np.clip(np.abs(np.gradient(up, 1 / SR)) * 2.2, 0, 1) + 1.2 * gust, 30)):      # the reefed lug shakes as the wind drops out of it and slams back
+        r = np.random.default_rng(3000 + k); m = int(.16 * SR); a = np.arange(m) / SR; y = filt(r.normal(size=m), lambda f, c=r.uniform(130, 330): (f > 45) / (1 + (f / c) ** 3)) * np.minimum(1, a / .004) * np.exp(-a / r.uniform(.02, .05)); M.hit("sail", t0, level(y, -27 + 7 * r.random()), boat(-.3, .9, 2.2), .1)
+
+    # The sea: surging everywhere, and roaring where the scene's own crests are toppling.
+    for i in range(6):
+        a = i * math.pi / 3; g = -34 + 7 * slow(n, .4, 40 + i) + 4 * up; h = 6 * slow(n, .7, 50 + i); M.add("sea", N[5 + i]([g - 14, g - 6, g - 1, g, g, g - 2, g - 8 + h * .5, g - 15 + h, g - 24 + h, g - 36 + h]), (9 * math.sin(a), 9 * math.cos(a), -1.5))
+    C, B = D["crests"], D["breaking"]
+    for j in range(12):
+        k = np.flatnonzero(np.isclose(C[:, 1], j * math.pi / 6)); near = sum(np.convolve(np.pad(B[:, i], 3, "edge"), [.1, .2, .4, .2, .1, 0, 0], "same")[3:-3] * 14 / C[i, 0] for i in k); g = -17 + np.maximum(db(np.interp(t, D["T"], near)), -50) * .8 + 3 * slow(n, 6, 60 + j)
+        M.add("crests", N[11 + j]([g - 10, g - 4, g, g, g - 1, g - 3, g - 5, g - 8, g - 13, g - 21]), place(20 * math.cos(j * math.pi / 6), 20 * math.sin(j * math.pi / 6), 1.0))
+
+    # The cliffs: a line of breakers that never stops, and each great burst up the rock, late by the time the sound takes to come.
+    for i, y in enumerate((-70, 10, 90)): g = -25 + 6 * slow(n, .35, 80 + i); M.add("surf", N[23 + i]([g - 1, g + 2, g, g - 4, g - 9, g - 14, g - 20, g - 28, g - 40, -99]), place(-85, y, 6))
+    for k, ((x, y), t0, g) in enumerate(zip(D["spots"], D["when"], D["big"])):
+        d = math.hypot(x, y); t1 = t0 + d / 343
+        if not -3 < t1 < 20: continue
+        r = np.random.default_rng(4000 + k); m = int((2.6 + 3 * g) * SR); a = np.arange(m) / SR; far = -16 * math.log10(d / 85) + 9 * math.log10(g); at = place(x, y, 12)
+        y1 = filt(r.normal(size=m), lambda f: (f > 22) / (1 + (f / 75) ** 2)) * np.minimum(1, a / .025) * np.exp(-a / (.28 + .3 * g)); M.hit("cliffs", t1, level(y1, -11 + far), at, .15)
+        y2 = filt(r.normal(size=m), lambda f: (f > 90) / (1 + (f / 650) ** 1.6) / (1 + (f / (420000 / d)) ** 2)) * smooth(0, .35, a) * np.exp(-a / (.8 + 1.0 * g)) * (.6 + .8 * slow(m, 7, 4200 + k)); M.hit("cliffs", t1, level(y2, -22 + far), at)
+
+    # Seas coming aboard over the weather rail: a rush, the slam on her side, then water across the boat and over you.
+    for k, (t0, g, y) in enumerate(D["seas"]):
+        r = np.random.default_rng(5000 + k); m = int(1.8 * SR); a = np.arange(m) / SR; j = 20 * math.log10(.25 + .75 * g); hitx = boat(1.0, y, .5)
+        lead = hiss(.7, 5100 + k, 900); e = np.linspace(0, 1, len(lead)); M.hit("aboard", t0 - .62, level(lead * e ** 3 * smooth(1, .93, e), -21 + j), boat(2.6, y, .8))
+        boom = np.sin(2 * math.pi * (38 * a + 34 * .09 * (1 - np.exp(-a / .09)))) * np.exp(-a / (.16 + .16 * g)) * np.minimum(1, a / .003); M.hit("aboard", t0, 10 ** ((-8 + 1.2 * j) / 20) * boom, hitx, .4)
+        knock = filt(r.normal(size=m) * np.exp(-a / .03), lambda f: sum(1 / (1 + (8 * (f / v - v / np.maximum(f, 1))) ** 2) ** .5 for v in (96, 150, 243, 410, 760))); M.hit("aboard", t0, level(knock, -32 + j), hitx)
+        for i, (x, late) in enumerate([(.9, .02), (.1, .16), (-.9, .32)]):
+            w = filt(r.normal(size=m), lambda f: (f > 70) / (1 + (f / 950) ** 1.7)) * smooth(0, .05, a) * np.exp(-a / (.26 + .34 * g)) * (.55 + .9 * slow(m, 16, 5200 + 10 * k + i)); M.hit("aboard", t0 + late, level(w, -15 - 1.5 * i + j), boat(x, .6 * y + .4 * E[1], 1.2))
+        M.hit("draining", t0 + .35, level(bubbles(m, np.sort(r.exponential(.55, int(130 * g + 30))), 5300 + k, 300, 2600, .035), -27 + j), boat(-.4, -1.4, .2), .3)
+    wash = sum(g * smooth(a0 + .05, a0 + .35, t) * np.exp(-np.maximum(t - a0 - .35, 0) / .8) for a0, g, _ in D["seas"]); M.add("spray", 10 ** (-33 / 20) * level(patter(t, 45 + 120 * gust + 330 * wash, 100), 0) * (.5 + .6 * gust + .9 * wash), (.6, .5, -.2), .4)
+    g = -47 + 9 * gust; M.add("rain", N[26]([-99, -99, -99, g - 12, g - 7, g - 3, g, g, g - 2, g - 8]), place(3, .8, .5), .6)
+
+    # The two men. The pot goes into the bilge, comes up and is flung to leeward; the plunger sucks and thuds, and the hose spits.
+    F, (down, out), (stroke, rest) = D["F"], D["bail"], D["pump"]; rise = lambda c, v: F[1:][(c[1:] >= v) & (c[:-1] < v)]
+    for k, t0 in enumerate(rise(down, .75)): m = int(.6 * SR); r = np.random.default_rng(6000 + k); M.hit("bailing", t0, level(bubbles(m, np.sort(r.gamma(3, .05, 34)), 6100 + k, 220, 1300, .05), -25 + 3 * r.random()), boat(.0, -1.3, .15)); M.hit("bailing", t0 + .05, level(creak(.05, 6200 + k, 2.6, (60, 90)), -34), boat(.0, -1.3, .15))
+    for k, t0 in enumerate(rise(out, .6)): m = int(.7 * SR); a = np.arange(m) / SR; r = np.random.default_rng(6300 + k); w = hiss(.7, 6400 + k, 1100)[:m] * smooth(0, .05, a) * np.exp(-a / .13); M.hit("bailing", t0, level(w, -25), boat(-.9, -1.3, 1.1)); M.hit("bailing", t0 + .42, level(bubbles(m, np.sort(r.exponential(.08, 40)), 6500 + k, 350, 2200, .03), -33), boat(-2.6, -1.6, -.2))
+    c = np.interp(t, F, stroke); v = np.gradient(c, 1 / SR); lift, push = np.clip(v / 3, 0, 1), np.clip(-v / 3, 0, 1); at = boat(.267, -1.85, .25); M.add("pump", N[27]([-99, -99, -56, -48, -44, -43, -46, -53, -62, -74]) * 1.6 * (lift ** 1.3 + .45 * push), at)
+    M.add("pump", 10 ** (-30 / 20) * level(bubbles(n, arrivals(t, 85 * lift, 120), 121, 260, 1500, .04), 0) * smooth(0, .2, lift + .15), at); M.add("pump", 10 ** (-33 / 20) * level(bubbles(n, arrivals(t - .12, 95 * push, 122), 123, 500, 2600, .025), 0) * smooth(0, .15, push + .1), boat(.74, -1.4, .8))
+    for k, t0 in enumerate(rise(-stroke, -.10)):
+        if np.interp(t0, F, rest) < .5: m = int(.15 * SR); a = np.arange(m) / SR; M.hit("pump", t0, 10 ** (-23 / 20) * (np.sin(2 * math.pi * 128 * a) * np.exp(-a / .022) + .35 * np.sin(2 * math.pi * 540 * a) * np.exp(-a / .012)) * np.minimum(1, a / .001), at)
+    slosh = np.clip(np.abs(np.gradient(R, 1 / SR)) * 2.2 + .5 * np.abs(np.gradient(P, 1 / SR)), 0, 1); M.add("bilge", 10 ** (-29 / 20) * level(bubbles(n, arrivals(t, 12 + 90 * slosh, 130), 131, 170, 1200, .055), 0) * (.35 + slosh), boat(.0, -1.6, .1), .25)
+
+    # Her timber, as she is laid over and comes back.
+    k = 0
+    for t0 in arrivals(t, .5 + 5 * np.minimum(slosh, .6), 140):
+        r = np.random.default_rng(7000 + k); k += 1; w = float(np.interp(t0, t, slosh)); at, low = [((0, .9, .7), 1.0), ((-.8, -1.2, .4), .8), ((.8, -1.4, .4), .85), ((0, .9, 2.2), 1.6), ((-.2, -2.9, .6), .72)][r.integers(5)]; M.hit("creak", t0, level(creak(r.uniform(.25, 1.0), 7100 + k, low, (r.uniform(14, 28), r.uniform(45, 105))), -34 + 9 * w + r.uniform(-4, 2)), boat(*at))
+    return M
+
+
+SCENES = {"wave": wave, "lee_shore": lee_shore}
 
 
 def finish(a, peak=.89):

@@ -60,7 +60,7 @@ Run one Blender scene at a time: each needs 10–16 GB of memory, and two or mor
 - `blender/shot_ice.py`: the Scotia Sea, the boat cased in ice; `blender/shot_landfall.py`: in through the reef to Cave Cove
 - `blender/dem.py`, `land.py`, `station.py`, `build_cast.py`: map heights; snow, rock, ice, haze and smoke; the station's buildings and ships; posed men in wool
 - Every scene except the wave takes `--pano` for the full sphere (level horizon, fixed heading); without it they render flat
-- `tools/sound.py`: makes a scene's sound from what happens in it, as 360 ambisonics (AmbiX, 4 channels) and headphone stereo. `python3 tools/sound.py wave --video in.mp4 out.mp4` (run after `shot_wave.py`, which saves the boat's ride)
+- `tools/sound.py`: makes a scene's sound from what happens in it, as 360 ambisonics (AmbiX, 4 channels) and headphone stereo. `python3 tools/sound.py wave --video in.mp4 out.mp4` (run after `shot_wave.py`, which saves the boat's ride). For the lee shore, first run `blender -b --python blender/shot_lee_shore.py -- --sound`, which writes down when things happen (30 s), then `python3 tools/sound.py lee_shore`
 - `tools/render.py`: renders a long run in short batches, a new Blender for each, and checks every frame. Use it for anything over about 40 frames: one long session starts drawing whole materials pure black
 - `tools/encode.py`: grades a folder of frames into a video (`--pano` for spheres, `--night` for night scenes)
 - `tools/film.sh`, then `tools/rough.py`: the rough cut, the whole film flat and small, to judge how it feels
